@@ -1,0 +1,26 @@
+# ==============================================================================
+# OIL INDUSTRY SAFETY DIRECTORATE (OISD) - STANDARD 118 & 129
+# ASSET INTEGRITY MANAGEMENT IN REFINERIES & PETROCHEMICAL COMPLEXES
+# ==============================================================================
+
+Section 4.1: Delegations of Approval for Asset Retirement & Replacements
+For critical equipment in Category-A process units (Crude Distillation Unit, Hydrocracker Unit, Fluid Catalytic Cracking Unit, Hydrogen Generation Unit):
+1. Any repair or retubing exceeding an expenditure of INR 10 Lakhs requires a formal 'Note for Approval' initiated by the Inspection Department.
+2. Mandatory Concurrence Chain:
+   - Initiator: Senior Manager (Inspection / NDT Cell)
+   - Operations Concurrence: Deputy General Manager (DGM - Operations)
+   - Engineering Recommendation: General Manager (Technical Services / Maintenance)
+   - Final Executive Sanction: Chief General Manager (Executive In-Charge of Refinery)
+
+Section 4.3: Documentation Standards for Approval Notes
+Every Note for Approval submitted to Executive In-Charge must incorporate:
+(a) Exact equipment tag number and installation commissioning date.
+(b) Tabulated NDT Ultrasonic thickness survey logs comparing nominal design thickness vs measured thickness.
+(c) Verified mathematical calculation of remaining service life with code references (API 570 / ASME Sec VIII).
+(d) Evaluation of consequences of in-service containment loss (loss of containment of flammable hydrocarbons).
+(e) Definite recommendation regarding whether component can operate until next scheduled major turnaround.
+
+Section 5.4: P&ID Review & Process Safety Hazards
+In all centrifugal pump circuits handling Category-I flammable liquids:
+- A bypass thermal relief line or minimum flow bypass with check valve must be installed across the pump discharge block valve to prevent overpressurization during deadhead conditions.
+- Missing relief lines identified during visual audits must be logged as high-severity mechanical safety observations.

@@ -1,0 +1,22 @@
+# ==============================================================================
+# API 570: PIPING INSPECTION CODE (IN-SERVICE METALLIC PIPING SYSTEMS)
+# SECTION 7: CORROSION RATE DETERMINATION & REMAINING LIFE ASSESSMENT
+# ==============================================================================
+
+Clause 7.1.1: Remaining Life Calculation
+The remaining service life of in-service piping circuits shall be calculated by the formula:
+    Remaining Life (years) = (t_actual - t_minimum) / Corrosion_Rate
+
+Where:
+- t_actual: The actual minimum measured wall thickness in millimeters (mm) recorded during current inspection.
+- t_minimum: The structural or pressure design minimum required wall thickness in millimeters (mm) per ASME B31.3.
+- Corrosion_Rate: The corrosion rate in mm/year, evaluated by comparing the current thickness against previous baseline thickness readings.
+
+Clause 7.1.2: Mandatory Action Thresholds
+(a) If Remaining Life is greater than 5 years: Continue normal service with standard 3-year NDT ultrasonic survey cycle.
+(b) If Remaining Life is between 2.0 and 5.0 years: Increase inspection frequency to 12 months.
+(c) If Remaining Life is LESS THAN 2.0 YEARS: The piping component or exchanger shell is deemed 'CRITICAL'. Immediate engineering requisition for procurement of replacement spool/bundle must be initiated.
+(d) If Remaining Life is LESS THAN 1.0 YEAR: The component must be retired and replaced during the upcoming planned turnaround/shutdown. Extended operation without Chief Executive authorization is strictly prohibited.
+
+Clause 7.2: High Temperature Hydrogen Attack (HTHA) & Hydrocracker Loops
+All effluent streams from hydrocracking or hydrotreating reactors containing sour hydrogen/H2S at temperatures exceeding 230 deg C require 100% shear-wave ultrasonic testing of all longitudinal and circumferential welds.

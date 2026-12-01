@@ -1,0 +1,66 @@
+# ==============================================================================
+# Sovereign On-Premise Model Registry Configuration
+# AegisWorkbench - Air-Gapped Industrial AI System
+# ==============================================================================
+
+runtime:
+  provider: "ollama"
+  base_url: "http://127.0.0.1:11434"
+  timeout_seconds: 60
+  allow_external_calls: false    # STRICT AIR-GAP GUARD
+  fallback_simulation_mode: true # Allows instant demo testing even before heavy model pulls
+
+models:
+  reasoning:
+    id: "qwen2.5:7b-instruct"
+    name: "Qwen 2.5 7B Instruct"
+    provider: "ollama"
+    context_window: 32768
+    quantization: "q4_k_m"
+    vram_estimate_mb: 4800
+    description: "General reasoning, SOP interpretation, and multi-step ReAct agent planning."
+    specialties:
+      - "approval_notes"
+      - "regulatory_compliance"
+      - "multi_step_planning"
+      - "sop_synthesis"
+
+  coder:
+    id: "qwen2.5-coder:7b-instruct"
+    name: "Qwen 2.5 Coder 7B Instruct"
+    provider: "ollama"
+    context_window: 32768
+    quantization: "q4_k_m"
+    vram_estimate_mb: 4800
+    description: "Sandboxed engineering calculations, formula derivation, and automated spreadsheet/plot scripting."
+    specialties:
+      - "engineering_calculations"
+      - "asme_calculations"
+      - "data_analysis"
+      - "python_scripting"
+      - "excel_generation"
+
+  multimodal:
+    id: "qwen2.5-vl:7b-instruct"
+    name: "Qwen 2.5 VL 7B (Vision-Language)"
+    provider: "ollama"
+    context_window: 16384
+    quantization: "q4_k_m"
+    vram_estimate_mb: 5200
+    description: "Multimodal inspection of scanned NDT reports, handwritten inspector logs, and P&ID engineering schematics."
+    specialties:
+      - "scanned_pdf_ocr"
+      - "handwritten_notes"
+      - "pid_diagram_review"
+      - "corrosion_map_inspection"
+      - "visual_defect_tagging"
+
+embeddings:
+  model_id: "BAAI/bge-m3"
+  dimension: 1024
+  local_cache_path: "data/cache/embeddings"
+
+hardware_allocation:
+  target_device: "Apple Silicon (MPS) / NVIDIA CUDA (Single GPU)"
+  total_memory_cap_mb: 16384
+  max_concurrent_models: 2

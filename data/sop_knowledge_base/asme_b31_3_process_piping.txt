@@ -1,0 +1,27 @@
+# ==============================================================================
+# ASME B31.3 PROCESS PIPING DESIGN CODE
+# PARAGRAPH 304.1.2: STRAIGHT PIPE UNDER INTERNAL PRESSURE
+# ==============================================================================
+
+Formula 3a: Minimum Required Wall Thickness (t_min)
+For design pressures where P < 0.385 * S * E:
+
+    t_m = (P * D) / (2 * (S * E + P * Y)) + c
+
+Where:
+- t_m = Minimum required design wall thickness including corrosion allowance (mm)
+- P = Internal design gage pressure (MPa or bar)
+- D = Outside diameter of pipe (mm)
+- S = Basic allowable stress value for material at design temperature (MPa)
+  * ASTM A106 Grade B at 180 deg C: S = 138.0 MPa (20.0 ksi)
+  * ASTM A335 Grade P11 at 350 deg C: S = 117.0 MPa
+  * ASTM A312 TP304L at 150 deg C: S = 115.0 MPa
+- E = Longitudinal quality factor from Table A-1B
+  * Seamless pipe (ASTM A106): E = 1.00
+  * Electric resistance welded (ERW): E = 0.85
+- Y = Coefficient from Table 304.1.1
+  * For Ferritic steels at T <= 482 deg C: Y = 0.40
+- c = Sum of mechanical allowances (thread depth) plus corrosion allowance (typically 3.0 mm for sour hydrocarbon service).
+
+Structural Minimum (t_struct):
+For NPS 8 (OD 219.1 mm), structural minimum thickness to prevent mechanical sagging between pipe racks shall not be less than 3.5 mm.
