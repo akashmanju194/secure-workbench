@@ -1,0 +1,194 @@
+{
+  "set": "handwritten",
+  "invented": true,
+  "sheets": [
+    {
+      "id": "handwritten_01",
+      "file": "handwritten/handwritten_01.jpg",
+      "photo_received": false,
+      "conditions": [
+        "handwritten"
+      ],
+      "simulated_handwriting": false,
+      "header": {
+        "organisation": "Example Works (invented)",
+        "equipment_tag": "V-301",
+        "equipment_type": "Separator drum",
+        "material": "Carbon steel",
+        "unit": "mm",
+        "previous_date": "2021-03-12",
+        "current_date": "2025-03-10",
+        "required_thickness": 8.0
+      },
+      "readings": [
+        {
+          "point_id": "P1",
+          "location": "Top head",
+          "nominal": 12.0,
+          "previous": 11.6,
+          "current": 11.2,
+          "printed_loss": 0.4
+        },
+        {
+          "point_id": "P2",
+          "location": "Shell north",
+          "nominal": 12.0,
+          "previous": 11.4,
+          "current": 10.7,
+          "printed_loss": 0.7
+        },
+        {
+          "point_id": "P3",
+          "location": "Shell south",
+          "nominal": 12.0,
+          "previous": 11.5,
+          "current": 10.9,
+          "printed_loss": 0.6
+        },
+        {
+          "point_id": "P4",
+          "location": "Bottom head",
+          "nominal": 12.0,
+          "previous": 11.3,
+          "current": 10.4,
+          "printed_loss": 0.9
+        }
+      ],
+      "expected_flags": []
+    },
+    {
+      "id": "handwritten_02",
+      "file": "handwritten/handwritten_02.jpg",
+      "photo_received": false,
+      "conditions": [
+        "handwritten",
+        "crossed_out_correction"
+      ],
+      "simulated_handwriting": false,
+      "header": {
+        "organisation": "Example Works (invented)",
+        "equipment_tag": "E-214",
+        "equipment_type": "Heat exchanger",
+        "material": "Carbon steel",
+        "unit": "mm",
+        "previous_date": "2022-06-05",
+        "current_date": "2025-06-08",
+        "required_thickness": 6.5
+      },
+      "readings": [
+        {
+          "point_id": "A1",
+          "location": "Shell inlet",
+          "nominal": 10.0,
+          "previous": 9.7,
+          "current": 9.4,
+          "printed_loss": 0.3
+        },
+        {
+          "point_id": "A2",
+          "location": "Shell middle",
+          "nominal": 10.0,
+          "previous": 9.6,
+          "current": 9.1,
+          "printed_loss": 0.5,
+          "crossed_out": {
+            "field": "current",
+            "value": 9.4
+          }
+        },
+        {
+          "point_id": "A3",
+          "location": "Shell outlet",
+          "nominal": 10.0,
+          "previous": 9.5,
+          "current": 8.9,
+          "printed_loss": 0.6
+        },
+        {
+          "point_id": "A4",
+          "location": "Channel",
+          "nominal": 14.0,
+          "previous": 13.6,
+          "current": 13.2,
+          "printed_loss": 0.4
+        },
+        {
+          "point_id": "A5",
+          "location": "Nozzle N2",
+          "nominal": 9.0,
+          "previous": 8.7,
+          "current": 8.5,
+          "printed_loss": 0.2
+        }
+      ],
+      "expected_flags": []
+    },
+    {
+      "id": "handwritten_03",
+      "file": "handwritten/handwritten_03.jpg",
+      "photo_received": false,
+      "conditions": [
+        "handwritten",
+        "missing_reading",
+        "different_column_order"
+      ],
+      "simulated_handwriting": false,
+      "header": {
+        "organisation": "Example Works (invented)",
+        "equipment_tag": "L-118",
+        "equipment_type": "Piping",
+        "material": "Carbon steel",
+        "unit": "mm",
+        "previous_date": "2020-11-20",
+        "current_date": "2024-11-18",
+        "required_thickness": 4.0
+      },
+      "readings": [
+        {
+          "point_id": "L1",
+          "location": "Elbow near pump",
+          "nominal": 7.1,
+          "previous": 6.8,
+          "current": 6.3,
+          "printed_loss": 0.5
+        },
+        {
+          "point_id": "L2",
+          "location": "Straight run",
+          "nominal": 7.1,
+          "previous": 6.7,
+          "current": null,
+          "printed_loss": null
+        },
+        {
+          "point_id": "L3",
+          "location": "Tee",
+          "nominal": 7.1,
+          "previous": 6.5,
+          "current": 5.7,
+          "printed_loss": 0.8
+        },
+        {
+          "point_id": "L4",
+          "location": "Reducer",
+          "nominal": 7.1,
+          "previous": 6.6,
+          "current": 6.1,
+          "printed_loss": 0.5
+        }
+      ],
+      "expected_flags": [
+        {
+          "type": "missing",
+          "point_id": "L2",
+          "field": "current"
+        },
+        {
+          "type": "missing",
+          "point_id": "L2",
+          "field": "printed_loss"
+        }
+      ]
+    }
+  ]
+}
