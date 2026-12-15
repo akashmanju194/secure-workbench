@@ -1,0 +1,67 @@
+"""The model is chosen by need and by score, and the reason is true."""
+
+import unittest
+
+from server.router import NoModel, choose, list_models
+
+A = {"role": "a", "name": "A", "id": "a:1", "can": ["chat", "code"], "scores": None}
+B = {"role": "b", "name": "B", "id": "b:1", "can": ["chat"], "scores": None}
+S = {"role": "s", "name": "S", "id": "s:1", "can": ["read_scans"], "scores": None}
+MODELS = [A, B, S]
+ALL = {"a:1": {"digest": "da"}, "b:1": {"digest": "db"}, "s:1": {"digest": "ds"}}
+
+
+def scored(model, passed):
+    return {**model, "scores": {"passed": passed, "total": 24}}
+
+
+class RouterTests(unittest.TestCase):
+    def test_need_decides(self):
+        self.assertEqual("S", choose("read_scans", MODELS, ALL)["model"]["name"])
+        self.assertEqual("A", choose("code", MODELS, ALL)["model"]["name"])
+
+    def test_best_score_wins_and_is_shown(self):
+        choice = choose("chat", [scored(A, 18), scored(B, 20)], ALL)
+        self.assertEqual("B", choice["model"]["name"])
+        self.assertIn("20 of 24", choice["reason"])
+        self.assertEqual("db", choice["digest"])
+
+    def test_tie_and_untested_keep_the_list_order(self):
+        self.assertEqual("A", choose("chat", [scored(A, 20), scored(B, 20)], ALL)["model"]["name"])
+        choice = choose("chat", MODELS, ALL)
+        self.assertEqual("A", choice["model"]["name"])
+        self.assertIn("None of the models is tested yet", choice["reason"])
+        self.assertEqual("B", choose("chat", [A, scored(B, 1)], ALL)["model"]["name"])
+
+    def test_missing_model_is_named(self):
+        only_b = {"b:1": ALL["b:1"]}
+        choice = choose("chat", [scored(A, 20), scored(B, 18)], only_b)
+        self.assertEqual("B", choice["model"]["name"])
+        self.assertIn("A scored higher but is not installed", choice["reason"])
+        with self.assertRaisesRegex(NoModel, r"A \(a:1\) or B \(b:1\) is not installed"):
+            choose("chat", MODELS, {})
+
+    def test_a_person_can_choose(self):
+        choice = choose("chat", [scored(A, 20), scored(B, 18)], ALL, wanted="b")
+        self.assertEqual(("B", "You chose this model."), (choice["model"]["name"], choice["reason"]))
+        for wanted in ["s", "unknown", ""]:
+            with self.subTest(wanted), self.assertRaises(NoModel):
+                choose("chat", MODELS, ALL, wanted=wanted)
+        # A model chosen by hand is never swapped for another one.
+        with self.assertRaisesRegex(NoModel, "B"):
+            choose("chat", MODELS, {"a:1": ALL["a:1"]}, wanted="b")
+
+    def test_untested_copy_is_flagged(self):
+        pinned = {**A, "exact_version": "da"}
+        self.assertNotIn("Warning", choose("chat", [pinned], ALL)["reason"])
+        self.assertIn("Warning", choose("chat", [pinned], {"a:1": {"digest": "other"}})["reason"])
+
+    def test_real_model_list_covers_every_need(self):
+        models = list_models()
+        for need in ["chat", "write", "code", "summary", "read_scans", "search"]:
+            self.assertTrue([m for m in models if need in m["can"]], need)
+        self.assertEqual(["scan_reader"], [m["role"] for m in models if "read_scans" in m["can"]])
+
+
+if __name__ == "__main__":
+    unittest.main()

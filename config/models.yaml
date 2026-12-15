@@ -12,6 +12,7 @@ models:
     name: Qwen3.5-9B
     id: "qwen3.5:9b"
     job: Plan, write and code
+    can: [chat, write, code]
     source: https://huggingface.co/Qwen/Qwen3.5-9B
     licence: Apache 2.0
     download_gb: 6.6
@@ -23,6 +24,7 @@ models:
     name: Gemma 4 12B
     id: "gemma4:12b"
     job: Backup for plan, write and code
+    can: [chat, write, code]
     source: https://huggingface.co/google/gemma-4-12B-it
     licence: to be confirmed
     download_gb: 7.7
@@ -34,6 +36,7 @@ models:
     name: Qwen3.5-4B
     id: "qwen3.5:4b"
     job: Short summaries and low-memory mode
+    can: [chat, summary]
     source: https://huggingface.co/Qwen/Qwen3.5-4B
     licence: Apache 2.0
     download_gb: 3.3
@@ -45,6 +48,7 @@ models:
     name: GLM-OCR
     id: "glm-ocr:q8_0"
     job: Read scans and tables
+    can: [read_scans]
     source: https://huggingface.co/zai-org/GLM-OCR
     licence: MIT
     download_gb: 1.8
@@ -56,6 +60,7 @@ models:
     name: Qwen3-Embedding-0.6B
     id: "qwen3-embedding:0.6b"
     job: Search documents by meaning
+    can: [search]
     source: https://huggingface.co/Qwen/Qwen3-Embedding-0.6B
     licence: Apache 2.0
     download_gb: 0.6
