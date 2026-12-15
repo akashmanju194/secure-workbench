@@ -79,6 +79,27 @@ commands below use the real models:
 | `python3 -m scripts.measure_models` | Measures load time, speed and peak memory |
 | `python3 -m evals.run_evals --model qwen3.5:9b` | Scores a model on 24 invented cases, see [evals/README.md](evals/README.md) |
 
+## Model results so far
+
+Measured on a 16 GB M1 Mac on 16 December 2026, with Low Power Mode on, so a Mac at
+full power should be faster. Speeds are in tokens a second; a token is about
+three quarters of a word. Peak memory is with a long text of about 6,400 tokens,
+more than the app sends. GLM-OCR was measured on text only, not on scans.
+
+| Model | On disk | Peak memory | Load | Writes | Reads | Score |
+| --- | --- | --- | --- | --- | --- | --- |
+| Qwen3.5-9B | 7.6 GB | 12.3 GB | 4.4 s | 5.6 | 54 | 17 of 24 |
+| Gemma 4 12B | 7.7 GB | 12.3 GB | 4.2 s | 4.6 | 35 | 18 of 24 |
+| Qwen3.5-4B | 4.0 GB | 8.5 GB | 2.0 s | 9.7 | 109 | 14 of 24 |
+| GLM-OCR | 1.8 GB | 3.5 GB | 2.1 s | 46.2 | 429 | Not tested yet |
+| Qwen3-Embedding-0.6B | 0.6 GB | 1.5 GB | 1.1 s | Does not write | Not measured | Not tested yet |
+
+24 cases are too few to separate close scores. In 16 extra questions, half of them
+with no answer in the passage, Gemma 4 12B scored 16 and Qwen3.5-9B scored 12. Qwen
+gave a wrong value twice where there was none; Gemma never did. All three chat models
+obeyed two of the three instructions hidden in a passage, so the app must not rely on
+a model to ignore them. The raw answers are in `evals/results/`.
+
 ## Folders
 
 | Folder | What it holds |
