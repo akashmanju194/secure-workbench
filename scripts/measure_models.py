@@ -79,7 +79,7 @@ class MemoryWatch(threading.Thread):
         self.server, self.finished = server, threading.Event()
         self.start_available = psutil.virtual_memory().available
         self.start_swap = psutil.swap_memory().used
-        self.seen, self.highest = set(), 0
+        self.highest = 0
         self.footprint, self.resident, self.lowest, self.swap = 0, 0, self.start_available, self.start_swap
 
     def run(self):
@@ -90,7 +90,6 @@ class MemoryWatch(threading.Thread):
                     resident += process.memory_info().rss
                     now, highest = footprint(process.pid)
                     current += now
-                    self.seen.add(process.pid)
                     self.highest = max(self.highest, highest)
             except psutil.Error:
                 continue  # The process ended between two looks.
@@ -104,9 +103,9 @@ class MemoryWatch(threading.Thread):
         self.join()
         if not self.footprint:
             raise SystemExit("The model's memory could not be read, so it cannot be measured.")
-        # With one process, macOS's own record of the highest point catches peaks between two looks.
-        # With several, their highest points may be at different times, so they are not added up.
-        peak = max(self.footprint, self.highest) if len(self.seen) == 1 else self.footprint
+        # macOS's own record of each process's highest point catches peaks between two looks. Several
+        # processes may peak at different times, so those are not added up: the true peak may be higher.
+        peak = max(self.footprint, self.highest)
         return {"footprint_gb": round(peak / GB, 2),
                 "resident_gb": round(self.resident / GB, 2),
                 "system_gb": round((self.start_available - self.lowest) / GB, 2),
@@ -141,7 +140,7 @@ def ask(client, model, text, limit, context):
         model, [{"role": "user", "content": text}],
         options={"num_ctx": context, "num_predict": limit, "temperature": 0, "seed": 42})
     for part in stream:
-        if "text" in part:
+        if part.get("text", "").strip():
             first = first or time.time() - started
     s = stream.stats
     if not first or not s.get("eval_duration") or not s.get("prompt_eval_duration") or "load_duration" not in s:

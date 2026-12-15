@@ -130,14 +130,21 @@ class GeneratorTests(unittest.TestCase):
                       {"t_min_req": "0.25 in"}, {"thickness": "0.25\u2033"}, {"thickness [in]": 0.25}, {"thickness": "2 cm"},
                       {"corrosion_rate_in_per_year": 0.2}, {"thickness": "0.5inches"}, {"thickness": "\u00bc\u2033"},
                       {"wall_thickness": "0.006 m"}, {"thickness": "6 \u00b5m"}, {"corrosion_rate_in_yr": 0.02},
-                      {"wall_thickness": "-4 mm"}, {"wall_thickness": -4}, {"thickness_cm": 1}]:
+                      {"wall_thickness": "-4 mm"}, {"wall_thickness": -4}, {"thickness_cm": 1}, {"thickness (m)": 0.006},
+                      {"thickness_centimetres": 1}, {"thickness (\u2033)": 0.25}, {"wall thickness unit": "in"},
+                      {"t-min": -1}, {"corrosion rate (mpy)": 5}, {"wall thickness": "6 mm/yr"},
+                      {"wall thickness (mm/yr)": 6}, {"corrosion rate": "0.1 mm"}, {"thickness_0.5in": 1},
+                      {"thickness (\u339b)": 6000}, {"thickness (ft)": 1}, {"thickness (microns)": 6000}]:
             with self.subTest(facts), self.assertRaisesRegex(ValueError, "job's unit"):
                 self.make_sheet(ROW, design_parameters=facts)
         # A pipe size in inches is normal on a metric job, and "in" is also a word.
         self.make_sheet(ROW, design_parameters={"thickness": "6.5 mm", "corrosion allowance": 0, "thk": "7mm",
                                                 "corrosion rate": "0.1 mm/yr", "t_min_req": None})
         self.make_sheet(INCH_ROW, unit="in", design_parameters={"thickness": '0.5"', "corrosion rate (in/yr)": 0.01})
-        self.make_sheet(ROW, design_parameters={"unit": "mm", "pipe size": "6 in", "thickness basis": "Measured in service"})
+        self.make_sheet(ROW, design_parameters={"unit": "mm", "pipe size": "6 in", "thickness basis": "Measured in service",
+                                                "pressure unit": "bar", "thickness unit": "mm", "t-min (mm)": 4,
+                                                "thickness (at elbow)": 6, "corrosion_rate_mm_per_year": 0.1,
+                                                "corrosion rate": 0, "thickness measured in March": 6})
 
     def test_supplied_text_keeps_its_case_so_units_survive(self):
         name = "pA-7 6 mm 0.5 in 4 MPa"

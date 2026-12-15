@@ -64,5 +64,6 @@ def choose(need: str, models: List[Dict[str, Any]], installed: Dict[str, Dict[st
 
     digest = installed[model["id"]]["digest"]
     if model.get("exact_version") and digest != model["exact_version"]:
-        reason += " Warning: this copy is not the version we tested."
+        reason += (" Warning: this copy is not the version we tested." if model.get("scores")
+                   else " Warning: this copy is not the version in the model list.")
     return {"model": model, "digest": digest, "reason": reason}

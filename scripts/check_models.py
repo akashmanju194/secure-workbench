@@ -26,6 +26,13 @@ def sha256(path):
         return hashlib.file_digest(file, "sha256").hexdigest()
 
 
+def files_of(manifest):
+    """The settings file, and every other file in order with its kind. A repeat counts once."""
+    layers = [(part.get("mediaType"), part["digest"]) for part in manifest["layers"]
+              if "manifest" not in part.get("mediaType", "")]
+    return manifest["config"]["digest"], list(dict.fromkeys(layers))
+
+
 def check(model, store=STORE):
     """Returns what was found, with a list of problems that is empty when all is well."""
     name, tag = model["id"].split(":")
@@ -41,13 +48,13 @@ def check(model, store=STORE):
         published = [part["digest"] for part in parts if part.get("mediaType") == PUBLISHED]
         if published:
             listed = json.loads((store / "blobs" / published[0].replace(":", "-")).read_text())
-            original = {part["digest"] for part in [listed["config"], *listed["layers"]]}
-            here = {part["digest"] for part in parts if "manifest" not in part.get("mediaType", "")}
-            if here != original:
+            if files_of(listed) != files_of(content):
                 problems.append("its files are not the ones the publisher listed")
-    except (OSError, ValueError, KeyError, TypeError):
+        files = {part["digest"]: part["size"] for part in parts}  # An entry may repeat. Each is checked once.
+        if not all(isinstance(digest, str) and isinstance(length, int) for digest, length in files.items()):
+            raise ValueError
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
         return {"problems": ["its list of files is damaged"]}
-    files = {part["digest"]: part["size"] for part in parts}  # Some entries repeat. Each is checked once.
     for digest, expected in files.items():
         blob = store / "blobs" / digest.replace(":", "-")
         size += expected

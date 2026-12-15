@@ -56,6 +56,22 @@ class CheckTests(unittest.TestCase):
         self.manifest.write_text("[]")
         self.assertIn("damaged", self.problems())
 
+    def test_files_in_each_other_s_place_are_found(self):
+        content = json.loads(self.manifest.read_text())
+        config, weights = content["config"], content["layers"][0]
+        content["config"], content["layers"][:2] = weights, [config]
+        self.manifest.write_text(json.dumps(content))
+        self.assertIn("not the ones the publisher listed", self.problems())
+
+    def test_damaged_entries_are_reported_and_do_not_stop_the_check(self):
+        whole = self.manifest.read_text()
+        for damage in [lambda c: c["config"].pop("size"), lambda c: c["layers"].append(None),
+                       lambda c: c["config"].update(size="6"), lambda c: c["config"].update(digest=5)]:
+            content = json.loads(whole)
+            damage(content)
+            self.manifest.write_text(json.dumps(content))
+            self.assertIn("damaged", self.problems())
+
     def test_every_fault_is_found(self):
         self.assertIn("not the recorded one", self.problems(exact_version="0" * 64))
         self.weights.write_bytes(b"weightz")

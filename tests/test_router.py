@@ -62,6 +62,10 @@ class RouterTests(unittest.TestCase):
         pinned = {**A, "exact_version": "da"}
         self.assertNotIn("Warning", choose("chat", [pinned], ALL)["reason"])
         self.assertIn("Warning", choose("chat", [pinned], {"a:1": {"digest": "other"}})["reason"])
+        # An untested model must not be described as both untested and tested.
+        reason = choose("chat", [{**pinned, "scores": None}], {"a:1": {"digest": "other"}})["reason"]
+        self.assertIn("Warning", reason)
+        self.assertNotIn("we tested", reason)
 
     def test_real_model_list_covers_every_need(self):
         models = list_models()

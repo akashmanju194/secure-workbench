@@ -118,6 +118,9 @@ class AppTests(unittest.TestCase):
         more = [{**steps[0], "input": str(n)} for n in range(6)]
         self.assertEqual(["3", "3"], [asked(chat_module.history(more[:n], "New"))[0] for n in (5, 6)])
         self.assertEqual(3, chat_module.history(more, "New")["left_out"])
+        # The note about an unfinished reply counts too.
+        stopped = {"state": "stopped", "details": {}, "input": "", "result": "x" * 3}
+        self.assertEqual(1, chat_module.history([stopped], "y" * 11990)["left_out"])
         # The question itself is always sent, whatever its length.
         self.assertEqual(["y" * 12000], asked(chat_module.history(steps, "y" * 12000)))
 
@@ -148,6 +151,38 @@ class AppTests(unittest.TestCase):
             self.assertEqual([], self.client.get("/api/chats").json()["chats"])
         self.assertEqual("done", self.ask()[-1]["step"]["state"])
 
+    def test_cut_off_reply_says_so_even_if_the_record_cannot_be_read_back(self):
+        self.fake.reply[-1]["done_reason"] = "length"
+        read, reads = chat_module.JobRecord.job, []
+
+        def once(record, job_id):
+            reads.append(job_id)
+            if len(reads) > 1:
+                raise sqlite3.OperationalError
+            return read(record, job_id)
+
+        with mock.patch.object(chat_module.JobRecord, "job", once), mock.patch("threading.excepthook"):
+            step = self.ask()[-1]["step"]
+        self.assertEqual(("done", True, 0), (step["state"], step["details"].get("cut_off"), step["details"].get("left_out")))
+
+    def test_reply_whose_writer_cannot_start_is_not_left_running(self):
+        client = TestClient(self.app, base_url="http://127.0.0.1:8080", raise_server_exceptions=False)
+        chat_id = self.ask()[0]["chat_id"]
+        start = threading.Thread.start
+
+        def broken(thread):
+            if getattr(thread._target, "__name__", "") == "_write":
+                raise RuntimeError("no more threads")
+            start(thread)
+
+        with mock.patch.object(threading.Thread, "start", broken):
+            for more in [{}, {"chat_id": chat_id}]:
+                self.assertEqual(500, client.post("/api/chat", json={"message": "Hello", **more}).status_code)
+        self.assertEqual([chat_id], [c["id"] for c in self.client.get("/api/chats").json()["chats"]])
+        step = self.client.get(f"/api/chats/{chat_id}").json()["steps"][-1]
+        self.assertEqual("failed", step["state"])
+        self.assertIn("could not begin", step["error"])
+
     def test_stop_after_the_end_says_it_was_too_late(self):
         end_step, stops = chat_module.JobRecord.end_step, []
 
@@ -157,7 +192,9 @@ class AppTests(unittest.TestCase):
 
         with mock.patch.object(chat_module.JobRecord, "end_step", late):
             self.assertEqual("done", self.ask()[-1]["step"]["state"])
-        self.assertEqual([False], stops)
+            self.fake.reply[-1]["done_reason"] = "error"
+            self.assertEqual("failed", self.ask()[-1]["step"]["state"])
+        self.assertEqual([False, False], stops)
 
     def test_new_scores_change_the_choice_and_the_status_together(self):
         models = [{**m, "scores": {"passed": 20, "total": 24} if m["role"] == "main_backup" else None}

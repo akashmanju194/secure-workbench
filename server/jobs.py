@@ -150,10 +150,11 @@ class JobRecord:
                  model.get("digest"), model.get("reason"), model.get("runtime_version"))).lastrowid
 
     def end_step(self, step_id: int, state: str, *, result: str = "", error: Optional[str] = None,
-                 details: Optional[Dict[str, Any]] = None) -> None:
-        """Records how a step ended. A finished step is never changed again."""
+                 details: Optional[Dict[str, Any]] = None) -> str:
+        """Records how a step ended and returns the time. A finished step is never changed again."""
         if state not in END_STATES:
             raise ValueError(f"A step cannot end as {state!r}")
+        time = now()
         with self._write() as db:
             row = db.execute("SELECT job_id, details FROM steps WHERE id = ? AND state = 'running'",
                              (step_id,)).fetchone()
@@ -161,8 +162,9 @@ class JobRecord:
                 raise NotFound("That step is not running.")
             merged = json.dumps({**json.loads(row["details"]), **(details or {})})
             db.execute("UPDATE steps SET state = ?, finished = ?, result = ?, error = ?, details = ? WHERE id = ?",
-                       (state, now(), result, error, merged, step_id))
-            db.execute("UPDATE jobs SET updated = ? WHERE id = ?", (now(), row["job_id"]))
+                       (state, time, result, error, merged, step_id))
+            db.execute("UPDATE jobs SET updated = ? WHERE id = ?", (time, row["job_id"]))
+        return time
 
     # Files
 

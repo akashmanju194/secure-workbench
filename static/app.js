@@ -8,6 +8,7 @@ let running = null;     // The reply being written in the open chat, as {id}. Em
 let sending = null;     // The message on its way, until its reply begins. Only its own send() may clear it.
 let opening = 0;        // Goes up each time a chat is asked for, so only the last one opens.
 let view = 0;           // Goes up when another chat is opened, so late events are ignored.
+const drafts = new Map();  // Text typed but not sent in the chats that are not open, by chat. A new chat is null.
 
 function element(tag, className, text) {
   const item = document.createElement(tag);
@@ -117,7 +118,12 @@ function updateSend() {
   $('send').disabled = Boolean(running || sending);
 }
 
-function clearMessages(title) {
+// Puts another chat on screen, with no messages yet. Each chat keeps its own unsent text.
+function showChat(id, title) {
+  drafts.set(chatId, $('prompt').value);
+  chatId = id;
+  $('prompt').value = drafts.get(id) || '';
+  drafts.delete(id);
   view += 1;
   opening += 1;
   setRunning(null);
@@ -127,8 +133,7 @@ function clearMessages(title) {
 }
 
 function newChat() {
-  chatId = null;
-  clearMessages('New chat');
+  showChat(null, 'New chat');
   const empty = element('div', 'empty');
   empty.append(element('p', 'empty-title', 'Ask a question'),
     element('p', '', 'A model on this computer writes the answer. Chats are saved on this computer only.'));
@@ -142,8 +147,7 @@ async function openChat(id) {
   try {
     const chat = await (await api(`/api/chats/${id}`)).json();
     if (request !== opening) return;
-    chatId = id;
-    clearMessages(chat.title);
+    showChat(id, chat.title);
     markOpenChat();
     for (const step of chat.steps) {
       const draw = addStep(step);
@@ -182,6 +186,7 @@ async function send(event) {
   const message = $('prompt').value.trim();
   if (!message || running || sending) return;
   const thisView = view;
+  const thisChat = chatId;
   opening += 1;  // The message belongs to the chat on screen, so do not switch away now.
   const mine = {};
   sending = mine;
@@ -240,14 +245,19 @@ async function send(event) {
     if (!started) throw new Error('The app closed the connection before the reply began.');
     if (thisView === view && step && step.state === 'running') throw new Error('The connection to the app was lost. Open this chat again to see the reply.');
   } catch (error) {
-    if (thisView === view) setRunning(null);
-    // A message that was not saved goes back in the box, or is shown if the box is in use or another chat is open.
-    if (!started && thisView === view && !$('prompt').value) {
-      $('prompt').value = message;
-      showProblem(error.message);
-    } else if (!started) {
-      showProblem(`${error.message} This message was not sent: "${message}"`);
-    } else if (thisView === view) {
+    if (!started) {
+      // A message that was not sent goes back in its own chat's box, above anything typed there since.
+      const joined = (later) => (later ? `${message}\n\n${later}` : message);
+      if (thisChat === chatId) {
+        $('prompt').value = joined($('prompt').value);
+        showProblem(`${error.message} Your message was not sent and is back in the box.`);
+      } else {
+        drafts.set(thisChat, joined(drafts.get(thisChat)));
+        showProblem(`${error.message} Your message in another chat was not sent. It is back in that chat's box: "${message}"`);
+      }
+    } else if (thisView === view && step && step.state === 'running') {
+      // A fault after the reply ended is harmless, and must not touch a newer reply.
+      setRunning(null);
       showProblem(error.message);
     }
   }
@@ -297,6 +307,7 @@ async function removeChat(chat) {
   try {
     await api(`/api/chats/${chat.id}`, { method: 'DELETE' });
     if (chat.id === chatId) newChat();
+    drafts.delete(chat.id);
   } catch (error) {
     showProblem(error.message);
   }

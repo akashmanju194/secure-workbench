@@ -24,6 +24,8 @@ INSTRUCTIONS = (
 
 
 NOT_SAVED = "This reply could not be saved in the job record."
+NOT_BEGUN = "The reply could not begin."
+NOT_COMPLETE = "\n[This reply ended early and is not complete.]"
 
 
 class Busy(Exception):
@@ -33,7 +35,9 @@ class Busy(Exception):
 def history(steps: List[Dict[str, Any]], message: str) -> Dict[str, Any]:
     """The newest earlier messages that fit, and how many were left out."""
     past = [s for s in steps if s["state"] in ("done", "stopped") and s["result"]]
-    sizes = [len(s["input"]) + len(s["result"]) for s in past] + [len(message)]
+    answers = [s["result"] + (NOT_COMPLETE if s["state"] == "stopped" or s["details"].get("cut_off") else "")
+               for s in past]
+    sizes = [len(s["input"]) + len(answer) for s, answer in zip(past, answers)] + [len(message)]
     first = size = 0
     for n, length in enumerate(sizes):
         size += length
@@ -43,12 +47,8 @@ def history(steps: List[Dict[str, Any]], message: str) -> Dict[str, Any]:
             while first < n and size > room:
                 size -= sizes[first]
                 first += 1
-    kept = past[first:]
     messages = [{"role": "system", "content": INSTRUCTIONS}]
-    for step in kept:
-        answer = step["result"]
-        if step["state"] == "stopped" or step["details"].get("cut_off"):
-            answer += "\n[This reply ended early and is not complete.]"
+    for step, answer in zip(past[first:], answers[first:]):
         messages += [{"role": "user", "content": step["input"]}, {"role": "assistant", "content": answer}]
     return {"messages": messages + [{"role": "user", "content": message}], "left_out": first}
 
@@ -64,7 +64,7 @@ class Chat:
     def start(self, message: str, chat_id: Optional[str] = None, wanted: Optional[str] = None) -> "queue.Queue":
         """Begins a reply and returns a queue of events. The last event has type "end".
 
-        Raises before anything is saved if no reply can begin.
+        Raises if no reply can begin, and leaves no empty chat and no running step behind.
         """
         with self._lock:
             if self._active:
@@ -92,13 +92,17 @@ class Chat:
             stream = self.client.chat(model["id"], talk["messages"], options=OPTIONS)
             events: "queue.Queue" = queue.Queue()
             events.put({"type": "start", "chat_id": chat_id, "title": title, "step": first})
-            worker = threading.Thread(target=self._write, args=(chat_id, step_id, model["id"], stream, events),
+            worker = threading.Thread(target=self._write, args=(first, model["id"], stream, events),
                                       daemon=True)
             self._active = {"chat_id": chat_id, "step_id": step_id, "stream": stream, "ended": False}
             try:
                 worker.start()
             except Exception:
                 self._active = None
+                if new_id:
+                    self.record.delete_job(new_id)
+                else:
+                    self.record.end_step(step_id, "failed", error=NOT_BEGUN)
                 raise
         return events
 
@@ -133,7 +137,7 @@ class Chat:
     def _step(self, chat_id: str, step_id: int) -> Dict[str, Any]:
         return next(s for s in self.record.job(chat_id)["steps"] if s["id"] == step_id)
 
-    def _write(self, chat_id, step_id, model_id, stream, events) -> None:
+    def _write(self, step, model_id, stream, events) -> None:
         text, state, error = "", "failed", None
         try:
             self.client.unload_others(model_id)
@@ -141,27 +145,26 @@ class Chat:
                 if "text" in part:
                     text += part["text"]
                     events.put({"type": "text", "text": part["text"]})
-            # From here on it is too late to stop, so stop() says so.
-            with self._lock:
-                self._active["ended"] = True
-            if stream.stopped:
-                state = "stopped"
-            elif not text.strip():
-                error = "The model finished without writing an answer."
-            else:
+            if text.strip():
                 state = "done"
+            else:
+                error = "The model finished without writing an answer."
         except OllamaError as problem:
             error = str(problem)
         except Exception:
             error = "The app had an unexpected problem while writing this reply."
             raise
         finally:
-            end = {"id": step_id, "state": "failed", "result": text, "error": NOT_SAVED}
+            # From here on it is too late to stop, so stop() says so. Whatever it accepted before counts as stopped.
+            with self._lock:
+                self._active["ended"] = True
+            if stream.stopped:
+                state, error = "stopped", None
+            details = {"stats": stream.stats, "cut_off": stream.done_reason == "length"}
+            end = {**step, "state": "failed", "result": text, "error": NOT_SAVED, "details": {**step["details"], **details}}
             try:
-                self.record.end_step(step_id, state, result=text, error=error, details={
-                    "stats": stream.stats, "cut_off": stream.done_reason == "length"})
-                end.update(state=state, error=error)
-                end = self._step(chat_id, step_id)
+                finished = self.record.end_step(step["id"], state, result=text, error=error, details=details)
+                end.update(state=state, error=error, finished=finished)
             finally:
                 # Another reply may begin only after this one is saved, and before the page hears that it ended.
                 with self._lock:

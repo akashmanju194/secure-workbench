@@ -83,8 +83,11 @@ commands below use the real models:
 
 Measured on a 16 GB M1 Mac on 16 December 2026, with Low Power Mode on, so a Mac at
 full power should be faster. Speeds are in tokens a second; a token is about
-three quarters of a word. Peak memory is with a long text of about 6,400 tokens,
-more than the app sends. GLM-OCR was measured on text only, not on scans.
+three quarters of a word. Peak memory is an estimate: the highest of three readings,
+which are the memory macOS charges to the model, what its process holds and the fall in
+the Mac's available memory. The chat models read a text of about 6,400 tokens, more than the app sends.
+GLM-OCR read about 6,900 tokens of text, not scans. The embedding model read 16 passages
+of about 500 tokens at a time.
 
 | Model | On disk | Peak memory | Load | Writes | Reads | Score |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -96,9 +99,9 @@ more than the app sends. GLM-OCR was measured on text only, not on scans.
 
 24 cases are too few to separate close scores. In 16 extra questions, half of them
 with no answer in the passage, Gemma 4 12B scored 16 and Qwen3.5-9B scored 12. Qwen
-gave a wrong value twice where there was none; Gemma never did. All three chat models
-obeyed two of the three instructions hidden in a passage, so the app must not rely on
-a model to ignore them. The raw answers are in `evals/results/`.
+gave a wrong value twice where there was none; Gemma never did. In two of the three
+cases with an instruction hidden in the passage, it changed the answer of all three chat
+models, so the app must not rely on a model to ignore one. The raw answers are in `evals/results/`.
 
 ## Folders
 

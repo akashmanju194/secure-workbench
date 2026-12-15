@@ -55,29 +55,42 @@ def length_unit(value: Any, name: str) -> str:
 UNIT_WORDS = {"mm": r"mm|millimet(?:re|er)s?", "in": r"in|inch|inches|\"|\u2033"}
 
 
+# Units that are never right for a thickness, and the two that are. "m" and "in" can also be a letter and a word,
+# so they count only in brackets, at the end, or (for "in") before "per year".
+OTHER_UNITS = (r"(?<![a-z])(cm|mils?|thou|mpy|um|\u03bcm|microns?|ft|foot|feet|nm)(?![a-z])"
+               r"|centimet|micromet|[(\[] ?m ?[)\]/]|(?<![a-z])m$|(?<![a-z])met(re|er)s?(?![a-z])")
+NAMED_UNITS = {"mm": r"(?<![a-z])mm(?![a-z])|millimet",
+               "in": r"\"|[(\[] ?in(?![a-z])|(?<![a-z])inch|(?<![a-z])in$|(?<![a-z])in ?(/|per)? ?y"}
+PER_YEAR = r"(/|(?<![a-z])per|(?<![a-z])(mm|in)) ?(yr|year|y)(?![a-z])"
+
+
 def check_thickness_unit(name: str, value: Any, unit: str) -> None:
     """Stops if a fact about thickness is not a plain number in the job's unit.
 
     Other facts are left alone: a pipe size in inches is normal on a metric job.
     """
-    label = name.replace("_", " ").lower().strip()
+    label = unicodedata.normalize("NFKC", name.replace("\u2033", '"').replace("\u201d", '"'))
+    label = re.sub(r"[\s_-]+", " ", label).lower().strip()
     value = text(value)
     problem = ValueError(f"{name}: {value!r} must be in the job's unit, {unit}")
-    if re.fullmatch(r"((length|thickness) )?units?", label):
+    about_thickness = re.search(r"thk|thick|corrosion|\bt ?min\b", label)
+    if re.fullmatch(r"(length )?units?", label) or (about_thickness and re.search(r"\bunits?$", label)):
         if value != unit:
             raise problem
         return
-    if not re.search(r"thk|thick|corrosion|\bt ?min\b", label):
+    if not about_thickness:
         return
-    # A unit in the name. "in" is also a word, so it counts only in brackets, at the end, or before "per year".
-    if re.search(r"\b(cm|mils?|thou|um|\u00b5m)\b", label):
+    if re.search(OTHER_UNITS, label) or any(re.search(p, label) for other, p in NAMED_UNITS.items() if other != unit):
         raise problem
-    named = {"mm": r"\bmm\b|millimet", "in": r"[(\[]in\b|\binch|\bin$|\bin ?(/|per)? ?y"}
-    if any(re.search(pattern, label) for other, pattern in named.items() if other != unit):
+    # A thickness is a length and a corrosion rate is a length per year. One is never accepted as the other.
+    yearly = bool(re.search(PER_YEAR, label))
+    rate = bool(re.search(r"\brate\b", label)) or (yearly and "corrosion" in label)
+    if rate != yearly and (yearly or re.search(NAMED_UNITS[unit], label)):
         raise problem
     # A value with a number in it must be that number, at zero or above, and at most the job's unit.
+    ending = r"\s*(/|per)\s*(yr|year|y)" if rate else ""
     if any(c.isnumeric() for c in value) and not re.fullmatch(
-            rf"\d*\.?\d+\s*(({UNIT_WORDS[unit]})(\s*(/|per)\s*(yr|year|y))?)?", value.lower()):
+            rf"\d*\.?\d+\s*(({UNIT_WORDS[unit]}){ending})?", value.lower()):
         raise problem
 
 
