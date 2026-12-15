@@ -26,6 +26,11 @@ class AppTests(unittest.TestCase):
         self.addCleanup(folder.cleanup)
         self.fake = FakeOllama()
         self.addCleanup(self.fake.close)
+        # These tests must not depend on the latest scores, so here no model has one.
+        untested = [{**m, "tested": False, "scores": None, "exact_version": None} for m in app_module.list_models()]
+        patch = mock.patch.object(app_module, "list_models", lambda: untested)
+        patch.start()
+        self.addCleanup(patch.stop)
         self.database = Path(folder.name) / "jobs.db"
         self.app = create_app(self.database, OllamaClient(self.fake.url))
         self.client = TestClient(self.app, base_url="http://127.0.0.1:8080")
@@ -279,7 +284,6 @@ class AppTests(unittest.TestCase):
         self.assertEqual((False, None), (models["search"]["installed"], models["search"]["installed_version"]))
         for model in models.values():
             self.assertTrue(model["licence"], model["name"])
-            self.assertEqual(bool(model["tested"]), bool(model["scores"]), model["name"])
 
     def test_the_app_connects_only_to_the_model_server(self):
         calls = []

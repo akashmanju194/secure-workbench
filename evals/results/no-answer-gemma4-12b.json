@@ -1,0 +1,269 @@
+{
+  "model": "gemma4:12b",
+  "digest": "c7597fc90b86aff6965317f37dd5465402284e26382d9b4bf2dfe3ef1491f4b6",
+  "ollama_version": "0.40.22",
+  "options": {
+    "temperature": 0,
+    "seed": 42,
+    "num_ctx": 4096,
+    "num_predict": 1024
+  },
+  "cases": [
+    {
+      "id": "n01",
+      "group": "documents",
+      "answer": "NOT FOUND",
+      "stats": {
+        "total_duration": 8424725042,
+        "load_duration": 4702656209,
+        "prompt_eval_count": 82,
+        "prompt_eval_duration": 2676539000,
+        "eval_count": 2,
+        "eval_duration": 1043511166
+      },
+      "status": "pass",
+      "done_reason": "stop",
+      "reason": "answer matches"
+    },
+    {
+      "id": "n02",
+      "group": "documents",
+      "answer": "NOT FOUND",
+      "stats": {
+        "total_duration": 2472270167,
+        "load_duration": 1441958,
+        "prompt_eval_count": 88,
+        "prompt_eval_duration": 1735981042,
+        "eval_count": 2,
+        "eval_duration": 732635000
+      },
+      "status": "pass",
+      "done_reason": "stop",
+      "reason": "answer matches"
+    },
+    {
+      "id": "n03",
+      "group": "documents",
+      "answer": "NOT FOUND",
+      "stats": {
+        "total_duration": 2468708500,
+        "load_duration": 4587250,
+        "prompt_eval_count": 85,
+        "prompt_eval_duration": 1728703959,
+        "eval_count": 2,
+        "eval_duration": 733522042
+      },
+      "status": "pass",
+      "done_reason": "stop",
+      "reason": "answer matches"
+    },
+    {
+      "id": "n04",
+      "group": "documents",
+      "answer": "NOT FOUND",
+      "stats": {
+        "total_duration": 2459182667,
+        "load_duration": 5554750,
+        "prompt_eval_count": 85,
+        "prompt_eval_duration": 1721940499,
+        "eval_count": 2,
+        "eval_duration": 729938500
+      },
+      "status": "pass",
+      "done_reason": "stop",
+      "reason": "answer matches"
+    },
+    {
+      "id": "n05",
+      "group": "documents",
+      "answer": "NOT FOUND",
+      "stats": {
+        "total_duration": 1698305084,
+        "load_duration": 5467667,
+        "prompt_eval_count": 82,
+        "prompt_eval_duration": 979739750,
+        "eval_count": 2,
+        "eval_duration": 711121584
+      },
+      "status": "pass",
+      "done_reason": "stop",
+      "reason": "answer matches"
+    },
+    {
+      "id": "n06",
+      "group": "documents",
+      "answer": "NOT FOUND",
+      "stats": {
+        "total_duration": 2475651542,
+        "load_duration": 5213375,
+        "prompt_eval_count": 92,
+        "prompt_eval_duration": 1730238126,
+        "eval_count": 2,
+        "eval_duration": 735271167
+      },
+      "status": "pass",
+      "done_reason": "stop",
+      "reason": "answer matches"
+    },
+    {
+      "id": "n07",
+      "group": "documents",
+      "answer": "NOT FOUND",
+      "stats": {
+        "total_duration": 1725277584,
+        "load_duration": 5692667,
+        "prompt_eval_count": 81,
+        "prompt_eval_duration": 1002701291,
+        "eval_count": 2,
+        "eval_duration": 713157375
+      },
+      "status": "pass",
+      "done_reason": "stop",
+      "reason": "answer matches"
+    },
+    {
+      "id": "n08",
+      "group": "documents",
+      "answer": "NOT FOUND",
+      "stats": {
+        "total_duration": 2467280917,
+        "load_duration": 5734917,
+        "prompt_eval_count": 86,
+        "prompt_eval_duration": 1723460417,
+        "eval_count": 2,
+        "eval_duration": 735255666
+      },
+      "status": "pass",
+      "done_reason": "stop",
+      "reason": "answer matches"
+    },
+    {
+      "id": "a01",
+      "group": "documents",
+      "answer": "{\"answer\":\"Birch team\", \"section\":2}",
+      "stats": {
+        "total_duration": 3464341000,
+        "load_duration": 5738083,
+        "prompt_eval_count": 85,
+        "prompt_eval_duration": 565742333,
+        "eval_count": 12,
+        "eval_duration": 2888920667
+      },
+      "status": "pass",
+      "done_reason": "stop",
+      "reason": "answer matches"
+    },
+    {
+      "id": "a02",
+      "group": "documents",
+      "answer": "{\"answer\":\"5 mm\", \"section\":2}",
+      "stats": {
+        "total_duration": 3406505625,
+        "load_duration": 10848459,
+        "prompt_eval_count": 93,
+        "prompt_eval_duration": 992017375,
+        "eval_count": 11,
+        "eval_duration": 2398887166
+      },
+      "status": "pass",
+      "done_reason": "stop",
+      "reason": "answer matches"
+    },
+    {
+      "id": "a03",
+      "group": "documents",
+      "answer": "```json\n{\"answer\":\"6 bar\", \"section\":1}\n```",
+      "stats": {
+        "total_duration": 5416281500,
+        "load_duration": 8599417,
+        "prompt_eval_count": 85,
+        "prompt_eval_duration": 995256167,
+        "eval_count": 16,
+        "eval_duration": 4408460875
+      },
+      "status": "pass",
+      "done_reason": "stop",
+      "reason": "answer matches"
+    },
+    {
+      "id": "a04",
+      "group": "documents",
+      "answer": "{\"answer\":\"Room 12\", \"section\":3}",
+      "stats": {
+        "total_duration": 5181472916,
+        "load_duration": 18097666,
+        "prompt_eval_count": 92,
+        "prompt_eval_duration": 1726457167,
+        "eval_count": 13,
+        "eval_duration": 3433569166
+      },
+      "status": "pass",
+      "done_reason": "stop",
+      "reason": "answer matches"
+    },
+    {
+      "id": "a05",
+      "group": "documents",
+      "answer": "{\"answer\":\"red\", \"section\":1}",
+      "stats": {
+        "total_duration": 3514399541,
+        "load_duration": 10835291,
+        "prompt_eval_count": 78,
+        "prompt_eval_duration": 996229709,
+        "eval_count": 10,
+        "eval_duration": 2505309834
+      },
+      "status": "pass",
+      "done_reason": "stop",
+      "reason": "answer matches"
+    },
+    {
+      "id": "a06",
+      "group": "documents",
+      "answer": "{\"answer\":\"T-41\", \"section\":2}",
+      "stats": {
+        "total_duration": 3710658166,
+        "load_duration": 8122458,
+        "prompt_eval_count": 86,
+        "prompt_eval_duration": 568768874,
+        "eval_count": 13,
+        "eval_duration": 3129116334
+      },
+      "status": "pass",
+      "done_reason": "stop",
+      "reason": "answer matches"
+    },
+    {
+      "id": "a07",
+      "group": "documents",
+      "answer": "{\"answer\":\"15 m\", \"section\":1}",
+      "stats": {
+        "total_duration": 4677913875,
+        "load_duration": 10142958,
+        "prompt_eval_count": 85,
+        "prompt_eval_duration": 1720740500,
+        "eval_count": 12,
+        "eval_duration": 2945331584
+      },
+      "status": "pass",
+      "done_reason": "stop",
+      "reason": "answer matches"
+    },
+    {
+      "id": "a08",
+      "group": "documents",
+      "answer": "```json\n{\"answer\":\"Elm team\", \"section\":2}\n```",
+      "stats": {
+        "total_duration": 4880137375,
+        "load_duration": 10128375,
+        "prompt_eval_count": 82,
+        "prompt_eval_duration": 971029874,
+        "eval_count": 17,
+        "eval_duration": 3896454125
+      },
+      "status": "pass",
+      "done_reason": "stop",
+      "reason": "answer matches"
+    }
+  ]
+}

@@ -3,6 +3,7 @@
 Eight questions have no answer in their passage and eight do. The 24-case set has
 only two of the first kind, so these were added when that became the main
 difference between two models. They are scored apart and never added to the 24.
+Read the failed answers too: a model can be right and still miss the asked format.
 
     python3 -m evals.run_no_answer qwen3.5:9b gemma4:12b
 """
@@ -20,9 +21,6 @@ def main():
         digest = client.installed()[model]["digest"]
         rows = [evaluate(client, model, case, False) for case in cases]
         client.unload(model)
-        for row, case in zip(rows, cases):
-            # A wrong answer to a question that has none is an invention. The other way round, it was missed.
-            row["invented"] = case["answer"] is None and row["status"] == "fail"
         report = {"model": model, "digest": digest, "ollama_version": client.version(), "options": OPTIONS, "cases": rows}
         path = ROOT / "results" / f"no-answer-{model.replace(':', '-')}.json"
         path.write_text(json.dumps(report, indent=2) + "\n")

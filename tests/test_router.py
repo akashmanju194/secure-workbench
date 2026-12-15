@@ -1,9 +1,12 @@
 """The model is chosen by need and by score, and the reason is true."""
 
+import json
 import unittest
+from pathlib import Path
 
 from server.router import NoModel, choose, list_models
 
+ROOT = Path(__file__).resolve().parent.parent
 A = {"role": "a", "name": "A", "id": "a:1", "can": ["chat", "code"], "scores": None}
 B = {"role": "b", "name": "B", "id": "b:1", "can": ["chat"], "scores": None}
 S = {"role": "s", "name": "S", "id": "s:1", "can": ["read_scans"], "scores": None}
@@ -64,6 +67,14 @@ class RouterTests(unittest.TestCase):
         models = list_models()
         for need in ["chat", "write", "code", "summary", "read_scans", "search"]:
             self.assertTrue([m for m in models if need in m["can"]], need)
+        for model in models:
+            self.assertTrue(model["licence"], model["name"])
+            self.assertEqual(model["tested"], bool(model["scores"]), model["name"])
+            if model["scores"]:
+                # A score must come from a saved, complete run of this exact version.
+                run = json.loads((ROOT / "evals/results" / model["scores"]["run"]).read_text())
+                self.assertEqual((model["id"], model["exact_version"], True), (run["model"], run["digest"], run["complete"]))
+                self.assertEqual([model["scores"]["passed"], model["scores"]["total"]], run["total"])
         self.assertEqual(["scan_reader"], [m["role"] for m in models if "read_scans" in m["can"]])
 
 

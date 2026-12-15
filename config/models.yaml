@@ -1,7 +1,10 @@
-# Candidate models for Secure Workbench.
-# These are starting picks from published specifications. None has been tested
-# here yet, so "tested" stays false and "scores" stays empty until our own test
-# set has been run on the demo computer.
+# Models for Secure Workbench.
+# exact_version is the fingerprint Ollama reports. disk_gb and peak_memory_gb were
+# measured on the demo computer, a 16 GB M1 Mac, on 16 December 2026; see
+# evals/measurements.json. On a Mac, qwen3.5 and gemma4 install in an Apple format
+# whose size differs from the general one, under the same name.
+# scores are from evals/run_evals.py. The picker uses them, best first. A model
+# with no score is not tested.
 
 runtime:
   provider: ollama
@@ -15,10 +18,11 @@ models:
     can: [chat, write, code]
     source: https://huggingface.co/Qwen/Qwen3.5-9B
     licence: Apache 2.0
-    download_gb: 6.6
-    exact_version: null
-    tested: false
-    scores: null
+    disk_gb: 7.64
+    peak_memory_gb: 12.3
+    exact_version: d63f830f28d515fefea546f213fca7a75e9dd5176ef51a6deabc952d1c99a911
+    tested: true
+    scores: {passed: 17, total: 24, run: run-20261215T210204-475577Z.json}
 
   main_backup:
     name: Gemma 4 12B
@@ -26,11 +30,12 @@ models:
     job: Backup for plan, write and code
     can: [chat, write, code]
     source: https://huggingface.co/google/gemma-4-12B-it
-    licence: to be confirmed
-    download_gb: 7.7
-    exact_version: null
-    tested: false
-    scores: null
+    licence: Apache 2.0
+    disk_gb: 7.71
+    peak_memory_gb: 12.3
+    exact_version: c7597fc90b86aff6965317f37dd5465402284e26382d9b4bf2dfe3ef1491f4b6
+    tested: true
+    scores: {passed: 18, total: 24, run: run-20261215T210403-911929Z.json}
 
   small:
     name: Qwen3.5-4B
@@ -39,10 +44,11 @@ models:
     can: [chat, summary]
     source: https://huggingface.co/Qwen/Qwen3.5-4B
     licence: Apache 2.0
-    download_gb: 3.3
-    exact_version: null
-    tested: false
-    scores: null
+    disk_gb: 3.97
+    peak_memory_gb: 8.5
+    exact_version: 7f3251fa6878a78a606bcb3c074283306e5ad2ea411a7774a9dd98a4bc7f2d13
+    tested: true
+    scores: {passed: 14, total: 24, run: run-20261215T210606-970064Z.json}
 
   scan_reader:
     name: GLM-OCR
@@ -51,8 +57,9 @@ models:
     can: [read_scans]
     source: https://huggingface.co/zai-org/GLM-OCR
     licence: MIT
-    download_gb: 1.8
-    exact_version: null
+    disk_gb: 1.82
+    peak_memory_gb: 3.5
+    exact_version: 6e5935a916fc8d6878a67c60c2b99648f54e10b4a4af4cbbfb2c308953000e5f
     tested: false
     scores: null
 
@@ -63,7 +70,8 @@ models:
     can: [search]
     source: https://huggingface.co/Qwen/Qwen3-Embedding-0.6B
     licence: Apache 2.0
-    download_gb: 0.6
-    exact_version: null
+    disk_gb: 0.64
+    peak_memory_gb: 1.5
+    exact_version: ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d
     tested: false
     scores: null
