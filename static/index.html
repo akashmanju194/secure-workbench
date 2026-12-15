@@ -2,279 +2,46 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>AegisWorkbench | Sovereign On-Premise Industrial AI Cockpit</title>
-  <meta name="description" content="Air-gapped, sovereign agentic AI workbench powered by open-weight multimodal LLMs for confidential industrial, refinery, PSU, and defense engineering.">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Secure Workbench</title>
+  <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
-  <!-- Header Bar -->
-  <header class="top-nav" id="topNav">
-    <div class="nav-left">
-      <div class="brand-logo">
-        <span class="shield-icon">🛡️</span>
-        <div class="brand-text">
-          <h1 class="brand-title">AEGIS WORKBENCH</h1>
-          <span class="brand-subtitle">SOVEREIGN INDUSTRIAL AI // AIR-GAPPED WORKSTATION</span>
-        </div>
-      </div>
-    </div>
-
-    <!-- Center: Air-Gap Verification Indicator -->
-    <div class="nav-center">
-      <div class="airgap-badge" id="airgapBadge" title="Verified Sovereign: Process bound strictly to 127.0.0.1 with 0 WAN egress bytes">
-        <span class="pulsing-dot"></span>
-        <span class="airgap-text">AIR-GAPPED: ZERO EGRESS</span>
-        <span class="stat-pill" id="wanEgressStat">0 BYTES WAN</span>
-      </div>
-      <button class="btn-audit" id="btnDownloadAudit" title="Download cryptographic-ready audit report proving sovereignty">
-        📜 Export Sovereign Audit
-      </button>
-    </div>
-
-    <!-- Right: Model Swarm & Memory Status -->
-    <div class="nav-right">
-      <div class="system-metric">
-        <span class="metric-label">ACTIVE ENGINE</span>
-        <span class="metric-value" id="activeModelTag">Qwen 2.5 Multi-Model</span>
-      </div>
-      <div class="system-metric">
-        <span class="metric-label">HOST VRAM</span>
-        <span class="metric-value highlight" id="vramUsageTag">~4.8 / 16.0 GB</span>
-      </div>
-    </div>
+  <header class="top-bar">
+    <h1>Secure Workbench</h1>
+    <span class="tag">Early build</span>
   </header>
 
-  <!-- Main Cockpit Layout -->
-  <div class="cockpit-container">
-    
-    <!-- LEFT PANEL: Dynamic Router & Quick Demo Scenarios -->
-    <aside class="panel left-panel">
-      <!-- Model Dispatcher Box -->
-      <section class="card control-box">
-        <div class="card-header">
-          <h2>⚡ MODEL DISPATCHER</h2>
-          <span class="badge-subtle">Auto-Routing</span>
-        </div>
-        <div class="model-list" id="modelList">
-          <div class="model-row active" data-model="reasoning">
-            <span class="model-status-dot"></span>
-            <div class="model-info">
-              <span class="model-name">Qwen 2.5 7B Instruct</span>
-              <span class="model-role">ReAct Planner • Approval Notes</span>
-            </div>
-            <span class="model-tag">4.8 GB</span>
-          </div>
-          <div class="model-row" data-model="coder">
-            <span class="model-status-dot"></span>
-            <div class="model-info">
-              <span class="model-name">Qwen 2.5 Coder 7B</span>
-              <span class="model-role">ASME / API 570 Code • Excel Gen</span>
-            </div>
-            <span class="model-tag">4.8 GB</span>
-          </div>
-          <div class="model-row" data-model="multimodal">
-            <span class="model-status-dot"></span>
-            <div class="model-info">
-              <span class="model-name">Qwen 2.5 VL 7B</span>
-              <span class="model-role">Scanned NDT Logs • P&ID CAD</span>
-            </div>
-            <span class="model-tag">5.2 GB</span>
-          </div>
-        </div>
-
-        <div class="override-selector">
-          <label for="modelOverrideSelect">Dispatch Mode:</label>
-          <select id="modelOverrideSelect">
-            <option value="">Auto-Select by Task Intent</option>
-            <option value="reasoning">Force Reasoning (Qwen2.5-7B)</option>
-            <option value="coder">Force Coder (Qwen2.5-Coder-7B)</option>
-            <option value="multimodal">Force Vision (Qwen2.5-VL-7B)</option>
-          </select>
-        </div>
-      </section>
-
-      <!-- Preset Industrial Scenarios (Single-Click Proof) -->
-      <section class="card scenarios-box">
-        <div class="card-header">
-          <h2>🏭 TARGET DEMO SCENARIOS</h2>
-          <span class="badge-accent">Click to Load</span>
-        </div>
-        
-        <div class="scenario-card" id="btnScenario1">
-          <div class="scenario-icon">📄</div>
-          <div class="scenario-details">
-            <div class="scenario-title">1. NDT Scan to Approval Note</div>
-            <div class="scenario-desc">Ultrasonic thickness scan → API 570 life calculation → PSU Word memo (.docx)</div>
-            <span class="tag-deliverable">Word (.docx)</span>
-          </div>
-        </div>
-
-        <div class="scenario-card" id="btnScenario2">
-          <div class="scenario-icon">📊</div>
-          <div class="scenario-details">
-            <div class="scenario-title">2. ASME B31.3 Pipe Calculation</div>
-            <div class="scenario-desc">Sandboxed Python formulas → Wall thickness envelope → Verified Excel (.xlsx)</div>
-            <span class="tag-deliverable">Excel (.xlsx)</span>
-          </div>
-        </div>
-
-        <div class="scenario-card" id="btnScenario3">
-          <div class="scenario-icon">📐</div>
-          <div class="scenario-details">
-            <div class="scenario-title">3. P&ID Schematic Defect Audit</div>
-            <div class="scenario-desc">VLM review of pump manifold → Missing relief line → Slide deck (.pptx)</div>
-            <span class="tag-deliverable">Deck (.pptx)</span>
-          </div>
-        </div>
-      </section>
-
-      <!-- Local Knowledge Base Status -->
-      <section class="card kb-box">
-        <div class="card-header">
-          <h2>📚 ON-PREM SOP REPOSITORY</h2>
-          <span class="badge-green">Local Chroma/BM25</span>
-        </div>
-        <ul class="kb-files">
-          <li><span>📖</span> API-570 Piping Inspection Code</li>
-          <li><span>📖</span> OISD-STD-118 Refinery Asset Integrity</li>
-          <li><span>📖</span> ASME B31.3 Process Piping Formulas</li>
-        </ul>
-      </section>
-    </aside>
-
-    <!-- CENTER PANEL: Interactive Agentic Workspace -->
-    <main class="panel center-panel">
-      <!-- Input & Attachment Staging Area -->
-      <section class="card input-card">
-        <div class="input-header">
-          <span class="input-title">OPERATOR TASK CONSOLE</span>
-          <span class="airgap-pill">🔒 On-Premises Isolation Active</span>
-        </div>
-
-        <textarea 
-          id="promptInput" 
-          placeholder="Enter confidential engineering query or load one of the industrial demo scenarios from the left panel..."
-          rows="4"
-        ></textarea>
-
-        <!-- Staged Attachments Strip -->
-        <div class="attachment-bar" id="attachmentBar">
-          <span class="attach-label">Staged Files:</span>
-          <div class="attachments-list" id="attachmentsList">
-            <span class="empty-hint">No confidential files attached yet</span>
-          </div>
-        </div>
-
-        <div class="input-footer">
-          <div class="quick-attach-buttons">
-            <button class="btn-attach" id="btnAttachNdt">📎 Attach Sample NDT Scan</button>
-            <button class="btn-attach" id="btnAttachPid">📐 Attach Sample P&ID CAD</button>
-          </div>
-          <button class="btn-run" id="btnRunAgent">
-            <span class="run-icon">▶</span>
-            <span>Execute Sovereign Agent</span>
-          </button>
-        </div>
-      </section>
-
-      <!-- Agent Reasoning Trace & Thought Tree -->
-      <section class="card trace-card" id="traceContainer">
-        <div class="card-header">
-          <h2>🧠 AGENT EXECUTION TRACE & REASONING STREAM</h2>
-          <span class="trace-status" id="traceStatus">Awaiting Task</span>
-        </div>
-
-        <div class="trace-timeline" id="traceTimeline">
-          <!-- Default Welcome Placeholder -->
-          <div class="trace-empty-state">
-            <div class="empty-icon">🛡️</div>
-            <h3>Sovereign Industrial AI Workbench Ready</h3>
-            <p>Select any of the 3 target scenarios or type an engineering query to witness multi-model auto-routing, sandboxed calculations, and document deliverable generation.</p>
-          </div>
-        </div>
-      </section>
-    </main>
-
-    <!-- RIGHT PANEL: Deliverables Studio & Sovereignty Audit -->
-    <aside class="panel right-panel">
-      <!-- Deliverables Section -->
-      <section class="card deliverables-box">
-        <div class="card-header">
-          <h2>📦 DELIVERABLES STUDIO</h2>
-          <span class="badge-accent" id="artifactCount">0 Artifacts</span>
-        </div>
-        <div class="deliverables-list" id="deliverablesList">
-          <div class="no-artifacts">
-            Deliverable files (.docx, .xlsx, .pptx, calculation plots) will appear here as the agent finishes.
-          </div>
-        </div>
-      </section>
-
-      <!-- Live Network Air-Gap Monitor Widget -->
-      <section class="card monitor-box">
-        <div class="card-header">
-          <h2>🌐 AIR-GAP PACKET MONITOR</h2>
-          <span class="badge-green">Strict Loopback</span>
-        </div>
-
-        <div class="telemetry-grid">
-          <div class="telemetry-card">
-            <span class="tel-label">WAN EGRESS</span>
-            <span class="tel-val highlight-green" id="telWanEgress">0.00 KB</span>
-          </div>
-          <div class="telemetry-card">
-            <span class="tel-label">LOOPBACK TRAFFIC</span>
-            <span class="tel-val" id="telLoopback">12.4 KB</span>
-          </div>
-          <div class="telemetry-card">
-            <span class="tel-label">EXTERNAL HOSTS</span>
-            <span class="tel-val highlight-green" id="telExtHosts">0 (BLOCKED)</span>
-          </div>
-          <div class="telemetry-card">
-            <span class="tel-label">ACTIVE LOCAL PORTS</span>
-            <span class="tel-val" id="telLocalPorts">127.0.0.1:8080</span>
-          </div>
-        </div>
-
-        <div class="socket-table-container">
-          <div class="socket-table-title">Kernel Socket Binding Table:</div>
-          <table class="socket-table" id="socketTable">
-            <thead>
-              <tr>
-                <th>Local Address</th>
-                <th>Remote</th>
-                <th>Interface</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td>127.0.0.1:8080</td>
-                <td>LISTEN</td>
-                <td><span class="tag-loopback">Loopback (Safe)</span></td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
-    </aside>
-  </div>
-
-  <!-- Preview Modal for Images / Inspection Scans -->
-  <div class="modal-backdrop" id="previewModal">
-    <div class="modal-card">
-      <div class="modal-header">
-        <h3 id="modalTitle">Artifact Preview</h3>
-        <button class="btn-close" id="btnCloseModal">✕</button>
+  <main class="layout">
+    <section class="card chat" aria-labelledby="chat-title">
+      <h2 id="chat-title">Chat</h2>
+      <div class="empty">
+        <p class="empty-title">Chat is not available yet</p>
+        <p>No model is connected, so the app cannot answer questions.</p>
       </div>
-      <div class="modal-body" id="modalBody">
-        <!-- Rendered dynamically -->
+      <div class="composer">
+        <textarea id="prompt" rows="3" aria-label="Message" placeholder="Not available yet" disabled></textarea>
+        <div class="composer-actions">
+          <button type="button" disabled>Add file</button>
+          <button type="button" class="primary" disabled>Send</button>
+        </div>
       </div>
+    </section>
+
+    <div class="side">
+      <section class="card" aria-labelledby="features-title">
+        <h2 id="features-title">Features</h2>
+        <ul class="rows" id="features"><li>Loading…</li></ul>
+      </section>
+
+      <section class="card" aria-labelledby="models-title">
+        <h2 id="models-title">Planned models</h2>
+        <p class="note">None is connected to the app or tested yet.</p>
+        <ul class="rows" id="models"><li>Loading…</li></ul>
+      </section>
     </div>
-  </div>
+  </main>
 
   <script src="/static/app.js"></script>
 </body>
