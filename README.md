@@ -18,8 +18,9 @@ features below works yet, and the page says so.**
 | Network traffic measured from outside the app | Not available yet |
 
 The Word, Excel and PowerPoint generators exist in `server/tools/`, but the app
-does not use them yet. They take every name and number from the caller, and write
-"To be filled" where a fact is missing.
+does not use them yet. They take every name and number from the caller. The Word
+and PowerPoint files say "To be filled" where a fact is missing. The Excel sheet
+is not made at all if a reading is missing or impossible.
 
 ## How it is meant to work
 

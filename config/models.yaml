@@ -43,7 +43,7 @@ models:
 
   scan_reader:
     name: GLM-OCR
-    id: "glm-ocr:latest"
+    id: "glm-ocr:q8_0"
     job: Read scans and tables
     source: https://huggingface.co/zai-org/GLM-OCR
     licence: MIT
