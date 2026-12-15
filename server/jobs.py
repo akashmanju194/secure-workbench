@@ -4,6 +4,7 @@ A chat is a job too. Each message and its reply is one step, so the record of a
 chat and the chat itself are the same thing.
 """
 
+import fcntl
 import hashlib
 import json
 import os
@@ -60,6 +61,10 @@ class NotFound(Exception):
     """There is no such job or step."""
 
 
+class InUse(Exception):
+    """Another copy of the app has this job record open."""
+
+
 def now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="milliseconds")
 
@@ -67,6 +72,13 @@ def now() -> str:
 class JobRecord:
     def __init__(self, path: Path):
         path.parent.mkdir(parents=True, exist_ok=True)
+        # A second copy of the app would take the first one's running steps for broken ones.
+        self._in_use = open(path.with_suffix(".lock"), "w")
+        try:
+            fcntl.flock(self._in_use, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            self._in_use.close()
+            raise InUse("Secure Workbench is already running. Close the other copy first.") from None
         # Only this user may read the file.
         os.close(os.open(path, os.O_CREAT | os.O_RDWR, 0o600))
         os.chmod(path, 0o600)
@@ -82,6 +94,7 @@ class JobRecord:
 
     def close(self) -> None:
         self._db.close()
+        self._in_use.close()
 
     @contextmanager
     def _write(self):

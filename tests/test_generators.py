@@ -126,7 +126,9 @@ class GeneratorTests(unittest.TestCase):
                       {"Thickness (mm)": 7}, {"nominal thickness": "7 millimetres"}]:
             with self.subTest(facts), self.assertRaisesRegex(ValueError, "job's unit"):
                 self.make_sheet(INCH_ROW, unit="in", design_parameters=facts)
-        for facts in [{"unit": "in"}, {"wall_thickness_in": 7}, {"thickness": '0.5"'}, {"thickness": "0.5 inches"}]:
+        for facts in [{"unit": "in"}, {"wall_thickness_in": 7}, {"thickness": '0.5"'}, {"thickness": "0.5 inches"},
+                      {"t_min_req": "0.25 in"}, {"thickness": "0.25\u2033"}, {"thickness [in]": 0.25}, {"thickness": "2 cm"},
+                      {"corrosion_rate_in_per_year": 0.2}]:
             with self.subTest(facts), self.assertRaisesRegex(ValueError, "job's unit"):
                 self.make_sheet(ROW, design_parameters=facts)
         # A pipe size in inches is normal on a metric job, and "in" is also a word.
@@ -158,7 +160,7 @@ class GeneratorTests(unittest.TestCase):
 
     def test_sheet_refuses_missing_values(self):
         for key in ROW:
-            for empty in [None, "", "  ", "\u200b", float("nan")]:
+            for empty in [None, "", "  ", "\u200b", "\u2800", float("nan")]:
                 with self.subTest(key, empty=empty), self.assertRaisesRegex(ValueError, f"Row 2: {key} is missing"):
                     self.make_sheet(ROW, {**ROW, key: empty})
         with self.assertRaises(ValueError):
@@ -166,7 +168,7 @@ class GeneratorTests(unittest.TestCase):
 
     def test_sheet_refuses_impossible_numbers(self):
         for key in ["nominal_thk", "t_min_req", "measured_thk", "corrosion_rate"]:
-            for value in [0, -0.5, float("inf"), 1e15, True, "6.0"]:
+            for value in [0, -0.5, float("inf"), 1e15, 1e-320, True, "6.0"]:
                 with self.subTest(key, value=value), self.assertRaisesRegex(ValueError, key):
                     self.make_sheet({**ROW, key: value})
         self.assertEqual([], os.listdir(self.folder))

@@ -74,7 +74,7 @@ class Chat:
                                              details={"options": OPTIONS, "left_out": talk["left_out"]})
             stream = self.client.chat(model["id"], talk["messages"], options=OPTIONS)
             events: "queue.Queue" = queue.Queue()
-            self._active = {"step_id": step_id, "stream": stream}
+            self._active = {"chat_id": chat_id, "step_id": step_id, "stream": stream}
         events.put({"type": "start", "chat_id": chat_id, "title": title, "step": self._step(chat_id, step_id)})
         threading.Thread(target=self._write, args=(chat_id, step_id, model["id"], stream, events), daemon=True).start()
         return events
@@ -87,9 +87,12 @@ class Chat:
             self._active["stream"].stop()
             return True
 
-    def active_step(self) -> Optional[int]:
+    def delete(self, chat_id: str) -> None:
+        """Deletes a chat, but never while its reply is being written or about to begin."""
         with self._lock:
-            return self._active["step_id"] if self._active else None
+            if self._active and self._active["chat_id"] == chat_id:
+                raise Busy("Stop the reply before deleting this chat.")
+            self.record.delete_job(chat_id)
 
     def _step(self, chat_id: str, step_id: int) -> Dict[str, Any]:
         return next(s for s in self.record.job(chat_id)["steps"] if s["id"] == step_id)

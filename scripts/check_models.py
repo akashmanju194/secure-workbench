@@ -34,8 +34,16 @@ def check(model, store=STORE):
         return {"problems": ["not installed"]}
     content = json.loads(manifest.read_text())
     problems, size = [], 0
-    # Some entries repeat. Each file is checked once.
-    files = {part["digest"]: part["size"] for part in [content["config"], *content["layers"]]}
+    parts = [content["config"], *content["layers"]]
+    # Ollama rewrites the manifest when it installs a model, and keeps the published one
+    # beside it. Every file the publisher listed must be here too.
+    published = [part["digest"] for part in parts if part.get("mediaType") == PUBLISHED]
+    if published:
+        original = store / "blobs" / published[0].replace(":", "-")
+        if original.is_file():
+            listed = json.loads(original.read_text())
+            parts += [listed["config"], *listed["layers"]]
+    files = {part["digest"]: part["size"] for part in parts}  # Some entries repeat. Each is checked once.
     for digest, expected in files.items():
         blob = store / "blobs" / digest.replace(":", "-")
         size += expected
@@ -45,9 +53,7 @@ def check(model, store=STORE):
             problems.append(f"wrong size {digest[:19]}")
         elif f"sha256:{sha256(blob)}" != digest:
             problems.append(f"damaged file {digest[:19]}")
-    # Ollama rewrites the manifest when it installs a model, and keeps the published one
-    # beside it. The version is the fingerprint of the published one, as in `ollama list`.
-    published = [part["digest"] for part in content["layers"] if part["mediaType"] == PUBLISHED]
+    # The version is the fingerprint of the published manifest, as in `ollama list`.
     version = published[0].removeprefix("sha256:") if published else sha256(manifest)
     if model.get("exact_version") and model["exact_version"] != version:
         problems.append(f"version {version[:12]} is not the recorded one, {model['exact_version'][:12]}")

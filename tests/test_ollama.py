@@ -21,7 +21,7 @@ class OllamaTests(unittest.TestCase):
     def test_only_this_computer_is_accepted(self):
         for url in ["http://example.com:11434", "http://192.168.1.5:11434", "https://127.0.0.1:11434",
                     "http://127.0.0.1.example.com:11434", "http://127.0.0.1:11434@example.com", "http://127.0.0.1",
-                    "http://0.0.0.0:11434", "127.0.0.1:11434"]:
+                    "http://0.0.0.0:11434", "http://127.0.0.1:0", "http://127.0.0.1:99999", "127.0.0.1:11434"]:
             with self.subTest(url), self.assertRaises(ValueError):
                 OllamaClient(url)
         self.assertEqual(11434, OllamaClient().port)

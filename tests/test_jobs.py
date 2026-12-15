@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from server.jobs import INTERRUPTED, JobRecord, NotFound
+from server.jobs import INTERRUPTED, InUse, JobRecord, NotFound
 
 MODEL = {"name": "A", "id": "a:1", "digest": "da", "reason": "Test.", "runtime_version": "Ollama 0"}
 
@@ -49,6 +49,13 @@ class JobTests(unittest.TestCase):
         self.record.close()
         step = self.open().job(job)["steps"][0]
         self.assertEqual(("failed", INTERRUPTED), (step["state"], step["error"]))
+
+    def test_second_copy_of_the_app_is_refused_and_harms_nothing(self):
+        job = self.record.add_job("chat", "Test")
+        self.record.start_step(job, "reply")
+        with self.assertRaisesRegex(InUse, "already running"):
+            self.open()
+        self.assertEqual("running", self.record.job(job)["steps"][0]["state"])
 
     def test_finished_step_cannot_change(self):
         step = self.record.start_step(self.record.add_job("chat", "Test"), "reply")

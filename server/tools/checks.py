@@ -5,6 +5,7 @@ import re
 from typing import Any, Dict, List
 
 TO_BE_FILLED = "To be filled"
+BLANKS = "\u2800\u3164\u115f\u1160\uffa0"  # Characters that count as printable but show nothing.
 LENGTH_UNITS = ("mm", "in")
 METHOD_LABEL = "Calculation method not yet reviewed by a qualified engineer"
 
@@ -13,7 +14,7 @@ def is_missing(value: Any) -> bool:
     """None, NaN and text with nothing to see in it are missing. Zero is a real value."""
     if value is None or (isinstance(value, float) and math.isnan(value)):
         return True
-    return isinstance(value, str) and not any(c.isprintable() and not c.isspace() for c in value)
+    return isinstance(value, str) and not any(c.isprintable() and not c.isspace() and c not in BLANKS for c in value)
 
 
 def text(value: Any) -> str:
@@ -35,8 +36,8 @@ def positive_number(value: Any, name: str) -> float:
         raise ValueError(f"{name} must be a number, got {value!r}")
     if not math.isfinite(value) or value <= 0:
         raise ValueError(f"{name} must be above zero, got {value!r}")
-    if value >= 1e15:
-        raise ValueError(f"{name} is too large for a spreadsheet to hold exactly, got {value!r}")
+    if not 1e-9 <= value < 1e15:
+        raise ValueError(f"{name} is too small or too large for a spreadsheet to hold exactly, got {value!r}")
     return float(value)
 
 
@@ -54,15 +55,17 @@ def check_thickness_unit(name: str, value: Any, unit: str) -> None:
 
     Other facts are left alone: a pipe size in inches is normal on a metric job.
     """
-    name = name.replace("_", " ").lower()
-    if not re.search(r"\bunits?\b|thk|thick|corrosion", name):
+    name = name.replace("_", " ").lower().strip()
+    if not re.search(r"^((length|thickness) )?units?$|thk|thick|corrosion|\bt ?min\b", name):
         return
-    fact = f"{name} {text(value)}".lower()
-    found = set()
-    if re.search(r"\bmm\b|\dmm\b|millimet", fact):
+    value = text(value).lower()
+    fact = f"{name} {value}"
+    found = set(re.findall(r"(?:\b|\d)(cm|mils?|thou|centimet\w*)\b", fact))
+    if re.search(r"(\b|\d)mm\b|millimet", fact):
         found.add("mm")
-    # "in" is also a word, so it counts only after a number, in brackets, or standing alone.
-    if re.search(r'\d\s*(in\b|")|\(in\b|\binch', fact) or name.endswith(" in") or text(value).lower() == "in":
+    # "in" is also a word, so it counts only after a number, in brackets, before "per year", or standing alone.
+    if (re.search(r"""\d\s*(in\b|["\u2033])|[(\[]in\b|\binch|\bin ?(/|per) ?y""", fact)
+            or name.endswith(" in") or value == "in"):
         found.add("in")
     if found - {unit}:
         raise ValueError(f"{name} is in {' and '.join(sorted(found))}, but the job's unit is {unit}")

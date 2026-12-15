@@ -15,7 +15,9 @@ class CheckTests(unittest.TestCase):
         self.addCleanup(folder.cleanup)
         self.store = Path(folder.name)
         (self.store / "blobs").mkdir()
-        parts = [self.blob(b"config"), self.blob(b"weights"), {**self.blob(b"published"), "mediaType": PUBLISHED}]
+        parts = [self.blob(b"config"), self.blob(b"weights")]
+        self.published = json.dumps({"config": parts[0], "layers": [parts[1]]}).encode()
+        parts.append({**self.blob(self.published), "mediaType": PUBLISHED})
         self.manifest = self.store / "manifests/registry.ollama.ai/library/tiny/1b"
         self.manifest.parent.mkdir(parents=True)
         self.manifest.write_text(json.dumps({"config": parts[0], "layers": [parts[1], parts[1], parts[2]]}))
@@ -32,8 +34,15 @@ class CheckTests(unittest.TestCase):
     def test_whole_model_passes(self):
         found = check({"id": "tiny:1b"}, self.store)
         self.assertEqual(([], 3), (found["problems"], found["files"]))
-        self.assertEqual(hashlib.sha256(b"published").hexdigest(), found["version"])
+        self.assertEqual(hashlib.sha256(self.published).hexdigest(), found["version"])
         self.assertEqual("", self.problems(exact_version=found["version"]))
+
+    def test_file_dropped_from_the_local_list_is_still_missed(self):
+        content = json.loads(self.manifest.read_text())
+        content["layers"] = content["layers"][2:]
+        self.manifest.write_text(json.dumps(content))
+        self.weights.unlink()
+        self.assertIn("missing file", self.problems())
 
     def test_every_fault_is_found(self):
         self.assertIn("not the recorded one", self.problems(exact_version="0" * 64))

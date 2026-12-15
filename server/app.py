@@ -120,9 +120,9 @@ def create_app(database: Path = ROOT / "workspace" / "jobs.db", client: Optional
     @app.delete("/api/chats/{chat_id}")
     def delete_chat(chat_id: str):
         try:
-            if any(step["id"] == chats.active_step() for step in record.job(chat_id)["steps"]):
-                raise HTTPException(409, "Stop the reply before deleting this chat.")
-            record.delete_job(chat_id)
+            chats.delete(chat_id)
+        except Busy as problem:
+            raise HTTPException(409, str(problem)) from None
         except NotFound:
             raise HTTPException(404, "That chat does not exist. It may have been deleted.") from None
         return {"deleted": chat_id}

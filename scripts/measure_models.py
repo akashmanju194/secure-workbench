@@ -65,17 +65,19 @@ class MemoryWatch(threading.Thread):
         self.server, self.finished = server, threading.Event()
         self.start_available = psutil.virtual_memory().available
         self.start_swap = psutil.swap_memory().used
-        self.footprints, self.resident, self.lowest, self.swap = {}, 0, self.start_available, self.start_swap
+        self.footprint, self.resident, self.lowest, self.swap = 0, 0, self.start_available, self.start_swap
 
     def run(self):
         while not self.finished.wait(0.1):
-            resident = 0
+            resident = peak = 0
             try:
                 for process in self.server.children(recursive=True):
                     resident += process.memory_info().rss
-                    self.footprints[process.pid] = footprint(process.pid)
+                    peak += footprint(process.pid)
             except psutil.Error:
                 continue  # The process ended between two looks.
+            # Only processes that run side by side are added up.
+            self.footprint = max(self.footprint, peak)
             self.resident = max(self.resident, resident)
             self.lowest = min(self.lowest, psutil.virtual_memory().available)
             self.swap = max(self.swap, psutil.swap_memory().used)
@@ -83,8 +85,7 @@ class MemoryWatch(threading.Thread):
     def result(self):
         self.finished.set()
         self.join()
-        return {"processes": len(self.footprints),
-                "footprint_gb": round(sum(self.footprints.values()) / GB, 2),
+        return {"footprint_gb": round(self.footprint / GB, 2),
                 "resident_gb": round(self.resident / GB, 2),
                 "system_gb": round((self.start_available - self.lowest) / GB, 2),
                 "available_before_gb": round(self.start_available / GB, 2),
@@ -99,6 +100,8 @@ def empty(client, server):
     deadline = time.time() + 60
     while (client.loaded() or server.children(recursive=True)) and time.time() < deadline:
         time.sleep(0.5)
+    if client.loaded() or server.children(recursive=True):
+        raise SystemExit("A model did not leave memory within a minute, so the figures would be wrong.")
     time.sleep(3)
 
 
@@ -114,12 +117,12 @@ def ask(client, model, text, limit, context):
     for _ in stream:
         first = first or time.time() - started
     s = stream.stats
-    return {"first_word_s": round(first or 0, 2), "load_s": round(s.get("load_duration", 0) / 1e9, 2),
-            "read_tokens": s.get("prompt_eval_count", 0),
-            "read_per_s": round(s["prompt_eval_count"] / (s["prompt_eval_duration"] / 1e9), 1)
-            if s.get("prompt_eval_duration") and s.get("prompt_eval_count") else None,
-            "write_tokens": s.get("eval_count", 0),
-            "write_per_s": round(s["eval_count"] / (s["eval_duration"] / 1e9), 1) if s.get("eval_duration") else None}
+    if not first or not s.get("eval_duration") or not s.get("prompt_eval_duration"):
+        raise SystemExit(f"{model} wrote nothing or sent no timings, so it cannot be measured.")
+    return {"first_word_s": round(first, 2), "load_s": round(s.get("load_duration", 0) / 1e9, 2),
+            "read_tokens": s["prompt_eval_count"],
+            "read_per_s": round(s["prompt_eval_count"] / (s["prompt_eval_duration"] / 1e9), 1),
+            "write_tokens": s["eval_count"], "write_per_s": round(s["eval_count"] / (s["eval_duration"] / 1e9), 1)}
 
 
 def measure_writer(client, server, model, context):

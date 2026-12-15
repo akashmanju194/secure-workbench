@@ -5,6 +5,8 @@ const UNVERIFIED = 'Unverified: written by the model from memory. No source or c
 
 let chatId = null;      // The open chat. Empty for a new one.
 let running = null;     // The reply being written in the open chat, as {id}. Empty when there is none.
+let sending = false;    // A message is on its way and its reply has not begun.
+let opening = 0;        // Goes up each time a chat is asked for, so only the last one opens.
 let view = 0;           // Goes up when another chat is opened, so late events are ignored.
 
 function element(tag, className, text) {
@@ -91,6 +93,7 @@ function addStep(step) {
     if (current.state === 'running') {
       reply.append(element('p', 'waiting', current.result ? 'Writing…' : `Waiting for ${current.model_name}. The first reply takes longer while the model loads.`));
       const note = element('div', 'notes');
+      if (current.result) note.append(element('p', '', UNVERIFIED));
       note.append(element('p', '', `Model: ${current.model_name}. ${current.model_reason}`));
       reply.append(note);
     } else {
@@ -107,11 +110,16 @@ function setRunning(step) {
   running = step ? { id: step.id } : null;
   $('stop').hidden = !running;
   $('stop').disabled = false;
-  $('send').disabled = Boolean(running);
+  updateSend();
+}
+
+function updateSend() {
+  $('send').disabled = Boolean(running || sending);
 }
 
 function clearMessages(title) {
   view += 1;
+  opening += 1;
   setRunning(null);
   showProblem('');
   $('chat-title').textContent = title;
@@ -130,10 +138,10 @@ function newChat() {
 }
 
 async function openChat(id) {
-  const thisView = ++view;
+  const request = ++opening;
   try {
     const chat = await (await api(`/api/chats/${id}`)).json();
-    if (thisView !== view) return;
+    if (request !== opening) return;
     chatId = id;
     clearMessages(chat.title);
     markOpenChat();
@@ -142,7 +150,7 @@ async function openChat(id) {
       if (step.state === 'running') waitFor(step, draw);
     }
   } catch (error) {
-    if (thisView === view) showProblem(error.message);
+    if (request === opening) showProblem(error.message);
   }
 }
 
@@ -172,10 +180,13 @@ async function waitFor(step, draw) {
 async function send(event) {
   event.preventDefault();
   const message = $('prompt').value.trim();
-  if (!message || running) return;
+  if (!message || running || sending) return;
   const thisView = view;
+  opening += 1;  // The message belongs to the chat on screen, so do not switch away now.
+  sending = true;
+  updateSend();
   showProblem('');
-  $('send').disabled = true;
+  $('prompt').value = '';
   let step = null;
   let draw = null;
   try {
@@ -194,7 +205,11 @@ async function send(event) {
       waiting = lines.pop();
       for (const line of lines) {
         const part = JSON.parse(line);
-        if (part.type === 'start') loadChats();
+        if (part.type === 'start') {
+          sending = false;
+          updateSend();
+          loadChats();
+        }
         if (thisView !== view) continue;
         if (part.type === 'start') {
           if (!chatId) {
@@ -204,7 +219,6 @@ async function send(event) {
           chatId = part.chat_id;
           step = part.step;
           step.result = '';
-          $('prompt').value = '';
           draw = addStep(step);
           setRunning(step);
         } else if (part.type === 'text') {
@@ -219,11 +233,13 @@ async function send(event) {
     }
     if (thisView === view && step && step.state === 'running') throw new Error('The connection to the app was lost. Open this chat again to see the reply.');
   } catch (error) {
-    if (thisView === view) {
-      setRunning(null);
-      showProblem(error.message);
-    }
+    // Nothing was saved, so give the message back unless something new was typed.
+    if (!step && !$('prompt').value) $('prompt').value = message;
+    if (thisView === view) setRunning(null);
+    if (thisView === view || !step) showProblem(error.message);
   }
+  sending = false;
+  updateSend();
   loadChats();
   loadStatus();
 }

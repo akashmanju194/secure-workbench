@@ -7,6 +7,7 @@ import threading
 import time
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from fastapi.testclient import TestClient
 
@@ -153,6 +154,31 @@ class AppTests(unittest.TestCase):
         self.assertTrue(self.fake.hung_up.wait(2))
         self.assertEqual({"stopped": False}, self.client.post(f"/api/replies/{step_id}/stop").json())
         self.assertEqual(200, self.client.delete(f"/api/chats/{chat_id}").status_code)
+
+    def test_chat_cannot_be_deleted_while_its_reply_is_about_to_begin(self):
+        chat_id = self.ask()[0]["chat_id"]
+        asked, go_on = threading.Event(), threading.Event()
+        installed = chat_module.OllamaClient.installed
+
+        def slow(client):
+            asked.set()
+            go_on.wait(5)
+            return installed(client)
+
+        with mock.patch.object(chat_module.OllamaClient, "installed", slow):
+            events, deleted = [], []
+            sender = threading.Thread(target=lambda: events.extend(self.ask("Next", chat_id=chat_id)))
+            sender.start()
+            self.assertTrue(asked.wait(5))
+            deleter = threading.Thread(target=lambda: deleted.append(self.client.delete(f"/api/chats/{chat_id}")))
+            deleter.start()
+            deleter.join(0.2)
+            self.assertEqual([], deleted)
+            go_on.set()
+            sender.join(5)
+            deleter.join(5)
+        self.assertEqual("done", events[-1]["step"]["state"])
+        self.assertIn(deleted[0].status_code, [200, 409])
 
     def test_a_person_can_choose_the_model(self):
         step = self.ask(model="main_backup")[-1]["step"]

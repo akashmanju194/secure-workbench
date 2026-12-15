@@ -89,7 +89,7 @@ class ChatStream:
 class OllamaClient:
     def __init__(self, base_url: Optional[str] = None):
         match = re.fullmatch(r"http://127\.0\.0\.1:(\d{1,5})/?", base_url or DEFAULT_URL)
-        if not match:
+        if not match or not 0 < int(match.group(1)) < 65536:
             raise ValueError(f"The model server must be on this computer (http://127.0.0.1:port), got {base_url!r}")
         self.port = int(match.group(1))
 
