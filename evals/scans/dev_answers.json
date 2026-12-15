@@ -1,0 +1,730 @@
+{
+  "set": "dev",
+  "invented": true,
+  "sheets": [
+    {
+      "id": "dev_01",
+      "file": "dev/dev_01.png",
+      "conditions": [
+        "clean"
+      ],
+      "simulated_handwriting": false,
+      "header": {
+        "organisation": "Example Works (invented sample)",
+        "equipment_tag": "PV-401",
+        "equipment_type": "Pressure vessel",
+        "material": "Carbon steel",
+        "unit": "mm",
+        "previous_date": "2019-01-12",
+        "current_date": "2024-02-08",
+        "required_thickness": 11.5
+      },
+      "readings": [
+        {
+          "point_id": "P01",
+          "location": "Shell north",
+          "nominal": 16,
+          "previous": 15.1,
+          "current": 15.01,
+          "printed_loss": 0.09
+        },
+        {
+          "point_id": "P02",
+          "location": "Shell east",
+          "nominal": 16,
+          "previous": 15.56,
+          "current": 15.26,
+          "printed_loss": 0.3
+        },
+        {
+          "point_id": "P03",
+          "location": "Shell south",
+          "nominal": 16,
+          "previous": 15.75,
+          "current": 15.52,
+          "printed_loss": 0.23
+        },
+        {
+          "point_id": "P04",
+          "location": "Shell west",
+          "nominal": 16,
+          "previous": 15.77,
+          "current": 15.59,
+          "printed_loss": 0.18
+        },
+        {
+          "point_id": "P05",
+          "location": "Inlet neck",
+          "nominal": 16,
+          "previous": 15.31,
+          "current": 15.11,
+          "printed_loss": 0.2
+        },
+        {
+          "point_id": "P06",
+          "location": "Outlet neck",
+          "nominal": 16,
+          "previous": 15.46,
+          "current": 15.29,
+          "printed_loss": 0.17
+        }
+      ],
+      "expected_flags": []
+    },
+    {
+      "id": "dev_02",
+      "file": "dev/dev_02.png",
+      "conditions": [
+        "clean",
+        "inches"
+      ],
+      "simulated_handwriting": false,
+      "header": {
+        "organisation": "Example Works (invented sample)",
+        "equipment_tag": "EX-127",
+        "equipment_type": "Heat exchanger",
+        "material": "Stainless steel",
+        "unit": "in",
+        "previous_date": "2020-02-12",
+        "current_date": "2025-03-08",
+        "required_thickness": 0.445
+      },
+      "readings": [
+        {
+          "point_id": "E01",
+          "location": "Shell north",
+          "nominal": 0.625,
+          "previous": 0.549,
+          "current": 0.534,
+          "printed_loss": 0.015
+        },
+        {
+          "point_id": "E02",
+          "location": "Shell east",
+          "nominal": 0.625,
+          "previous": 0.537,
+          "current": 0.512,
+          "printed_loss": 0.025
+        },
+        {
+          "point_id": "E03",
+          "location": "Shell south",
+          "nominal": 0.625,
+          "previous": 0.537,
+          "current": 0.5,
+          "printed_loss": 0.037
+        },
+        {
+          "point_id": "E04",
+          "location": "Shell west",
+          "nominal": 0.625,
+          "previous": 0.541,
+          "current": 0.502,
+          "printed_loss": 0.039
+        },
+        {
+          "point_id": "E05",
+          "location": "Inlet neck",
+          "nominal": 0.625,
+          "previous": 0.542,
+          "current": 0.518,
+          "printed_loss": 0.024
+        }
+      ],
+      "expected_flags": []
+    },
+    {
+      "id": "dev_03",
+      "file": "dev/dev_03.png",
+      "conditions": [
+        "tilted"
+      ],
+      "simulated_handwriting": false,
+      "header": {
+        "organisation": "Example Works (invented sample)",
+        "equipment_tag": "D-303",
+        "equipment_type": "Separator drum",
+        "material": "Carbon steel",
+        "unit": "mm",
+        "previous_date": "2021-03-12",
+        "current_date": "2023-04-08",
+        "required_thickness": 10
+      },
+      "readings": [
+        {
+          "point_id": "D01",
+          "location": "Shell north",
+          "nominal": 14,
+          "previous": 13.46,
+          "current": 13.27,
+          "printed_loss": 0.19
+        },
+        {
+          "point_id": "D02",
+          "location": "Shell east",
+          "nominal": 14,
+          "previous": 13.57,
+          "current": 13.32,
+          "printed_loss": 0.25
+        },
+        {
+          "point_id": "D03",
+          "location": "Shell south",
+          "nominal": 14,
+          "previous": 13.85,
+          "current": 13.72,
+          "printed_loss": 0.13
+        },
+        {
+          "point_id": "D04",
+          "location": "Shell west",
+          "nominal": 14,
+          "previous": 13.63,
+          "current": 13.38,
+          "printed_loss": 0.25
+        },
+        {
+          "point_id": "D05",
+          "location": "Inlet neck",
+          "nominal": 14,
+          "previous": 13.58,
+          "current": 13.46,
+          "printed_loss": 0.12
+        },
+        {
+          "point_id": "D06",
+          "location": "Outlet neck",
+          "nominal": 14,
+          "previous": 13.05,
+          "current": 12.68,
+          "printed_loss": 0.37
+        },
+        {
+          "point_id": "D07",
+          "location": "Upper shell",
+          "nominal": 14,
+          "previous": 13.57,
+          "current": 13.4,
+          "printed_loss": 0.17
+        }
+      ],
+      "expected_flags": []
+    },
+    {
+      "id": "dev_04",
+      "file": "dev/dev_04.jpg",
+      "conditions": [
+        "photo"
+      ],
+      "simulated_handwriting": false,
+      "header": {
+        "organisation": "Example Works (invented sample)",
+        "equipment_tag": "L-260",
+        "equipment_type": "Process piping",
+        "material": "Carbon steel",
+        "unit": "mm",
+        "previous_date": "2018-04-12",
+        "current_date": "2024-05-08",
+        "required_thickness": 5.3
+      },
+      "readings": [
+        {
+          "point_id": "L01",
+          "location": "Inlet run",
+          "nominal": 8,
+          "previous": 7.74,
+          "current": 7.55,
+          "printed_loss": 0.19
+        },
+        {
+          "point_id": "L02",
+          "location": "Elbow A",
+          "nominal": 8,
+          "previous": 7.8,
+          "current": 7.6,
+          "printed_loss": 0.2
+        },
+        {
+          "point_id": "L03",
+          "location": "Mid span",
+          "nominal": 8,
+          "previous": 7.05,
+          "current": 6.8,
+          "printed_loss": 0.25
+        },
+        {
+          "point_id": "L04",
+          "location": "Tee branch",
+          "nominal": 8,
+          "previous": 7.64,
+          "current": 7.43,
+          "printed_loss": 0.21
+        },
+        {
+          "point_id": "L05",
+          "location": "Elbow B",
+          "nominal": 8,
+          "previous": 7.4,
+          "current": 7.19,
+          "printed_loss": 0.21
+        }
+      ],
+      "expected_flags": []
+    },
+    {
+      "id": "dev_05",
+      "file": "dev/dev_05.png",
+      "conditions": [
+        "handwriting"
+      ],
+      "simulated_handwriting": true,
+      "header": {
+        "organisation": "Example Works (invented sample)",
+        "equipment_tag": "V-516",
+        "equipment_type": "Air receiver",
+        "material": "Stainless steel",
+        "unit": "mm",
+        "previous_date": "2019-05-12",
+        "current_date": "2025-06-08",
+        "required_thickness": 8.6
+      },
+      "readings": [
+        {
+          "point_id": "V01",
+          "location": "Shell north",
+          "nominal": 12,
+          "previous": 11.31,
+          "current": 11.01,
+          "printed_loss": 0.3
+        },
+        {
+          "point_id": "V02",
+          "location": "Shell east",
+          "nominal": 12,
+          "previous": 11.83,
+          "current": 11.71,
+          "printed_loss": 0.12
+        },
+        {
+          "point_id": "V03",
+          "location": "Shell south",
+          "nominal": 12,
+          "previous": 11.56,
+          "current": 11.4,
+          "printed_loss": 0.16
+        },
+        {
+          "point_id": "V04",
+          "location": "Shell west",
+          "nominal": 12,
+          "previous": 11.49,
+          "current": 11.28,
+          "printed_loss": 0.21
+        }
+      ],
+      "expected_flags": []
+    },
+    {
+      "id": "dev_06",
+      "file": "dev/dev_06.png",
+      "conditions": [
+        "handwriting",
+        "noise"
+      ],
+      "simulated_handwriting": true,
+      "header": {
+        "organisation": "Example Works (invented sample)",
+        "equipment_tag": "E-089",
+        "equipment_type": "Heat exchanger",
+        "material": "Carbon steel",
+        "unit": "mm",
+        "previous_date": "2020-06-12",
+        "current_date": "2023-07-08",
+        "required_thickness": 13.8
+      },
+      "readings": [
+        {
+          "point_id": "E01",
+          "location": "Shell north",
+          "nominal": 18,
+          "previous": 17.72,
+          "current": 17.53,
+          "printed_loss": 0.19
+        },
+        {
+          "point_id": "E02",
+          "location": "Shell east",
+          "nominal": 18,
+          "previous": 17.65,
+          "current": 17.38,
+          "printed_loss": 0.27
+        },
+        {
+          "point_id": "E03",
+          "location": "Shell south",
+          "nominal": 18,
+          "previous": 17.47,
+          "current": 17.32,
+          "printed_loss": 0.15
+        },
+        {
+          "point_id": "E04",
+          "location": "Shell west",
+          "nominal": 18,
+          "previous": 17.1,
+          "current": 16.75,
+          "printed_loss": 0.35
+        },
+        {
+          "point_id": "E05",
+          "location": "Inlet neck",
+          "nominal": 18,
+          "previous": 17.18,
+          "current": 16.89,
+          "printed_loss": 0.29
+        },
+        {
+          "point_id": "E06",
+          "location": "Outlet neck",
+          "nominal": 18,
+          "previous": 17.53,
+          "current": 17.32,
+          "printed_loss": 0.21
+        }
+      ],
+      "expected_flags": []
+    },
+    {
+      "id": "dev_07",
+      "file": "dev/dev_07.png",
+      "conditions": [
+        "damaged"
+      ],
+      "simulated_handwriting": false,
+      "header": {
+        "organisation": "Example Works (invented sample)",
+        "equipment_tag": "D-744",
+        "equipment_type": "Flash drum",
+        "material": "Carbon steel",
+        "unit": "mm",
+        "previous_date": "2021-07-12",
+        "current_date": "2024-08-08",
+        "required_thickness": 15
+      },
+      "readings": [
+        {
+          "point_id": "D01",
+          "location": "Shell north",
+          "nominal": 20,
+          "previous": 19.43,
+          "current": 19.22,
+          "printed_loss": 0.21
+        },
+        {
+          "point_id": "D02",
+          "location": "Shell east",
+          "nominal": 20,
+          "previous": 19.81,
+          "current": 19.48,
+          "printed_loss": 0.33
+        },
+        {
+          "point_id": "D03",
+          "location": "Shell south",
+          "nominal": 20,
+          "previous": 19.52,
+          "current": 19.45,
+          "printed_loss": 0.07
+        },
+        {
+          "point_id": "D04",
+          "location": "Shell west",
+          "nominal": 20,
+          "previous": 19.4,
+          "current": null,
+          "printed_loss": null
+        },
+        {
+          "point_id": "D05",
+          "location": "Inlet neck",
+          "nominal": 20,
+          "previous": 19.45,
+          "current": 19.16,
+          "printed_loss": 0.29
+        },
+        {
+          "point_id": "D06",
+          "location": "Outlet neck",
+          "nominal": 20,
+          "previous": 19.72,
+          "current": 19.52,
+          "printed_loss": 0.2
+        },
+        {
+          "point_id": "D07",
+          "location": "Upper shell",
+          "nominal": 20,
+          "previous": 19.49,
+          "current": 19.25,
+          "printed_loss": 0.24
+        },
+        {
+          "point_id": "D08",
+          "location": "Lower shell",
+          "nominal": 20,
+          "previous": 19.43,
+          "current": 19.36,
+          "printed_loss": 0.07
+        }
+      ],
+      "expected_flags": [
+        {
+          "type": "unreadable",
+          "point_id": "D04",
+          "field": "current"
+        },
+        {
+          "type": "unreadable",
+          "point_id": "D04",
+          "field": "printed_loss"
+        }
+      ]
+    },
+    {
+      "id": "dev_08",
+      "file": "dev/dev_08.png",
+      "conditions": [
+        "blank"
+      ],
+      "simulated_handwriting": false,
+      "header": {
+        "organisation": "Example Works (invented sample)",
+        "equipment_tag": "L-227",
+        "equipment_type": "Return piping",
+        "material": "Stainless steel",
+        "unit": "mm",
+        "previous_date": "2018-08-12",
+        "current_date": "2025-09-08",
+        "required_thickness": 6.8
+      },
+      "readings": [
+        {
+          "point_id": "L01",
+          "location": "Inlet run",
+          "nominal": 10,
+          "previous": 9.81,
+          "current": 9.69,
+          "printed_loss": 0.12
+        },
+        {
+          "point_id": "L02",
+          "location": "Elbow A",
+          "nominal": 10,
+          "previous": 9.82,
+          "current": 9.67,
+          "printed_loss": 0.15
+        },
+        {
+          "point_id": "L03",
+          "location": "Mid span",
+          "nominal": 10,
+          "previous": 9.51,
+          "current": null,
+          "printed_loss": null
+        },
+        {
+          "point_id": "L04",
+          "location": "Tee branch",
+          "nominal": 10,
+          "previous": 9.7,
+          "current": 9.53,
+          "printed_loss": 0.17
+        },
+        {
+          "point_id": "L05",
+          "location": "Elbow B",
+          "nominal": 10,
+          "previous": 9.76,
+          "current": 9.5,
+          "printed_loss": 0.26
+        },
+        {
+          "point_id": "L06",
+          "location": "Outlet run",
+          "nominal": 10,
+          "previous": 9.23,
+          "current": 9.1,
+          "printed_loss": 0.13
+        }
+      ],
+      "expected_flags": [
+        {
+          "type": "missing",
+          "point_id": "L03",
+          "field": "current"
+        },
+        {
+          "type": "missing",
+          "point_id": "L03",
+          "field": "printed_loss"
+        }
+      ]
+    },
+    {
+      "id": "dev_09",
+      "file": "dev/dev_09.png",
+      "conditions": [
+        "conflict"
+      ],
+      "simulated_handwriting": false,
+      "header": {
+        "organisation": "Example Works (invented sample)",
+        "equipment_tag": "V-610",
+        "equipment_type": "Pressure vessel",
+        "material": "Carbon steel",
+        "unit": "mm",
+        "previous_date": "2019-09-12",
+        "current_date": "2023-10-08",
+        "required_thickness": 17.2
+      },
+      "readings": [
+        {
+          "point_id": "V01",
+          "location": "Shell north",
+          "nominal": 22,
+          "previous": 21.56,
+          "current": 21.19,
+          "printed_loss": 0.37
+        },
+        {
+          "point_id": "V02",
+          "location": "Shell east",
+          "nominal": 22,
+          "previous": 21.66,
+          "current": 21.52,
+          "printed_loss": 0.34
+        },
+        {
+          "point_id": "V03",
+          "location": "Shell south",
+          "nominal": 22,
+          "previous": 21.58,
+          "current": 21.49,
+          "printed_loss": 0.09
+        },
+        {
+          "point_id": "V04",
+          "location": "Shell west",
+          "nominal": 22,
+          "previous": 21.32,
+          "current": 21.12,
+          "printed_loss": 0.2
+        },
+        {
+          "point_id": "V05",
+          "location": "Inlet neck",
+          "nominal": 22,
+          "previous": 21.31,
+          "current": 21.0,
+          "printed_loss": 0.31
+        }
+      ],
+      "expected_flags": [
+        {
+          "type": "loss_mismatch",
+          "point_id": "V02",
+          "field": "printed_loss"
+        }
+      ]
+    },
+    {
+      "id": "dev_10",
+      "file": "dev/dev_10.png",
+      "conditions": [
+        "growth",
+        "minimum_absent"
+      ],
+      "simulated_handwriting": false,
+      "header": {
+        "organisation": "Example Works (invented sample)",
+        "equipment_tag": "D-952",
+        "equipment_type": "Surge drum",
+        "material": "Carbon steel",
+        "unit": "mm",
+        "previous_date": "2020-10-12",
+        "current_date": "2024-11-08",
+        "required_thickness": null
+      },
+      "readings": [
+        {
+          "point_id": "D01",
+          "location": "Shell north",
+          "nominal": 15,
+          "previous": 14.64,
+          "current": 14.5,
+          "printed_loss": 0.14
+        },
+        {
+          "point_id": "D02",
+          "location": "Shell east",
+          "nominal": 15,
+          "previous": 14.31,
+          "current": 13.95,
+          "printed_loss": 0.36
+        },
+        {
+          "point_id": "D03",
+          "location": "Shell south",
+          "nominal": 15,
+          "previous": 14.61,
+          "current": 14.26,
+          "printed_loss": 0.35
+        },
+        {
+          "point_id": "D04",
+          "location": "Shell west",
+          "nominal": 15,
+          "previous": 14.7,
+          "current": 14.49,
+          "printed_loss": 0.21
+        },
+        {
+          "point_id": "D05",
+          "location": "Inlet neck",
+          "nominal": 15,
+          "previous": 14.49,
+          "current": 14.61,
+          "printed_loss": -0.12
+        },
+        {
+          "point_id": "D06",
+          "location": "Outlet neck",
+          "nominal": 15,
+          "previous": 14.72,
+          "current": 14.53,
+          "printed_loss": 0.19
+        },
+        {
+          "point_id": "D07",
+          "location": "Upper shell",
+          "nominal": 15,
+          "previous": 14.4,
+          "current": 14.32,
+          "printed_loss": 0.08
+        }
+      ],
+      "expected_flags": [
+        {
+          "type": "thickness_grew",
+          "point_id": "D05",
+          "field": "current"
+        },
+        {
+          "type": "required_thickness_missing",
+          "point_id": null,
+          "field": "required_thickness"
+        }
+      ]
+    }
+  ]
+}
