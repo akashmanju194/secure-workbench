@@ -3,7 +3,10 @@
 
 Run it from the repository root with other apps closed and no downloads running:
 
-    python3 -m scripts.measure_models
+    caffeinate -dimsu python3 -m scripts.measure_models
+
+caffeinate keeps the Mac awake. If it sleeps anyway, the script stops, because the
+figures would be wrong. Low Power Mode slows the models, so the report records it.
 
 One model is loaded at a time. The results go to evals/measurements.json. The
 text the models write is thrown away. Memory is read three ways, because no
@@ -21,6 +24,7 @@ import ctypes
 import json
 import platform
 import statistics
+import subprocess
 import threading
 import time
 from datetime import datetime, timezone
@@ -55,6 +59,16 @@ def server_process(port):
             except psutil.Error:
                 pass
     raise SystemExit("The model server is not running. Start it with ./scripts/run_ollama.sh")
+
+
+def low_power_mode():
+    settings = subprocess.run(["pmset", "-g"], capture_output=True, text=True, check=True).stdout
+    return any(line.split()[:2] == ["lowpowermode", "1"] for line in settings.splitlines())
+
+
+def slept_for():
+    """Seconds the Mac has slept since it started. The monotonic clock stands still in sleep."""
+    return time.time() - time.monotonic()
 
 
 class MemoryWatch(threading.Thread):
@@ -182,7 +196,7 @@ def main():
     installed = client.installed()
     report = json.loads(OUT.read_text()) if args.only and OUT.exists() else {"models": {}}
     about = {"ollama": client.version(), "computer": f"{platform.machine()}, "
-             f"{round(psutil.virtual_memory().total / 2**30)} GB, macOS {platform.mac_ver()[0]}"}
+             f"{round(psutil.virtual_memory().total / 2**30)} GB, macOS {platform.mac_ver()[0]}", "low_power_mode": low_power_mode()}
     for model in list_models():
         if args.only and model["role"] != args.only:
             continue
@@ -190,8 +204,11 @@ def main():
             print(f"{model['id']}: not installed, skipped")
             continue
         print(f"{model['id']}: measuring", flush=True)
+        asleep = slept_for()
         result = (measure_search(client, server, model["id"]) if model["role"] == "search"
                   else measure_writer(client, server, model["id"], args.context))
+        if abs(slept_for() - asleep) > 2:
+            raise SystemExit("The Mac slept during the measurement, so the figures would be wrong. Nothing was saved.")
         report["models"][model["id"]] = {"date": datetime.now(timezone.utc).isoformat(timespec="seconds"), **about,
                                          "digest": installed[model["id"]]["digest"],
                                          "disk_gb": round(installed[model["id"]]["size"] / GB, 2), **result}
