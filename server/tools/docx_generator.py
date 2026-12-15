@@ -117,7 +117,7 @@ class DocxApprovalNoteGenerator:
         r_sub_label = p_sub.add_run("SUB: ")
         r_sub_label.font.bold = True
         r_sub_label.font.size = Pt(11)
-        r_sub_val = p_sub.add_run(text(subject).upper())
+        r_sub_val = p_sub.add_run(text(subject))
         r_sub_val.font.bold = True
         r_sub_val.font.size = Pt(11)
 
@@ -145,7 +145,7 @@ class DocxApprovalNoteGenerator:
             hdr_cells = table.rows[0].cells
             for idx, h_text in enumerate(headers):
                 cell = hdr_cells[idx]
-                cell.text = h_text.replace("_", " ").title()
+                cell.text = h_text.replace("_", " ")
                 set_cell_background(cell, "2D3748") # Dark slate
                 p = cell.paragraphs[0]
                 p.alignment = WD_ALIGN_PARAGRAPH.CENTER

@@ -12,15 +12,19 @@ import openpyxl
 from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 from openpyxl.utils import get_column_letter
 
-from server.tools.checks import METHOD_LABEL, is_missing, length_unit, positive_number, text
+from server.tools.checks import METHOD_LABEL, check_thickness_unit, is_missing, length_unit, positive_number, text
 
 NAMES = ["point_id", "desc"]
+CELL_LIMIT = 32767  # Excel cuts anything longer without saying so.
 NUMBERS = ["nominal_thk", "t_min_req", "measured_thk", "corrosion_rate"]
 
 
 def put_text(cell, value):
     """Writes supplied text as text, even when it starts with "=" like a formula."""
-    cell.value = text(value)
+    value = text(value)
+    if len(value) > CELL_LIMIT:
+        raise ValueError(f"This text is too long for a spreadsheet cell: {value[:40]!r}...")
+    cell.value = value
     cell.data_type = "s"
     return cell
 
@@ -46,6 +50,8 @@ class ExcelWorkbookGenerator:
         if not calculation_rows:
             raise ValueError("There are no readings to calculate")
         length_unit(unit, "The job's unit")
+        for name, value in design_parameters.items():
+            check_thickness_unit(name, value, unit)
         for number, item in enumerate(calculation_rows, 1):
             for key in NAMES:
                 if is_missing(item.get(key)):
@@ -88,7 +94,7 @@ class ExcelWorkbookGenerator:
         put_text(ws_sum["A1"], f"Organisation: {text(organisation)}")
         ws_sum["A1"].font = Font(name="Calibri", size=9, bold=True, color="718096")
 
-        put_text(ws_sum["A2"], text(title).upper())
+        put_text(ws_sum["A2"], title)
         ws_sum["A2"].font = font_title
 
         put_text(ws_sum["A3"], f"Equipment tag: {text(system_tag)} | Standard: {text(standard)}")
@@ -102,7 +108,7 @@ class ExcelWorkbookGenerator:
 
         row_ptr = 6
         for param, val in design_parameters.items():
-            put_text(ws_sum.cell(row=row_ptr, column=1), param.replace("_", " ").title()).font = font_section
+            put_text(ws_sum.cell(row=row_ptr, column=1), param.replace("_", " ")).font = font_section
             put_text(ws_sum.cell(row=row_ptr, column=2), val).font = font_data
             ws_sum.cell(row=row_ptr, column=1).border = thin_border
             ws_sum.cell(row=row_ptr, column=2).border = thin_border
@@ -150,9 +156,10 @@ class ExcelWorkbookGenerator:
             
             # Remaining life = (measured - minimum required) / corrosion rate.
             # At or below the minimum required thickness, no life remains.
-            # If someone clears or breaks an input cell, the sheet says so.
+            # If someone clears a cell or types an impossible number, the sheet says so.
             life = f"IF(E{r}<=D{r}, 0, ROUND((E{r}-D{r})/F{r}, 2))"
-            formula = f'=IF(OR(COUNT(D{r}:F{r})<3, F{r}<=0), "Check inputs", {life})'
+            formula = (f'=IF(OR(COUNT(C{r}:F{r})<4, MIN(C{r}:F{r})<=0, TRIM(A{r})="", TRIM(B{r})=""), '
+                       f'"Check inputs", {life})')
             ws_calc.cell(row=r, column=7, value=formula).alignment = align_right
             ws_calc.cell(row=r, column=7).font = font_formula
 

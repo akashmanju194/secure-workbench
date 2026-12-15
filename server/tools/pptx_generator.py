@@ -31,7 +31,7 @@ class PptxPresentationGenerator:
         filename_prefix: str = "summary"
     ) -> Dict[str, Any]:
         for slide_data in slides_data:
-            if not isinstance(slide_data.get("bullets") or [], list):
+            if not isinstance(slide_data.get("bullets"), (list, type(None))):
                 raise ValueError("bullets must be a list")
 
         prs = Presentation()
@@ -93,7 +93,7 @@ class PptxPresentationGenerator:
             tb_head = slide.shapes.add_textbox(Inches(0.8), Inches(0.25), Inches(11.5), Inches(0.8))
             tf_head = tb_head.text_frame
             p_h = tf_head.paragraphs[0]
-            p_h.text = text(s_data.get("title")).upper()
+            p_h.text = text(s_data.get("title"))
             p_h.font.size = Pt(20)
             p_h.font.bold = True
             p_h.font.color.rgb = RGBColor(255, 255, 255)

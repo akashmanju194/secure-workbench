@@ -60,7 +60,7 @@ class GeneratorTests(unittest.TestCase):
             subject="Test", organisation="   ", department=float("nan"), financial_implication=0,
             findings_table_data=[{"point": "X-1"}, {"point": "X-2", "reading": None, "remark": "late column"}])
         document = Document(result["file_path"])
-        self.assertEqual([["Point", "Reading", "Remark"], ["X-1", TO_BE_FILLED, TO_BE_FILLED],
+        self.assertEqual([["point", "reading", "remark"], ["X-1", TO_BE_FILLED, TO_BE_FILLED],
                           ["X-2", TO_BE_FILLED, "late column"]],
                          [[cell.text for cell in row.cells] for row in document.tables[1].rows])
         text = word_text(result["file_path"])
@@ -86,7 +86,8 @@ class GeneratorTests(unittest.TestCase):
     def test_sheet_keeps_live_formula_and_gives_no_verdict(self):
         book = openpyxl.load_workbook(self.make_sheet(ROW)["file_path"])
         sheet = book["Calculations & Evaluation"]
-        formula = '=IF(OR(COUNT(D4:F4)<3, F4<=0), "Check inputs", IF(E4<=D4, 0, ROUND((E4-D4)/F4, 2)))'
+        formula = ('=IF(OR(COUNT(C4:F4)<4, MIN(C4:F4)<=0, TRIM(A4)="", TRIM(B4)=""), "Check inputs", '
+                   'IF(E4<=D4, 0, ROUND((E4-D4)/F4, 2)))')
         # The whole data row: anything added, such as a verdict, fails here.
         self.assertEqual(["X-1", "Shell", 12.0, 4.5, 6.0, 0.5, formula], [cell.value for cell in sheet[4]])
         self.assertEqual(4, sheet.max_row)
@@ -120,6 +121,30 @@ class GeneratorTests(unittest.TestCase):
             ExcelWorkbookGenerator(self.folder).generate_calculation_workbook(**facts)
         self.assertEqual([], os.listdir(self.folder))
 
+    def test_sheet_refuses_a_thickness_in_another_unit_in_its_summary(self):
+        for facts in [{"unit": "mm"}, {"measured_thk": "7 mm"}, {"wall_thickness_mm": 7}, {"Corrosion rate": "0.1 mm/yr"},
+                      {"Thickness (mm)": 7}, {"nominal thickness": "7 millimetres"}]:
+            with self.subTest(facts), self.assertRaisesRegex(ValueError, "job's unit"):
+                self.make_sheet(INCH_ROW, unit="in", design_parameters=facts)
+        for facts in [{"unit": "in"}, {"wall_thickness_in": 7}, {"thickness": '0.5"'}, {"thickness": "0.5 inches"}]:
+            with self.subTest(facts), self.assertRaisesRegex(ValueError, "job's unit"):
+                self.make_sheet(ROW, design_parameters=facts)
+        # A pipe size in inches is normal on a metric job, and "in" is also a word.
+        self.make_sheet(ROW, design_parameters={"unit": "mm", "pipe size": "6 in", "thickness basis": "Measured in service"})
+
+    def test_supplied_text_keeps_its_case_so_units_survive(self):
+        name = "pA-7 6 mm 0.5 in 4 MPa"
+        note = DocxApprovalNoteGenerator(self.folder).generate_note(
+            subject=name, findings_table_data=[{"reading_mm": 6, "reading_Mm": 7}])
+        book = openpyxl.load_workbook(self.make_sheet(ROW, title=name, design_parameters={"pressure_MPa": 4})["file_path"])
+        deck = PptxPresentationGenerator(self.folder).generate_inspection_deck(
+            title="Test", subtitle="Review", slides_data=[{"title": name}])
+        self.assertIn(name, word_text(note["file_path"]))
+        self.assertEqual(["reading mm", "reading Mm"],
+                         [cell.text for cell in Document(note["file_path"]).tables[1].rows[0].cells])
+        self.assertEqual((name, "pressure MPa"), (book["Summary"]["A2"].value, book["Summary"]["A6"].value))
+        self.assertIn(name, [s.text_frame.text for s in Presentation(deck["file_path"]).slides[1].shapes if s.has_text_frame])
+
     def test_word_and_slides_add_no_unit_of_their_own(self):
         note = DocxApprovalNoteGenerator(self.folder).generate_note(
             subject="Test", findings_table_data=[{"point": "X-1", "reading": 0.3}, {"point": "X-2", "reading": "0.4 in"}])
@@ -133,7 +158,7 @@ class GeneratorTests(unittest.TestCase):
 
     def test_sheet_refuses_missing_values(self):
         for key in ROW:
-            for empty in [None, "", "  ", float("nan")]:
+            for empty in [None, "", "  ", "\u200b", float("nan")]:
                 with self.subTest(key, empty=empty), self.assertRaisesRegex(ValueError, f"Row 2: {key} is missing"):
                     self.make_sheet(ROW, {**ROW, key: empty})
         with self.assertRaises(ValueError):
@@ -141,7 +166,7 @@ class GeneratorTests(unittest.TestCase):
 
     def test_sheet_refuses_impossible_numbers(self):
         for key in ["nominal_thk", "t_min_req", "measured_thk", "corrosion_rate"]:
-            for value in [0, -0.5, float("inf"), True, "6.0"]:
+            for value in [0, -0.5, float("inf"), 1e15, True, "6.0"]:
                 with self.subTest(key, value=value), self.assertRaisesRegex(ValueError, key):
                     self.make_sheet({**ROW, key: value})
         self.assertEqual([], os.listdir(self.folder))
@@ -154,6 +179,10 @@ class GeneratorTests(unittest.TestCase):
                     for row in page for cell in row if cell.data_type == "f"]
         self.assertEqual(["G4"], formulas)
 
+    def test_sheet_refuses_text_too_long_for_a_cell(self):
+        with self.assertRaisesRegex(ValueError, "too long"):
+            self.make_sheet({**ROW, "point_id": "A" * 32768})
+
     def test_slides_mark_missing_facts(self):
         result = PptxPresentationGenerator(self.folder).generate_inspection_deck(
             title="Test", subtitle=" ", slides_data=[{"title": "First"}, {"title": "Second", "bullets": ["2 + 2 = 4", None]}])
@@ -165,9 +194,10 @@ class GeneratorTests(unittest.TestCase):
         self.assertIn("2 + 2 = 4", slides[2])
 
     def test_slides_refuse_text_in_place_of_a_list(self):
-        with self.assertRaises(ValueError):
-            PptxPresentationGenerator(self.folder).generate_inspection_deck(
-                title="Test", subtitle="Review", slides_data=[{"title": "First", "bullets": "oops"}])
+        for wrong in ["oops", "", 0, False]:
+            with self.subTest(wrong), self.assertRaises(ValueError):
+                PptxPresentationGenerator(self.folder).generate_inspection_deck(
+                    title="Test", subtitle="Review", slides_data=[{"title": "First", "bullets": wrong}])
 
 
 if __name__ == "__main__":
