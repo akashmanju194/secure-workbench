@@ -2,6 +2,7 @@ import json
 import unittest
 from collections import Counter
 from datetime import date
+from hashlib import sha256
 from pathlib import Path
 
 from PIL import Image
@@ -16,6 +17,21 @@ MIX = [
 ISSUES = [
     {}, {}, {}, {}, {}, {}, {"unreadable": 2}, {"missing": 2},
     {"loss_mismatch": 1}, {"thickness_grew": 1, "required_thickness_missing": 1},
+]
+
+# Each image was compared with its answers by eye. If one is changed or rebuilt
+# differently, look at it again before updating its fingerprint here.
+CHECKED = [
+    "640235c7219cb37c5191aba9dca89208e4b7ed37fbd42d107e4716084f267ea0",  # dev_01.png
+    "73bfc2c466c21f243615702f88ffde69593a0cdb115ee6d7c3f5425efe7708aa",  # dev_02.png
+    "cf65bbebff7fe0cfcfc0280f1c8337e533552c5d2e1ed28278ce1297405d9d64",  # dev_03.png
+    "9eca88aba86b6a30054b00cae5c98d42920cda70a1a47514ee29521a3682f337",  # dev_04.jpg
+    "e0fcb1818341ccccb334408f6f14e05d956083b6a9c0a0b0ac539d33aacf2fe2",  # dev_05.png
+    "d03f6853f9a2e7c2589fcd72f43081c9c0829bb5e7830c4954129a2287ae778e",  # dev_06.png
+    "3bc3057c93b419e88138e3e6c68a2741f7dfeba4797d45c9dfc33d323b6f4406",  # dev_07.png
+    "1cbb2aab4afbaa6a40660a4e3bc9653699a039ebd91f9b4f9326a4575fcd73aa",  # dev_08.png
+    "8b8c1123921ae8cc3c6e88204fbf11b82656bdbc6e6256dc42b57bc73099df51",  # dev_09.png
+    "f0388d13542410bd465f74f054a62f4646a0556204c6f89fb789efe8f9b059d7",  # dev_10.png
 ]
 
 
@@ -42,6 +58,7 @@ class TestDevSheets(unittest.TestCase):
         with Image.open(ROOT / sheet["file"]) as image:
             self.assertEqual(image.format, "JPEG" if photo else "PNG")
             image.load()
+        self.assertEqual(sha256((ROOT / sheet["file"]).read_bytes()).hexdigest(), CHECKED[index])
 
         header = sheet["header"]
         for key in ("organisation", "equipment_tag", "equipment_type", "material"):

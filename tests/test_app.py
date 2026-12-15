@@ -1,10 +1,11 @@
 """The app must open cleanly and say plainly what does not work yet."""
 
+import sys
 import unittest
 
 from fastapi.testclient import TestClient
 
-from server.app import FEATURES, app
+from server.app import app
 from server.tools import sandbox
 
 
@@ -37,8 +38,21 @@ class AppTests(unittest.TestCase):
             self.assertEqual(404, self.client.get(path).status_code, path)
 
     def test_status_claims_nothing_works(self):
-        self.assertEqual(FEATURES, self.client.get("/api/status").json()["features"])
-        self.assertFalse(any(f["available"] for f in FEATURES))
+        features = self.client.get("/api/status").json()["features"]
+        self.assertEqual(["chat", "files", "inspection", "documents", "code", "network"], [f["id"] for f in features])
+        self.assertEqual({False}, {f["available"] for f in features})
+
+    def test_no_address_makes_the_app_connect_anywhere(self):
+        calls = []
+        sys.addaudithook(lambda event, args: calls.append((event, args[1:]))
+                         if event in ("socket.connect", "socket.getaddrinfo") else None)
+        paths = [route.path for route in app.routes if "{" not in route.path]
+        self.assertIn("/api/models", paths)
+        calls.clear()
+        for path in paths + ["/missing", "/docs", "/static/missing.js"]:
+            self.client.get(path)
+            self.client.post(path, json={"prompt": "hello"})
+        self.assertEqual([], calls)
 
     def test_models_are_listed_as_untested(self):
         models = self.client.get("/api/models").json()["models"]
