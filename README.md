@@ -6,12 +6,12 @@ problem statement 26117 (MRPL).
 
 ## What works today
 
-This is an early build. The app opens and shows what is planned. **None of the
-features below works yet, and the page says so.**
+This is an early build. **Only chat works. The page marks everything else as not
+available yet.**
 
 | Feature | State |
 | --- | --- |
-| Chat with a local model | Not available yet |
+| Chat with a local model, with a stop button and saved chats | Works |
 | Scanned inspection report to approval note | Not available yet |
 | Questions answered from documents, with page references | Not available yet |
 | Writing and running code in a sandbox | Not available yet |
@@ -21,6 +21,14 @@ The Word, Excel and PowerPoint generators exist in `server/tools/`, but the app
 does not use them yet. They take every name and number from the caller. The Word
 and PowerPoint files say "To be filled" where a fact is missing. The Excel sheet
 is not made at all if a reading is missing or impossible.
+
+Chat answers come from the model's memory, so each one is marked as unverified.
+Each reply shows which model wrote it and why that model was picked. If a model is
+missing or fails, the page shows an error and no answer.
+
+Every reply is also a step in the job record, a local database in
+`workspace/jobs.db`. It holds the question, the answer, the model's exact version
+and the settings. Deleting a chat deletes its record. The file is not encrypted.
 
 ## How it is meant to work
 
@@ -33,8 +41,9 @@ student demonstration and must not be used for real equipment.
 
 ## Run it
 
-You need Python 3.10 or later and these packages: `fastapi`, `uvicorn`, `pyyaml`,
-`python-docx`, `openpyxl`, `python-pptx`. The tests also need `httpx`.
+You need Python 3.11 or later and these packages: `fastapi`, `uvicorn`, `pyyaml`,
+`python-docx`, `openpyxl`, `python-pptx`. The tests also need `httpx`
+and `pillow`, and the measurements need `psutil`.
 
 ```bash
 ./run.sh
@@ -42,13 +51,13 @@ You need Python 3.10 or later and these packages: `fastapi`, `uvicorn`, `pyyaml`
 
 Then open http://127.0.0.1:8080. The app listens only on this computer.
 
-To start the model server for this computer only, with its cloud features off:
+Chat also needs [Ollama](https://ollama.com) and at least one model from
+`config/models.yaml`. The app never downloads a model itself. In a second terminal,
+start the model server for this computer only, with its cloud features off:
 
 ```bash
 ./scripts/run_ollama.sh
 ```
-
-The app does not use the model server yet.
 
 ## Test it
 
@@ -56,13 +65,24 @@ The app does not use the model server yet.
 python3 -m unittest discover -s tests -v
 ```
 
+These tests use a stand-in for the model server, so they need no model. The
+commands below use the real models:
+
+| Command | What it does |
+| --- | --- |
+| `python3 -m scripts.check_models` | Checks that each model is whole and is the recorded version |
+| `python3 -m scripts.measure_models` | Measures load time, speed and peak memory |
+| `python3 -m evals.run_evals --model qwen3.5:9b` | Scores a model on 24 invented cases, see [evals/README.md](evals/README.md) |
+
 ## Folders
 
 | Folder | What it holds |
 | --- | --- |
-| `server/` | Web server, model list and Office file generators |
+| `server/` | Web server, chat, model connection, model picker, job record and Office file generators |
 | `static/` | The web page |
-| `config/models.yaml` | Candidate models, with licence and test state |
+| `config/models.yaml` | Models, with licence, exact version and scores |
+| `evals/` | Invented test cases, scoring, results and measurements |
+| `scripts/` | Model server start, model check and measurements |
 | `research/` | Refinery task list, from O*NET 30.0 (US Department of Labor, CC BY 4.0) |
 | `tests/` | Automated tests |
 | `workspace/` | Files the app makes. Git ignores them |
