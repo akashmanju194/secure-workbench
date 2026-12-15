@@ -86,6 +86,7 @@ class AppTests(unittest.TestCase):
         self.assertEqual(2, step["details"]["stats"]["eval_count"])
         saved = self.client.get(f"/api/chats/{events[0]['chat_id']}").json()
         self.assertEqual("What is a flange?", saved["title"])
+        self.assertEqual(saved["title"], events[0]["title"])
         self.assertEqual([step], saved["steps"])
 
     def test_next_message_sees_the_earlier_ones(self):

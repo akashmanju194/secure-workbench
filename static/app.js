@@ -197,7 +197,10 @@ async function send(event) {
         if (part.type === 'start') loadChats();
         if (thisView !== view) continue;
         if (part.type === 'start') {
-          if (!chatId) $('messages').replaceChildren();
+          if (!chatId) {
+            $('messages').replaceChildren();
+            $('chat-title').textContent = part.title;
+          }
           chatId = part.chat_id;
           step = part.step;
           step.result = '';

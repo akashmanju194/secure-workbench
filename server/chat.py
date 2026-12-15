@@ -58,20 +58,24 @@ class Chat:
         with self._lock:
             if self._active:
                 raise Busy("The app is still writing another reply. Wait for it to finish, or stop it.")
-            earlier = self.record.job(chat_id)["steps"] if chat_id else []
+            if chat_id:
+                chat = self.record.job(chat_id)
+                title, earlier = chat["title"], chat["steps"]
+            else:
+                title, earlier = " ".join(message.split()), []
+                title = title if len(title) <= 60 else title[:57] + "..."
             choice = choose("chat", self.models, self.client.installed(), wanted)
             model = {"name": choice["model"]["name"], "id": choice["model"]["id"], "digest": choice["digest"],
                      "reason": choice["reason"], "runtime_version": f"Ollama {self.client.version()}"}
             talk = history(earlier, message)
             if not chat_id:
-                title = " ".join(message.split())
-                chat_id = self.record.add_job("chat", title if len(title) <= 60 else title[:57] + "...")
+                chat_id = self.record.add_job("chat", title)
             step_id = self.record.start_step(chat_id, "reply", input=message, model=model,
                                              details={"options": OPTIONS, "left_out": talk["left_out"]})
             stream = self.client.chat(model["id"], talk["messages"], options=OPTIONS)
             events: "queue.Queue" = queue.Queue()
             self._active = {"step_id": step_id, "stream": stream}
-        events.put({"type": "start", "chat_id": chat_id, "step": self._step(chat_id, step_id)})
+        events.put({"type": "start", "chat_id": chat_id, "title": title, "step": self._step(chat_id, step_id)})
         threading.Thread(target=self._write, args=(chat_id, step_id, model["id"], stream, events), daemon=True).start()
         return events
 
