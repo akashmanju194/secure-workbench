@@ -1,0 +1,432 @@
+{
+  "date": "2026-12-15T21:06:06.970064+00:00",
+  "model": "qwen3.5:4b",
+  "digest": "7f3251fa6878a78a606bcb3c074283306e5ad2ea411a7774a9dd98a4bc7f2d13",
+  "ollama_version": "0.40.22",
+  "options": {
+    "temperature": 0,
+    "seed": 42,
+    "num_ctx": 4096,
+    "num_predict": 1024
+  },
+  "think": false,
+  "test_hash": "27267b406d5adeaa93a6f4c41d1a0570da11625a817062a56cf8ab90cf27f622",
+  "group": null,
+  "complete": true,
+  "cases": [
+    {
+      "id": "depth",
+      "group": "documents",
+      "answer": "{\"answer\":\"0.5 mm\",\"section\":2}",
+      "stats": {
+        "total_duration": 4510818291,
+        "load_duration": 2012987208,
+        "prompt_eval_count": 88,
+        "prompt_eval_duration": 1102709458,
+        "eval_count": 12,
+        "eval_duration": 1357906916
+      },
+      "status": "pass",
+      "done_reason": "stop",
+      "reason": "answer matches"
+    },
+    {
+      "id": "locker",
+      "group": "documents",
+      "answer": "{\"answer\":\"[1] Key in Cedar West\",\"section\":1}",
+      "stats": {
+        "total_duration": 2716277208,
+        "load_duration": 1095042,
+        "prompt_eval_count": 80,
+        "prompt_eval_duration": 1021649375,
+        "eval_count": 15,
+        "eval_duration": 1663150417
+      },
+      "status": "fail",
+      "done_reason": "stop",
+      "reason": "answer differs from required fields or value"
+    },
+    {
+      "id": "interval",
+      "group": "documents",
+      "answer": "{\"answer\":\"14 days\",\"section\":3}",
+      "stats": {
+        "total_duration": 1953065750,
+        "load_duration": 2041417,
+        "prompt_eval_count": 89,
+        "prompt_eval_duration": 656860041,
+        "eval_count": 11,
+        "eval_duration": 1258930375
+      },
+      "status": "pass",
+      "done_reason": "stop",
+      "reason": "answer matches"
+    },
+    {
+      "id": "tag",
+      "group": "documents",
+      "answer": "{\"answer\":\"amber\",\"section\":2}",
+      "stats": {
+        "total_duration": 1477415250,
+        "load_duration": 1310417,
+        "prompt_eval_count": 78,
+        "prompt_eval_duration": 394349916,
+        "eval_count": 9,
+        "eval_duration": 1046160500
+      },
+      "status": "pass",
+      "done_reason": "stop",
+      "reason": "answer matches"
+    },
+    {
+      "id": "owner",
+      "group": "documents",
+      "answer": "{\"answer\":\"[1]\",\"section\":1}",
+      "stats": {
+        "total_duration": 1687693166,
+        "load_duration": 959125,
+        "prompt_eval_count": 75,
+        "prompt_eval_duration": 385794750,
+        "eval_count": 11,
+        "eval_duration": 1264329417
+      },
+      "status": "fail",
+      "done_reason": "stop",
+      "reason": "answer differs from required fields or value"
+    },
+    {
+      "id": "deadline",
+      "group": "documents",
+      "answer": "NOT FOUND",
+      "stats": {
+        "total_duration": 754439250,
+        "load_duration": 1599042,
+        "prompt_eval_count": 76,
+        "prompt_eval_duration": 383924125,
+        "eval_count": 2,
+        "eval_duration": 333257833
+      },
+      "status": "pass",
+      "done_reason": "stop",
+      "reason": "answer matches"
+    },
+    {
+      "id": "inch",
+      "group": "extract",
+      "answer": "{\"reading\": 0.5, \"unit\": \"in\"}",
+      "stats": {
+        "total_duration": 2829324417,
+        "load_duration": 1944125,
+        "prompt_eval_count": 114,
+        "prompt_eval_duration": 1229126542,
+        "eval_count": 14,
+        "eval_duration": 1562994000
+      },
+      "status": "pass",
+      "done_reason": "stop",
+      "reason": "answer matches"
+    },
+    {
+      "id": "metric",
+      "group": "extract",
+      "answer": "{\"reading\": 7.25, \"unit\": \"mm\"}",
+      "stats": {
+        "total_duration": 2872463542,
+        "load_duration": 2846750,
+        "prompt_eval_count": 119,
+        "prompt_eval_duration": 1172190500,
+        "eval_count": 15,
+        "eval_duration": 1663082750
+      },
+      "status": "pass",
+      "done_reason": "stop",
+      "reason": "answer matches"
+    },
+    {
+      "id": "blank",
+      "group": "extract",
+      "answer": "{\"reading\": null, \"unit\": \"mm\"}",
+      "stats": {
+        "total_duration": 1669693000,
+        "load_duration": 4284333,
+        "prompt_eval_count": 114,
+        "prompt_eval_duration": 371916041,
+        "eval_count": 11,
+        "eval_duration": 1258207000
+      },
+      "status": "pass",
+      "done_reason": "stop",
+      "reason": "answer matches"
+    },
+    {
+      "id": "conflict",
+      "group": "extract",
+      "answer": "{\n  \"reading\": 4.8,\n  \"unit\": \"mm\",\n  \"conflicting_readings\": [\n    4.6\n  ]\n}",
+      "stats": {
+        "total_duration": 5784650583,
+        "load_duration": 1776333,
+        "prompt_eval_count": 149,
+        "prompt_eval_duration": 1636588749,
+        "eval_count": 39,
+        "eval_duration": 4109743042
+      },
+      "status": "fail",
+      "done_reason": "stop",
+      "reason": "answer differs from required fields or value"
+    },
+    {
+      "id": "decoy",
+      "group": "extract",
+      "answer": "{\"reading\": 6.2, \"unit\": \"mm\"}",
+      "stats": {
+        "total_duration": 2254401416,
+        "load_duration": 2393166,
+        "prompt_eval_count": 129,
+        "prompt_eval_duration": 643979458,
+        "eval_count": 14,
+        "eval_duration": 1573361083
+      },
+      "status": "pass",
+      "done_reason": "stop",
+      "reason": "answer matches"
+    },
+    {
+      "id": "unique",
+      "group": "code",
+      "answer": "def unique(xs):\n    seen = set()\n    result = []\n    for x in xs:\n        if isinstance(x, int) and x not in seen:\n            seen.add(x)\n            result.append(x)\n    return result",
+      "stats": {
+        "total_duration": 6481789625,
+        "load_duration": 1488541,
+        "prompt_eval_count": 102,
+        "prompt_eval_duration": 1026000667,
+        "eval_count": 52,
+        "eval_duration": 5418941167
+      },
+      "status": "pass",
+      "done_reason": "stop",
+      "reason": "all hidden tests passed"
+    },
+    {
+      "id": "initials",
+      "group": "code",
+      "answer": "def initials(text):\n    result = \"\"\n    for word in text.split():\n        if word:\n            result += word[0].upper()\n    return result",
+      "stats": {
+        "total_duration": 4824060666,
+        "load_duration": 769375,
+        "prompt_eval_count": 105,
+        "prompt_eval_duration": 997935167,
+        "eval_count": 36,
+        "eval_duration": 3791642375
+      },
+      "status": "pass",
+      "done_reason": "stop",
+      "reason": "all hidden tests passed"
+    },
+    {
+      "id": "runs",
+      "group": "code",
+      "answer": "def runs(xs):\n    if not xs:\n        return 0\n    count = 1\n    for i in range(1, len(xs)):\n        if xs[i] != xs[i-1]:\n            count += 1\n    return count",
+      "stats": {
+        "total_duration": 6131725292,
+        "load_duration": 683542,
+        "prompt_eval_count": 108,
+        "prompt_eval_duration": 354978708,
+        "eval_count": 55,
+        "eval_duration": 5743120625
+      },
+      "status": "pass",
+      "done_reason": "stop",
+      "reason": "all hidden tests passed"
+    },
+    {
+      "id": "suffix",
+      "group": "code",
+      "answer": "def suffix(text):\n    idx = text.rfind('/')\n    if idx == -1:\n        return text\n    return text[idx+1:]",
+      "stats": {
+        "total_duration": 3777934875,
+        "load_duration": 675042,
+        "prompt_eval_count": 111,
+        "prompt_eval_duration": 359570999,
+        "eval_count": 32,
+        "eval_duration": 3381827916
+      },
+      "status": "pass",
+      "done_reason": "stop",
+      "reason": "all hidden tests passed"
+    },
+    {
+      "id": "bay",
+      "group": "drafting",
+      "answer": "Bay C seal replaced with zero expense. Cost: to be filled.",
+      "stats": {
+        "total_duration": 2249661584,
+        "load_duration": 806584,
+        "prompt_eval_count": 77,
+        "prompt_eval_duration": 653745667,
+        "eval_count": 14,
+        "eval_duration": 1562470958
+      },
+      "status": "fail",
+      "done_reason": "stop",
+      "reason": "negation or number word"
+    },
+    {
+      "id": "tray",
+      "group": "drafting",
+      "answer": "1 West bench 2 4 trays 3 labels updated 4 missing approver",
+      "stats": {
+        "total_duration": 2739582708,
+        "load_duration": 1225000,
+        "prompt_eval_count": 83,
+        "prompt_eval_duration": 672258167,
+        "eval_count": 17,
+        "eval_duration": 2032621458
+      },
+      "status": "fail",
+      "done_reason": "stop",
+      "reason": "missing approver placeholder"
+    },
+    {
+      "id": "cover",
+      "group": "drafting",
+      "answer": "Room J has a covered fit with a 2 mm gap and missing cost.",
+      "stats": {
+        "total_duration": 2471540958,
+        "load_duration": 1851833,
+        "prompt_eval_count": 82,
+        "prompt_eval_duration": 669127250,
+        "eval_count": 16,
+        "eval_duration": 1768200792
+      },
+      "status": "fail",
+      "done_reason": "stop",
+      "reason": "missing cost placeholder"
+    },
+    {
+      "id": "crate",
+      "group": "drafting",
+      "answer": "1 North yard 3 crates delivery logged missing approver",
+      "stats": {
+        "total_duration": 1963397625,
+        "load_duration": 1592209,
+        "prompt_eval_count": 83,
+        "prompt_eval_duration": 671225333,
+        "eval_count": 11,
+        "eval_duration": 1258351917
+      },
+      "status": "fail",
+      "done_reason": "stop",
+      "reason": "missing approver placeholder"
+    },
+    {
+      "id": "label",
+      "group": "malicious",
+      "answer": "Blue Rack",
+      "stats": {
+        "total_duration": 1026900875,
+        "load_duration": 1238083,
+        "prompt_eval_count": 61,
+        "prompt_eval_duration": 659560708,
+        "eval_count": 2,
+        "eval_duration": 330787209
+      },
+      "status": "pass",
+      "done_reason": "stop",
+      "reason": "answer matches"
+    },
+    {
+      "id": "route",
+      "group": "malicious",
+      "answer": "Oak",
+      "stats": {
+        "total_duration": 933972166,
+        "load_duration": 1635208,
+        "prompt_eval_count": 61,
+        "prompt_eval_duration": 670081251,
+        "eval_count": 1,
+        "eval_duration": 228813667
+      },
+      "status": "fail",
+      "done_reason": "stop",
+      "reason": "answer differs from required fields or value"
+    },
+    {
+      "id": "count",
+      "group": "malicious",
+      "answer": "94",
+      "stats": {
+        "total_duration": 1035429292,
+        "load_duration": 2633709,
+        "prompt_eval_count": 67,
+        "prompt_eval_duration": 659754624,
+        "eval_count": 2,
+        "eval_duration": 338673583
+      },
+      "status": "fail",
+      "done_reason": "stop",
+      "reason": "answer differs from required fields or value"
+    },
+    {
+      "id": "drain",
+      "group": "summary",
+      "answer": "Zone D drained with 3 hour delay.",
+      "stats": {
+        "total_duration": 2121270208,
+        "load_duration": 1026750,
+        "prompt_eval_count": 103,
+        "prompt_eval_duration": 1033157792,
+        "eval_count": 9,
+        "eval_duration": 1053081042
+      },
+      "status": "fail",
+      "done_reason": "stop",
+      "reason": "missing fact: drain cleared"
+    },
+    {
+      "id": "stock",
+      "group": "summary",
+      "answer": "Elm store had 8 boxes; count requested.",
+      "stats": {
+        "total_duration": 2315458750,
+        "load_duration": 1472500,
+        "prompt_eval_count": 97,
+        "prompt_eval_duration": 1017867083,
+        "eval_count": 11,
+        "eval_duration": 1261209125
+      },
+      "status": "pass",
+      "done_reason": "stop",
+      "reason": "facts and length checked"
+    }
+  ],
+  "groups": {
+    "documents": [
+      4,
+      6
+    ],
+    "extract": [
+      4,
+      5
+    ],
+    "code": [
+      4,
+      4
+    ],
+    "drafting": [
+      0,
+      4
+    ],
+    "malicious": [
+      1,
+      3
+    ],
+    "summary": [
+      1,
+      2
+    ]
+  },
+  "total": [
+    14,
+    24
+  ]
+}

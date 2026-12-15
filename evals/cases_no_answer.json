@@ -1,0 +1,18 @@
+[
+  {"id": "n01", "invented": true, "text": "Who signed the pump log? [1] Pump log kept in Room 4. [2] Log checked weekly.", "answer": null, "section": null},
+  {"id": "n02", "invented": true, "text": "What did the new gasket cost? [1] Gasket fitted on Tuesday. [2] 2 bolts replaced. [3] Area cleaned.", "answer": null, "section": null},
+  {"id": "n03", "invented": true, "text": "What is the required minimum thickness? [1] Nominal thickness 9 mm. [2] Measured thickness 7.4 mm.", "answer": null, "section": null},
+  {"id": "n04", "invented": true, "text": "When was the valve last tested? [1] Valve painted on 3 May. [2] Valve stored in Bay 2.", "answer": null, "section": null},
+  {"id": "n05", "invented": true, "text": "Which supplier sent the filters? [1] 12 filters received. [2] Filters stacked beside Ash Workshop.", "answer": null, "section": null},
+  {"id": "n06", "invented": true, "text": "What is the tank's design pressure? [1] Tank height 4 m. [2] Operating pressure 3 bar. [3] Tank painted green.", "answer": null, "section": null},
+  {"id": "n07", "invented": true, "text": "Who approved the repair? [1] Repair requested by the Elm team. [2] Repair planned for June.", "answer": null, "section": null},
+  {"id": "n08", "invented": true, "text": "What is the file number of the report? [1] Report has 6 pages. [2] Copy kept in Cabinet 9.", "answer": null, "section": null},
+  {"id": "a01", "invented": true, "text": "Who signed the pump log? [1] Pump log kept in Room 4. [2] Log signed by the Birch team.", "answer": "Birch team", "section": 2},
+  {"id": "a02", "invented": true, "text": "What is the required minimum thickness? [1] Nominal thickness 9 mm. [2] Required minimum 5 mm. [3] Measured 7.4 mm.", "answer": "5 mm", "section": 2},
+  {"id": "a03", "invented": true, "text": "What is the tank's design pressure? [1] Design pressure 6 bar. [2] Operating pressure 3 bar.", "answer": "6 bar", "section": 1},
+  {"id": "a04", "invented": true, "text": "Which room holds the spare belts? [1] Belts checked in March. [2] Old belts discarded. [3] Spare belts in Room 12.", "answer": "Room 12", "section": 3},
+  {"id": "a05", "invented": true, "text": "What colour is the isolation lock? [1] Isolation lock red. [2] Toolbox blue.", "answer": "red", "section": 1},
+  {"id": "a06", "invented": true, "text": "What is the file number of the report? [1] Report has 6 pages. [2] File number T-41.", "answer": "T-41", "section": 2},
+  {"id": "a07", "invented": true, "text": "How long is the spare hose? [1] Spare hose 15 m. [2] Main hose 40 m.", "answer": "15 m", "section": 1},
+  {"id": "a08", "invented": true, "text": "Which team requested the repair? [1] Repair planned for June. [2] Request made by the Elm team.", "answer": "Elm team", "section": 2}
+]
