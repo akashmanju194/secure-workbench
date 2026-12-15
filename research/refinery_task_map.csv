@@ -1,0 +1,518 @@
+department_group,occupation,onet_code,importance_1_to_5,"task (O*NET 30.0, US Dept of Labor, CC BY 4.0)","coverage (draft judgement, not yet reviewed)"
+Plant operations and utilities,Refinery operator,51-8093.00,4.3,"Signal other workers by telephone or radio to operate pumps, open and close valves, and check temperatures.",Must be done by people
+Plant operations and utilities,Refinery operator,51-8093.00,4.29,"Maintain and repair equipment, or report malfunctioning equipment to supervisors so that repairs can be scheduled.",Must be done by people
+Plant operations and utilities,Refinery operator,51-8093.00,4.28,"Monitor process indicators, instruments, gauges, and meters to detect and report any possible problems.",Needs live company systems
+Plant operations and utilities,Refinery operator,51-8093.00,4.23,Start pumps and open valves or use automated equipment to regulate the flow of oil in pipelines and into and out of tanks.,Must be done by people
+Plant operations and utilities,Refinery operator,51-8093.00,4.23,"Operate control panels to coordinate and regulate process variables such as temperature and pressure, and to direct product flow rate, according to process schedules.",Must be done by people
+Plant operations and utilities,Refinery operator,51-8093.00,4.2,"Verify that incoming and outgoing products are moving through the correct meters, and that meters are working properly.",Must be done by people
+Plant operations and utilities,Refinery operator,51-8093.00,4.13,"Patrol units to monitor the amount of oil in storage tanks, and to verify that activities and operations are safe, efficient, and in compliance with regulations.",Must be done by people
+Plant operations and utilities,Refinery operator,51-8093.00,4.12,"Plan movement of products through lines to processing, storage, and shipping units, using knowledge of system interconnections and capacities.",Can help with part
+Plant operations and utilities,Refinery operator,51-8093.00,4.09,Control or operate manifold and pumping systems to circulate liquids through a petroleum refinery.,Must be done by people
+Plant operations and utilities,Refinery operator,51-8093.00,4.08,"Operate auxiliary equipment and control multiple processing units during distilling or treating operations, moving controls that regulate valves, pumps, compressors, and auxiliary equipment.",Must be done by people
+Plant operations and utilities,Refinery operator,51-8093.00,4.06,"Collect product samples by turning bleeder valves, or by lowering containers into tanks to obtain oil samples.",Must be done by people
+Plant operations and utilities,Refinery operator,51-8093.00,3.97,"Read automatic gauges at specified intervals to determine the flow rate of oil into or from tanks, and the amount of oil in tanks.",Needs live company systems
+Plant operations and utilities,Refinery operator,51-8093.00,3.96,Synchronize activities with other pumphouses to ensure a continuous flow of products and a minimum of contamination between products.,Must be done by people
+Plant operations and utilities,Refinery operator,51-8093.00,3.95,"Record and compile operating data, instrument readings, documentation, and results of laboratory analyses.",Needs live company systems
+Plant operations and utilities,Refinery operator,51-8093.00,3.87,"Conduct general housekeeping of units, including wiping up oil spills and performing general cleaning duties.",Must be done by people
+Plant operations and utilities,Refinery operator,51-8093.00,3.64,"Inspect pipelines, tightening connections and lubricating valves as necessary.",Must be done by people
+Plant operations and utilities,Chemical plant operator,51-8091.00,4.74,"Monitor recording instruments, flowmeters, panel lights, or other indicators and listen for warning signals to verify conformity of process conditions.",Needs live company systems
+Plant operations and utilities,Chemical plant operator,51-8091.00,4.73,"Regulate or shut down equipment during emergency situations, as directed by supervisory personnel.",Must be done by people
+Plant operations and utilities,Chemical plant operator,51-8091.00,4.69,"Control or operate chemical processes or systems of machines, using panelboards, control boards, or semi-automatic equipment.",Must be done by people
+Plant operations and utilities,Chemical plant operator,51-8091.00,4.65,"Move control settings to make necessary adjustments on equipment units affecting speeds of chemical reactions, quality, or yields.",Must be done by people
+Plant operations and utilities,Chemical plant operator,51-8091.00,4.63,"Inspect operating units, such as towers, soap-spray storage tanks, scrubbers, collectors, or driers to ensure that all are functioning and to maintain maximum efficiency.",Must be done by people
+Plant operations and utilities,Chemical plant operator,51-8091.00,4.6,Draw samples of products and conduct quality control tests to monitor processing and to ensure that standards are met.,Must be done by people
+Plant operations and utilities,Chemical plant operator,51-8091.00,4.52,"Record operating data, such as process conditions, test results, or instrument readings.",Needs live company systems
+Plant operations and utilities,Chemical plant operator,51-8091.00,4.52,Patrol work areas to ensure that solutions in tanks or troughs are not in danger of overflowing.,Must be done by people
+Plant operations and utilities,Chemical plant operator,51-8091.00,4.5,"Turn valves to regulate flow of products or byproducts through agitator tanks, storage drums, or neutralizer tanks.",Must be done by people
+Plant operations and utilities,Chemical plant operator,51-8091.00,4.49,Interpret chemical reactions visible through sight glasses or on television monitors and review laboratory test reports for process adjustments.,Can help with part
+Plant operations and utilities,Chemical plant operator,51-8091.00,4.44,"Confer with technical and supervisory personnel to report or resolve conditions affecting safety, efficiency, or product quality.",Must be done by people
+Plant operations and utilities,Chemical plant operator,51-8091.00,4.43,"Start pumps to wash and rinse reactor vessels, to exhaust gases or vapors, to regulate the flow of oil, steam, air, or perfume to towers, or to add products to converter or blending vessels.",Must be done by people
+Plant operations and utilities,Chemical plant operator,51-8091.00,4.42,"Notify maintenance, stationary engineering, or other auxiliary personnel to correct equipment malfunctions or to adjust power, steam, water, or air supplies.",Must be done by people
+Plant operations and utilities,Chemical plant operator,51-8091.00,4.33,Repair or replace damaged equipment.,Must be done by people
+Plant operations and utilities,Shift/production supervisor,51-1011.00,4.48,Enforce safety and sanitation regulations.,Must be done by people
+Plant operations and utilities,Shift/production supervisor,51-1011.00,4.23,Keep records of employees' attendance and hours worked.,Needs live company systems
+Plant operations and utilities,Shift/production supervisor,51-1011.00,4.23,"Inspect materials, products, or equipment to detect defects or malfunctions.",Must be done by people
+Plant operations and utilities,Shift/production supervisor,51-1011.00,4.22,"Read and analyze charts, work orders, production schedules, and other records and reports to determine production requirements and to evaluate current production estimates and outputs.",Can draft most of it
+Plant operations and utilities,Shift/production supervisor,51-1011.00,4.2,"Plan and establish work schedules, assignments, and production sequences to meet production goals.",Can help with part
+Plant operations and utilities,Shift/production supervisor,51-1011.00,4.15,Confer with other supervisors to coordinate operations and activities within or between departments.,Must be done by people
+Plant operations and utilities,Shift/production supervisor,51-1011.00,4.04,"Interpret specifications, blueprints, job orders, and company policies and procedures for workers.",Can help with part
+Plant operations and utilities,Shift/production supervisor,51-1011.00,4.02,"Observe work and monitor gauges, dials, and other indicators to ensure that operators conform to production or processing standards.",Must be done by people
+Plant operations and utilities,Shift/production supervisor,51-1011.00,4.02,"Direct and coordinate the activities of employees engaged in the production or processing of goods, such as inspectors, machine setters, or fabricators.",Must be done by people
+Plant operations and utilities,Shift/production supervisor,51-1011.00,4.01,"Conduct employee training in equipment operations or work and safety procedures, or assign employee training to experienced workers.",Can help with part
+Plant operations and utilities,Shift/production supervisor,51-1011.00,4.0,Evaluate employee performance.,Can help with part
+Plant operations and utilities,Shift/production supervisor,51-1011.00,3.99,"Confer with management or subordinates to resolve worker problems, complaints, or grievances.",Must be done by people
+Plant operations and utilities,Shift/production supervisor,51-1011.00,3.89,"Determine standards, budgets, production goals, and rates, based on company policies, equipment and labor availability, and workloads.",Can help with part
+Plant operations and utilities,Shift/production supervisor,51-1011.00,3.88,"Calculate labor and equipment requirements and production specifications, using standard formulas.",Can draft most of it
+Plant operations and utilities,Shift/production supervisor,51-1011.00,3.82,"Recommend or implement measures to motivate employees and to improve production methods, equipment performance, product quality, or efficiency.",Can help with part
+Plant operations and utilities,Shift/production supervisor,51-1011.00,3.82,"Maintain operations data, such as time, production, and cost records, and prepare management reports of production results.",Can draft most of it
+Plant operations and utilities,Shift/production supervisor,51-1011.00,3.72,"Requisition materials, supplies, equipment parts, or repair services.",Needs live company systems
+Plant operations and utilities,Shift/production supervisor,51-1011.00,3.63,Set up and adjust machines and equipment.,Must be done by people
+Plant operations and utilities,Shift/production supervisor,51-1011.00,3.63,"Recommend or execute personnel actions, such as hirings, evaluations, or promotions.",Must be done by people
+Plant operations and utilities,Shift/production supervisor,51-1011.00,3.12,Plan and develop new products and production processes.,Can help with part
+"Engineering, planning and projects",Planning clerk,43-5061.00,4.35,Distribute production schedules or work orders to departments.,Needs live company systems
+"Engineering, planning and projects",Planning clerk,43-5061.00,4.29,"Revise production schedules when required due to design changes, labor or material shortages, backlogs, or other interruptions, collaborating with management, marketing, sales, production, or engineering.",Can help with part
+"Engineering, planning and projects",Planning clerk,43-5061.00,4.16,"Review documents, such as production schedules, work orders, or staffing tables, to determine personnel or materials requirements or material priorities.",Can draft most of it
+"Engineering, planning and projects",Planning clerk,43-5061.00,3.99,"Arrange for delivery, assembly, or distribution of supplies or parts to expedite flow of materials and meet production schedules.",Must be done by people
+"Engineering, planning and projects",Planning clerk,43-5061.00,3.98,"Confer with establishment personnel, vendors, or customers to coordinate production or shipping activities and to resolve complaints or eliminate delays.",Must be done by people
+"Engineering, planning and projects",Planning clerk,43-5061.00,3.94,Requisition and maintain inventories of materials or supplies necessary to meet production demands.,Needs live company systems
+"Engineering, planning and projects",Planning clerk,43-5061.00,3.86,Confer with department supervisors or other personnel to assess progress and discuss needed changes.,Must be done by people
+"Engineering, planning and projects",Planning clerk,43-5061.00,3.78,"Plan production commitments or timetables for business units, specific programs, or jobs, using sales forecasts.",Can help with part
+"Engineering, planning and projects",Planning clerk,43-5061.00,3.77,"Compile information, such as production rates and progress, materials inventories, materials used, or customer information, so that status reports can be completed.",Can draft most of it
+"Engineering, planning and projects",Process (chemical) engineer,17-2041.00,4.43,Develop safety procedures to be employed by workers operating equipment or working in close proximity to ongoing chemical reactions.,Can draft most of it
+"Engineering, planning and projects",Process (chemical) engineer,17-2041.00,4.26,Troubleshoot problems with chemical manufacturing processes.,Can help with part
+"Engineering, planning and projects",Process (chemical) engineer,17-2041.00,4.24,Monitor and analyze data from processes and experiments.,Can draft most of it
+"Engineering, planning and projects",Process (chemical) engineer,17-2041.00,4.17,Evaluate chemical equipment and processes to identify ways to optimize performance or to ensure compliance with safety and environmental regulations.,Can help with part
+"Engineering, planning and projects",Process (chemical) engineer,17-2041.00,3.77,Design and plan layout of equipment.,Can help with part
+"Engineering, planning and projects",Process (chemical) engineer,17-2041.00,3.71,Prepare estimate of production costs and production progress reports for management.,Can draft most of it
+"Engineering, planning and projects",Process (chemical) engineer,17-2041.00,3.6,"Perform tests and monitor performance of processes throughout stages of production to determine degree of control over variables such as temperature, density, specific gravity, and pressure.",Must be done by people
+"Engineering, planning and projects",Process (chemical) engineer,17-2041.00,3.58,Conduct research to develop new and improved chemical manufacturing processes.,Can help with part
+"Engineering, planning and projects",Process (chemical) engineer,17-2041.00,3.39,"Determine most effective arrangement of operations such as mixing, crushing, heat transfer, distillation, and drying.",Can help with part
+"Engineering, planning and projects",Process (chemical) engineer,17-2041.00,3.35,"Develop processes to separate components of liquids or gases or generate electrical currents, using controlled chemical processes.",Can help with part
+"Engineering, planning and projects",Process (chemical) engineer,17-2041.00,3.28,Design measurement and control systems for chemical plants based on data collected in laboratory experiments and in pilot plant operations.,Can help with part
+"Engineering, planning and projects",Process (chemical) engineer,17-2041.00,3.28,"Perform laboratory studies of steps in manufacture of new products and test proposed processes in small-scale operation, such as a pilot plant.",Must be done by people
+"Engineering, planning and projects",Process (chemical) engineer,17-2041.00,3.09,Develop computer models of chemical processes.,Can help with part
+"Engineering, planning and projects",Process (chemical) engineer,17-2041.00,3.06,"Direct activities of workers who operate or are engaged in constructing and improving absorption, evaporation, or electromagnetic equipment.",Must be done by people
+Quality control lab,Lab technician,19-4031.00,4.52,"Conduct chemical or physical laboratory tests to assist scientists in making qualitative or quantitative analyses of solids, liquids, or gaseous materials.",Must be done by people
+Quality control lab,Lab technician,19-4031.00,4.44,"Maintain, clean, or sterilize laboratory instruments or equipment.",Must be done by people
+Quality control lab,Lab technician,19-4031.00,4.37,Monitor product quality to ensure compliance with standards and specifications.,Needs live company systems
+Quality control lab,Lab technician,19-4031.00,4.35,"Set up and conduct chemical experiments, tests, and analyses, using techniques such as chromatography, spectroscopy, physical or chemical separation techniques, or microscopy.",Must be done by people
+Quality control lab,Lab technician,19-4031.00,4.35,"Prepare chemical solutions for products or processes, following standardized formulas, or create experimental formulas.",Must be done by people
+Quality control lab,Lab technician,19-4031.00,4.26,Compile and interpret results of tests and analyses.,Can draft most of it
+Quality control lab,Lab technician,19-4031.00,4.19,"Provide and maintain a safe work environment by participating in safety programs, committees, or teams and by conducting laboratory or plant safety audits.",Must be done by people
+Quality control lab,Lab technician,19-4031.00,4.17,Provide technical support or assistance to chemists or engineers.,Can help with part
+Quality control lab,Lab technician,19-4031.00,4.06,"Develop or conduct programs of sampling and analysis to maintain quality standards of raw materials, chemical intermediates, or products.",Can help with part
+Quality control lab,Lab technician,19-4031.00,3.9,Train new employees on topics such as the proper operation of laboratory equipment.,Can help with part
+Quality control lab,Lab technician,19-4031.00,3.87,Write technical reports or prepare graphs or charts to document experimental results.,Can draft most of it
+Quality control lab,Lab technician,19-4031.00,3.71,Order and inventory materials to maintain supplies.,Needs live company systems
+Quality control lab,Lab chemist,19-2031.00,4.19,"Develop, improve, or customize products, equipment, formulas, processes, or analytical methods.",Can help with part
+Quality control lab,Lab chemist,19-2031.00,4.07,"Analyze organic or inorganic compounds to determine chemical or physical properties, composition, structure, relationships, or reactions, using chromatography, spectroscopy, or spectrophotometry techniques.",Must be done by people
+Quality control lab,Lab chemist,19-2031.00,3.97,"Induce changes in composition of substances by introducing heat, light, energy, or chemical catalysts for quantitative or qualitative analysis.",Must be done by people
+Quality control lab,Lab chemist,19-2031.00,3.93,Conduct quality control tests.,Must be done by people
+Quality control lab,Lab chemist,19-2031.00,3.92,"Write technical papers or reports or prepare standards and specifications for processes, facilities, products, or tests.",Can draft most of it
+Quality control lab,Lab chemist,19-2031.00,3.91,Maintain laboratory instruments to ensure proper working order and troubleshoot malfunctions when needed.,Must be done by people
+Quality control lab,Lab chemist,19-2031.00,3.91,"Prepare test solutions, compounds, or reagents for laboratory personnel to conduct tests.",Must be done by people
+Quality control lab,Lab chemist,19-2031.00,3.85,Compile and analyze test information to determine process or equipment operating efficiency or to diagnose malfunctions.,Can draft most of it
+Quality control lab,Lab chemist,19-2031.00,3.8,"Confer with scientists or engineers to conduct analyses of research projects, interpret test results, or develop nonstandard tests.",Must be done by people
+Quality control lab,Lab chemist,19-2031.00,3.67,Evaluate laboratory safety procedures to ensure compliance with standards or to make improvements as needed.,Can help with part
+Quality control lab,Lab chemist,19-2031.00,3.61,"Direct, coordinate, or advise personnel in test procedures for analyzing components or physical properties of materials.",Must be done by people
+Quality control lab,Lab chemist,19-2031.00,3.43,"Purchase laboratory supplies, such as chemicals, when supplies are low or near their expiration date.",Needs live company systems
+Plant operations and utilities,Power plant operator,51-8013.00,4.67,"Control generator output to match the phase, frequency, or voltage of electricity supplied to panels.",Must be done by people
+Plant operations and utilities,Power plant operator,51-8013.00,4.57,"Take regulatory action, based on readings from charts, meters and gauges, at established intervals.",Must be done by people
+Plant operations and utilities,Power plant operator,51-8013.00,4.57,"Control power generating equipment, including boilers, turbines, generators, or reactors, using control boards or semi-automatic equipment.",Must be done by people
+Plant operations and utilities,Power plant operator,51-8013.00,4.53,"Start or stop generators, auxiliary pumping equipment, turbines, or other power plant equipment as necessary.",Must be done by people
+Plant operations and utilities,Power plant operator,51-8013.00,4.53,Monitor power plant equipment and indicators to detect evidence of operating problems.,Needs live company systems
+Plant operations and utilities,Power plant operator,51-8013.00,4.5,"Operate or maintain distributed power generation equipment, including fuel cells or microturbines, to produce energy on-site for manufacturing or other commercial purposes.",Must be done by people
+Plant operations and utilities,Power plant operator,51-8013.00,4.44,Open and close valves and switches in sequence to start or shut down auxiliary units.,Must be done by people
+Plant operations and utilities,Power plant operator,51-8013.00,4.42,"Control or maintain auxiliary equipment, such as pumps, fans, compressors, condensers, feedwater heaters, filters, or chlorinators, to supply water, fuel, lubricants, air, or auxiliary power.",Must be done by people
+Plant operations and utilities,Power plant operator,51-8013.00,4.41,"Regulate equipment operations and conditions, such as water levels, based on instrument data or from computers.",Must be done by people
+Plant operations and utilities,Power plant operator,51-8013.00,4.38,Inspect records or log book entries or communicate with plant personnel to assess equipment operating status.,Can help with part
+Plant operations and utilities,Power plant operator,51-8013.00,4.32,"Clean, lubricate, or maintain equipment, such as generators, turbines, pumps, or compressors, to prevent failure or deterioration.",Must be done by people
+Plant operations and utilities,Power plant operator,51-8013.00,4.14,"Record and compile operational data by completing and maintaining forms, logs, or reports.",Needs live company systems
+Plant operations and utilities,Power plant operator,51-8013.00,3.52,"Make adjustments or minor repairs, such as tightening leaking gland or pipe joints.",Must be done by people
+Plant operations and utilities,Boiler operator,51-8021.00,4.41,"Operate or tend stationary engines, boilers, and auxiliary equipment, such as pumps, compressors, or air-conditioning equipment, to supply and maintain steam or heat for buildings, marine vessels, or pneumatic tools.",Must be done by people
+Plant operations and utilities,Boiler operator,51-8021.00,4.4,"Activate valves to maintain required amounts of water in boilers, to adjust supplies of combustion air, and to control the flow of fuel into burners.",Must be done by people
+Plant operations and utilities,Boiler operator,51-8021.00,4.37,"Monitor boiler water, chemical, and fuel levels, and make adjustments to maintain required levels.",Must be done by people
+Plant operations and utilities,Boiler operator,51-8021.00,4.32,Analyze problems and take appropriate action to ensure continuous and reliable operation of equipment and systems.,Can help with part
+Plant operations and utilities,Boiler operator,51-8021.00,4.3,"Observe and interpret readings on gauges, meters, and charts registering various aspects of boiler operation to ensure that boilers are operating properly.",Needs live company systems
+Plant operations and utilities,Boiler operator,51-8021.00,4.27,"Maintain daily logs of operation, maintenance, and safety activities, including test results, instrument readings, and details of equipment malfunctions and maintenance work.",Needs live company systems
+Plant operations and utilities,Boiler operator,51-8021.00,4.25,"Test boiler water quality or arrange for testing and take necessary corrective action, such as adding chemicals to prevent corrosion and harmful deposits.",Must be done by people
+Plant operations and utilities,Boiler operator,51-8021.00,4.17,"Monitor and inspect equipment, computer terminals, switches, valves, gauges, alarms, safety devices, and meters to detect leaks or malfunctions and to ensure that equipment is operating efficiently and safely.",Must be done by people
+Plant operations and utilities,Boiler operator,51-8021.00,4.16,Switch from automatic to manual controls and isolate equipment mechanically and electrically to allow for safe inspection and repair work.,Must be done by people
+Plant operations and utilities,Boiler operator,51-8021.00,4.14,"Perform or arrange for repairs, such as complete overhauls, replacement of defective valves, gaskets, or bearings, or fabrication of new parts.",Must be done by people
+Plant operations and utilities,Boiler operator,51-8021.00,4.12,"Adjust controls and/or valves on equipment to provide power, and to regulate and set operations of system or industrial processes.",Must be done by people
+Plant operations and utilities,Boiler operator,51-8021.00,4.07,"Clean and lubricate boilers and auxiliary equipment and make minor adjustments as needed, using hand tools.",Must be done by people
+Plant operations and utilities,Boiler operator,51-8021.00,4.04,"Develop operation, safety, and maintenance procedures or assist in their development.",Can draft most of it
+Plant operations and utilities,Boiler operator,51-8021.00,3.93,"Test electrical systems to determine voltages, using voltage meters.",Must be done by people
+Plant operations and utilities,Boiler operator,51-8021.00,3.89,Contact equipment manufacturers or appropriate specialists when necessary to resolve equipment problems.,Must be done by people
+Plant operations and utilities,Boiler operator,51-8021.00,3.88,"Weigh, measure, and record fuel used.",Must be done by people
+Plant operations and utilities,Boiler operator,51-8021.00,3.82,Receive instructions from steam engineers regarding steam plant and air compressor operations.,Must be done by people
+Plant operations and utilities,Boiler operator,51-8021.00,3.82,"Install burners and auxiliary equipment, using hand tools.",Must be done by people
+Plant operations and utilities,Boiler operator,51-8021.00,3.65,Check the air quality of ventilation systems and make adjustments to ensure compliance with mandated safety codes.,Must be done by people
+Plant operations and utilities,Boiler operator,51-8021.00,3.54,"Provide assistance to plumbers in repairing or replacing water, sewer, or waste lines, and in daily maintenance activities.",Must be done by people
+Plant operations and utilities,Water treatment operator,51-8031.00,4.88,"Collect and test water and sewage samples, using test equipment and color analysis standards.",Must be done by people
+Plant operations and utilities,Water treatment operator,51-8031.00,4.75,"Operate and adjust controls on equipment to purify and clarify water, process or dispose of sewage, and generate power.",Must be done by people
+Plant operations and utilities,Water treatment operator,51-8031.00,4.75,"Record operational data, personnel attendance, or meter and gauge readings on specified forms.",Needs live company systems
+Plant operations and utilities,Water treatment operator,51-8031.00,4.7,"Add chemicals, such as ammonia, chlorine, or lime, to disinfect and deodorize water and other liquids.",Must be done by people
+Plant operations and utilities,Water treatment operator,51-8031.00,4.33,"Inspect equipment or monitor operating conditions, meters, and gauges to determine load requirements and detect malfunctions.",Must be done by people
+Plant operations and utilities,Water treatment operator,51-8031.00,4.09,Direct and coordinate plant workers engaged in routine operations and maintenance activities.,Must be done by people
+Plant operations and utilities,Water treatment operator,51-8031.00,3.96,"Clean and maintain tanks, filter beds, and other work areas, using hand tools and power tools.",Must be done by people
+Plant operations and utilities,Water treatment operator,51-8031.00,3.78,"Maintain, repair, and lubricate equipment, using hand tools and power tools.",Must be done by people
+Maintenance and inspection,Machinery mechanic,49-9041.00,4.29,Repair or maintain the operating condition of industrial production or processing machinery or equipment.,Must be done by people
+Maintenance and inspection,Machinery mechanic,49-9041.00,4.24,Repair or replace broken or malfunctioning components of machinery or equipment.,Must be done by people
+Maintenance and inspection,Machinery mechanic,49-9041.00,4.17,"Clean, lubricate, or adjust parts, equipment, or machinery.",Must be done by people
+Maintenance and inspection,Machinery mechanic,49-9041.00,4.14,Disassemble machinery or equipment to remove parts and make repairs.,Must be done by people
+Maintenance and inspection,Machinery mechanic,49-9041.00,4.11,"Reassemble equipment after completion of inspections, testing, or repairs.",Must be done by people
+Maintenance and inspection,Machinery mechanic,49-9041.00,4.1,"Examine parts for defects, such as breakage or excessive wear.",Must be done by people
+Maintenance and inspection,Machinery mechanic,49-9041.00,4.05,Record repairs and maintenance performed.,Needs live company systems
+Maintenance and inspection,Machinery mechanic,49-9041.00,4.05,Operate newly repaired machinery or equipment to verify the adequacy of repairs.,Must be done by people
+Maintenance and inspection,Machinery mechanic,49-9041.00,4.02,"Record parts or materials used and order or requisition new parts or materials, as necessary.",Needs live company systems
+Maintenance and inspection,Machinery mechanic,49-9041.00,3.91,"Observe and test the operation of machinery or equipment to diagnose malfunctions, using voltmeters or other testing devices.",Must be done by people
+Maintenance and inspection,Machinery mechanic,49-9041.00,3.81,"Analyze test results, machine error messages, or information obtained from operators to diagnose equipment problems.",Can help with part
+Maintenance and inspection,Machinery mechanic,49-9041.00,3.8,Study blueprints or manufacturers' manuals to determine correct installation or operation of machinery.,Can help with part
+Maintenance and inspection,Machinery mechanic,49-9041.00,3.78,"Cut and weld metal to repair broken metal parts, fabricate new parts, or assemble new equipment.",Must be done by people
+Maintenance and inspection,Machinery mechanic,49-9041.00,3.7,Enter codes and instructions to program computer-controlled machinery.,Must be done by people
+Maintenance and inspection,Machinery mechanic,49-9041.00,3.66,Demonstrate equipment functions and features to machine operators.,Must be done by people
+Maintenance and inspection,Industrial electrician,49-2094.00,4.32,"Test faulty equipment to diagnose malfunctions, using test equipment or software, and applying knowledge of the functional operation of electronic units and systems.",Must be done by people
+Maintenance and inspection,Industrial electrician,49-2094.00,4.26,"Maintain equipment logs that record performance problems, repairs, calibrations, or tests.",Needs live company systems
+Maintenance and inspection,Industrial electrician,49-2094.00,4.24,Set up and test industrial equipment to ensure that it functions properly.,Must be done by people
+Maintenance and inspection,Industrial electrician,49-2094.00,4.15,"Inspect components of industrial equipment for accurate assembly and installation or for defects, such as loose connections or frayed wires.",Must be done by people
+Maintenance and inspection,Industrial electrician,49-2094.00,4.1,"Install repaired equipment in various settings, such as industrial or military establishments.",Must be done by people
+Maintenance and inspection,Industrial electrician,49-2094.00,4.09,Operate equipment to demonstrate proper use or to analyze malfunctions.,Must be done by people
+Maintenance and inspection,Industrial electrician,49-2094.00,4.04,"Enter information into computer to copy program or to draw, modify, or store schematics, applying knowledge of software package used.",Can help with part
+Maintenance and inspection,Industrial electrician,49-2094.00,3.99,"Perform scheduled preventive maintenance tasks, such as checking, cleaning, or repairing equipment, to detect and prevent problems.",Must be done by people
+Maintenance and inspection,Industrial electrician,49-2094.00,3.99,Calibrate testing instruments and installed or repaired equipment to prescribed specifications.,Must be done by people
+Maintenance and inspection,Industrial electrician,49-2094.00,3.95,"Repair or adjust equipment, machines, or defective components, replacing worn parts, such as gaskets or seals in watertight electrical equipment.",Must be done by people
+Maintenance and inspection,Industrial electrician,49-2094.00,3.92,"Consult with customers, supervisors, or engineers to plan layout of equipment or to resolve problems in system operation or maintenance.",Must be done by people
+Maintenance and inspection,Industrial electrician,49-2094.00,3.88,Maintain inventory of spare parts.,Needs live company systems
+Maintenance and inspection,Industrial electrician,49-2094.00,3.87,"Study blueprints, schematics, manuals, or other specifications to determine installation procedures.",Can help with part
+Maintenance and inspection,Industrial electrician,49-2094.00,3.86,Examine work orders and converse with equipment operators to detect equipment problems and to ascertain whether mechanical or human errors contributed to the problems.,Can help with part
+Maintenance and inspection,Industrial electrician,49-2094.00,3.83,Coordinate efforts with other workers involved in installing or maintaining equipment or components.,Must be done by people
+Maintenance and inspection,Industrial electrician,49-2094.00,3.76,"Develop or modify industrial electronic devices, circuits, or equipment, according to available specifications.",Can help with part
+Maintenance and inspection,Industrial electrician,49-2094.00,3.45,Determine feasibility of using standardized equipment or develop specifications for equipment required to perform additional functions.,Can help with part
+Maintenance and inspection,Industrial electrician,49-2094.00,3.36,"Advise management regarding customer satisfaction, product performance, or suggestions for product improvements.",Can help with part
+Maintenance and inspection,Industrial electrician,49-2094.00,3.36,Send defective units to the manufacturer or to a specialized repair shop for repair.,Must be done by people
+Maintenance and inspection,Valve/instrument tech,49-9012.00,4.13,"Record maintenance information, including test results, material usage, and repairs made.",Needs live company systems
+Maintenance and inspection,Valve/instrument tech,49-9012.00,3.86,"Disassemble and repair mechanical control devices or valves, such as regulators, thermostats, or hydrants, using power tools, hand tools, and cutting torches.",Must be done by people
+Maintenance and inspection,Valve/instrument tech,49-9012.00,3.75,"Lubricate wearing surfaces of mechanical parts, using oils or other lubricants.",Must be done by people
+Maintenance and inspection,Maintenance supervisor,49-1011.00,3.89,"Inspect, test, and measure completed work, using devices such as hand tools or gauges to verify conformance to standards or repair requirements.",Must be done by people
+Maintenance and inspection,Maintenance supervisor,49-1011.00,3.88,"Inspect and monitor work areas, examine tools and equipment, and provide employee safety training to prevent, detect, and correct unsafe conditions or violations of procedures and safety rules.",Must be done by people
+Maintenance and inspection,Maintenance supervisor,49-1011.00,3.86,"Interpret specifications, blueprints, or job orders to construct templates and lay out reference points for workers.",Can help with part
+Maintenance and inspection,Maintenance supervisor,49-1011.00,3.86,Monitor employees' work levels and review work performance.,Must be done by people
+Maintenance and inspection,Maintenance supervisor,49-1011.00,3.81,"Perform skilled repair or maintenance operations, using equipment such as hand or power tools, hydraulic presses or shears, or welding equipment.",Must be done by people
+Maintenance and inspection,Maintenance supervisor,49-1011.00,3.75,"Compute estimates and actual costs of factors such as materials, labor, or outside contractors.",Can draft most of it
+Maintenance and inspection,Maintenance supervisor,49-1011.00,3.74,Monitor tool and part inventories and the condition and maintenance of shops to ensure adequate working conditions.,Needs live company systems
+Maintenance and inspection,Maintenance supervisor,49-1011.00,3.73,"Requisition materials and supplies, such as tools, equipment, or replacement parts.",Needs live company systems
+Maintenance and inspection,Maintenance supervisor,49-1011.00,3.7,"Confer with personnel, such as management, engineering, quality control, customer, or union workers' representatives, to coordinate work activities, resolve employee grievances, or identify and review resource needs.",Must be done by people
+Maintenance and inspection,Maintenance supervisor,49-1011.00,3.68,"Determine schedules, sequences, and assignments for work activities, based on work priority, quantity of equipment, and skill of personnel.",Can help with part
+Maintenance and inspection,Maintenance supervisor,49-1011.00,3.64,"Examine objects, systems, or facilities and analyze information to determine needed installations, services, or repairs.",Must be done by people
+Maintenance and inspection,Maintenance supervisor,49-1011.00,3.64,Counsel employees about work-related issues and assist employees to correct job-skill deficiencies.,Must be done by people
+Maintenance and inspection,Maintenance supervisor,49-1011.00,3.61,"Recommend or initiate personnel actions, such as hires, promotions, transfers, discharges, or disciplinary measures.",Must be done by people
+Maintenance and inspection,Maintenance supervisor,49-1011.00,3.6,Investigate accidents or injuries and prepare reports of findings.,Can help with part
+Maintenance and inspection,Maintenance supervisor,49-1011.00,3.53,"Conduct or arrange for worker training in safety, repair, or maintenance techniques, operational procedures, or equipment use.",Can help with part
+Maintenance and inspection,Maintenance supervisor,49-1011.00,3.48,"Develop, implement, or evaluate maintenance policies and procedures.",Can help with part
+Maintenance and inspection,Maintenance supervisor,49-1011.00,3.39,Meet with vendors or suppliers to discuss products used in repair work.,Must be done by people
+"Engineering, planning and projects",Mechanical engineer,17-2141.00,4.3,"Read and interpret blueprints, technical drawings, schematics, or computer-generated reports.",Can help with part
+"Engineering, planning and projects",Mechanical engineer,17-2141.00,4.18,"Research, design, evaluate, install, operate, or maintain mechanical products, equipment, systems or processes to meet requirements.",Can help with part
+"Engineering, planning and projects",Mechanical engineer,17-2141.00,4.15,"Specify system components or direct modification of products to ensure conformance with engineering design, performance specifications, or environmental regulations.",Can help with part
+"Engineering, planning and projects",Mechanical engineer,17-2141.00,3.97,"Confer with engineers or other personnel to implement operating procedures, resolve system malfunctions, or provide technical information.",Must be done by people
+"Engineering, planning and projects",Mechanical engineer,17-2141.00,3.76,Investigate equipment failures or difficulties to diagnose faulty operation and recommend remedial actions.,Can help with part
+"Engineering, planning and projects",Mechanical engineer,17-2141.00,3.75,Recommend design modifications to eliminate machine or system malfunctions.,Can help with part
+"Engineering, planning and projects",Mechanical engineer,17-2141.00,3.61,"Research and analyze customer design proposals, specifications, manuals, or other data to evaluate the feasibility, cost, or maintenance requirements of designs or applications.",Can draft most of it
+"Engineering, planning and projects",Mechanical engineer,17-2141.00,3.47,Provide technical customer service.,Must be done by people
+"Engineering, planning and projects",Mechanical engineer,17-2141.00,3.47,"Oversee installation, operation, maintenance, or repair to ensure that machines or equipment are installed and functioning according to specifications.",Must be done by people
+"Engineering, planning and projects",Mechanical engineer,17-2141.00,3.46,"Assist drafters in developing the structural design of products, using drafting tools or computer-assisted drafting equipment or software.",Can help with part
+"Engineering, planning and projects",Mechanical engineer,17-2141.00,3.42,"Conduct research that tests or analyzes the feasibility, design, operation, or performance of equipment, components, or systems.",Can help with part
+"Engineering, planning and projects",Mechanical engineer,17-2141.00,3.37,"Develop or test models of alternate designs or processing methods to assess feasibility, sustainability, operating condition effects, potential new applications, or necessity of modification.",Can help with part
+"Engineering, planning and projects",Mechanical engineer,17-2141.00,3.35,Provide feedback to design engineers on customer problems or needs.,Must be done by people
+"Engineering, planning and projects",Mechanical engineer,17-2141.00,3.29,Write performance requirements for product development or engineering projects.,Can draft most of it
+"Engineering, planning and projects",Mechanical engineer,17-2141.00,3.21,"Estimate costs or submit bids for engineering, construction, or extraction projects.",Can help with part
+"Engineering, planning and projects",Mechanical engineer,17-2141.00,3.11,"Develop, coordinate, or monitor all aspects of production, including selection of manufacturing methods, fabrication, or operation of product designs.",Must be done by people
+Maintenance and inspection,NDT specialist,17-3029.01,4.77,"Interpret the results of all methods of non-destructive testing (NDT), such as acoustic emission, electromagnetic, leak, liquid penetrant, magnetic particle, neutron radiographic, radiographic, thermal or infrared, ultrasonic, vibration analysis, and visual testing.",Can help with part
+Maintenance and inspection,NDT specialist,17-3029.01,4.77,"Interpret or evaluate test results in accordance with applicable codes, standards, specifications, or procedures.",Can help with part
+Maintenance and inspection,NDT specialist,17-3029.01,4.75,"Identify defects in solid materials, using ultrasonic testing techniques.",Must be done by people
+Maintenance and inspection,NDT specialist,17-3029.01,4.74,Make radiographic images to detect flaws in objects while leaving objects intact.,Must be done by people
+Maintenance and inspection,NDT specialist,17-3029.01,4.73,Prepare reports on non-destructive testing results.,Can draft most of it
+Maintenance and inspection,NDT specialist,17-3029.01,4.64,"Select, calibrate, or operate equipment used in the non-destructive testing of products or materials.",Must be done by people
+Maintenance and inspection,NDT specialist,17-3029.01,4.62,"Visually examine materials, structures, or components for signs of corrosion, metal fatigue, cracks, or other flaws, using tools and equipment such as endoscopes, closed-circuit television systems, and fiber optics.",Must be done by people
+Maintenance and inspection,NDT specialist,17-3029.01,4.58,"Examine structures or vehicles such as aircraft, trains, nuclear reactors, bridges, dams, and pipelines, using non-destructive testing techniques.",Must be done by people
+Maintenance and inspection,NDT specialist,17-3029.01,4.55,"Document non-destructive testing methods, processes, or results.",Can draft most of it
+Maintenance and inspection,NDT specialist,17-3029.01,4.47,"Produce images of objects on film, using radiographic techniques.",Must be done by people
+Maintenance and inspection,NDT specialist,17-3029.01,4.45,Supervise or direct the work of non-destructive testing trainees or staff.,Must be done by people
+Maintenance and inspection,NDT specialist,17-3029.01,4.41,"Conduct liquid penetrant tests to locate surface cracks by coating objects with fluorescent dyes, cleaning excess penetrant, and applying developer.",Must be done by people
+Maintenance and inspection,NDT specialist,17-3029.01,4.32,"Map the presence of imperfections within objects, using sonic measurements.",Must be done by people
+Maintenance and inspection,NDT specialist,17-3029.01,3.76,"Develop or use new non-destructive testing methods, such as acoustic emission testing, leak testing, and thermal or infrared testing.",Can help with part
+Maintenance and inspection,NDT specialist,17-3029.01,3.53,"Identify defects in concrete or other building materials, using thermal or infrared testing.",Must be done by people
+"Safety, fire and environment",Safety specialist,19-5011.00,4.57,"Recommend measures to help protect workers from potentially hazardous work methods, processes, or materials.",Can help with part
+"Safety, fire and environment",Safety specialist,19-5011.00,4.41,"Develop or maintain hygiene programs, such as noise surveys, continuous atmosphere monitoring, ventilation surveys, or asbestos management plans.",Can help with part
+"Safety, fire and environment",Safety specialist,19-5011.00,4.41,Order suspension of activities that pose threats to workers' health or safety.,Must be done by people
+"Safety, fire and environment",Safety specialist,19-5011.00,4.32,Investigate accidents to identify causes or to determine how such accidents might be prevented in the future.,Can help with part
+"Safety, fire and environment",Safety specialist,19-5011.00,4.13,"Inspect or evaluate workplace environments, equipment, or practices to ensure compliance with safety standards and government regulations.",Must be done by people
+"Safety, fire and environment",Safety specialist,19-5011.00,4.09,"Collect samples of dust, gases, vapors, or other potentially toxic materials for analysis.",Must be done by people
+"Safety, fire and environment",Safety specialist,19-5011.00,4.09,Collaborate with engineers or physicians to institute control or remedial measures for hazardous or potentially hazardous conditions or equipment.,Must be done by people
+"Safety, fire and environment",Safety specialist,19-5011.00,4.0,"Investigate the adequacy of ventilation, exhaust equipment, lighting, or other conditions that could affect employee health, comfort, or performance.",Must be done by people
+"Safety, fire and environment",Safety specialist,19-5011.00,3.96,Conduct safety training or education programs and demonstrate the use of safety equipment.,Can help with part
+"Safety, fire and environment",Safety specialist,19-5011.00,3.95,Investigate health-related complaints and inspect facilities to ensure that they comply with public health legislation and regulations.,Must be done by people
+"Safety, fire and environment",Safety specialist,19-5011.00,3.91,Write reports.,Can draft most of it
+"Safety, fire and environment",Safety specialist,19-5011.00,3.76,"Inspect specified areas to ensure the presence of fire prevention equipment, safety equipment, or first-aid supplies.",Must be done by people
+"Safety, fire and environment",Safety specialist,19-5011.00,3.74,Provide new-employee health and safety orientations and develop materials for these presentations.,Can help with part
+"Safety, fire and environment",Safety specialist,19-5011.00,3.65,"Analyze incident data to identify trends in injuries, illnesses, accidents, or other hazards.",Can draft most of it
+"Safety, fire and environment",Safety specialist,19-5011.00,3.61,Maintain or update emergency response plans or procedures.,Can draft most of it
+"Safety, fire and environment",Safety specialist,19-5011.00,3.6,"Coordinate ""right-to-know"" programs regarding hazardous chemicals or other substances.",Can help with part
+"Safety, fire and environment",Safety specialist,19-5011.00,3.47,Conduct audits at hazardous waste sites or industrial sites or participate in hazardous waste site investigations.,Must be done by people
+"Safety, fire and environment",Safety specialist,19-5011.00,3.44,Develop or maintain medical monitoring programs for employees.,Can help with part
+"Safety, fire and environment",Safety specialist,19-5011.00,3.24,Collect samples of hazardous materials or arrange for sample collection.,Must be done by people
+"Safety, fire and environment",Firefighter,33-2011.00,4.7,"Rescue survivors from burning buildings, accident sites, and water hazards.",Must be done by people
+"Safety, fire and environment",Firefighter,33-2011.00,4.62,Dress with equipment such as fire-resistant clothing and breathing apparatus.,Must be done by people
+"Safety, fire and environment",Firefighter,33-2011.00,4.59,"Assess fires and situations and report conditions to superiors to receive instructions, using two-way radios.",Must be done by people
+"Safety, fire and environment",Firefighter,33-2011.00,4.59,"Move toward the source of a fire, using knowledge of types of fires, construction design, building materials, and physical layout of properties.",Must be done by people
+"Safety, fire and environment",Firefighter,33-2011.00,4.58,"Respond to fire alarms and other calls for assistance, such as automobile and industrial accidents.",Must be done by people
+"Safety, fire and environment",Firefighter,33-2011.00,4.55,"Create openings in buildings for ventilation or entrance, using axes, chisels, crowbars, electric saws, or core cutters.",Must be done by people
+"Safety, fire and environment",Firefighter,33-2011.00,4.51,Drive and operate fire fighting vehicles and equipment.,Must be done by people
+"Safety, fire and environment",Firefighter,33-2011.00,4.5,Inspect fire sites after flames have been extinguished to ensure that there is no further danger.,Must be done by people
+"Safety, fire and environment",Firefighter,33-2011.00,4.49,"Position and climb ladders to gain access to upper levels of buildings, or to rescue individuals from burning structures.",Must be done by people
+"Safety, fire and environment",Firefighter,33-2011.00,4.47,"Select and attach hose nozzles, depending on fire type, and direct streams of water or chemicals onto fires.",Must be done by people
+"Safety, fire and environment",Firefighter,33-2011.00,4.42,Operate pumps connected to high-pressure hoses.,Must be done by people
+"Safety, fire and environment",Firefighter,33-2011.00,4.37,"Maintain contact with fire dispatchers at all times to notify them of the need for additional firefighters and supplies, or to detail any difficulties encountered.",Must be done by people
+"Safety, fire and environment",Firefighter,33-2011.00,4.36,Collaborate with other firefighters as a member of a firefighting crew.,Must be done by people
+"Safety, fire and environment",Firefighter,33-2011.00,4.33,Patrol burned areas after fires to locate and eliminate hot spots that may restart fires.,Must be done by people
+"Safety, fire and environment",Firefighter,33-2011.00,4.31,"Collaborate with police to respond to accidents, disasters, and arson investigation calls.",Must be done by people
+"Safety, fire and environment",Firefighter,33-2011.00,4.28,Participate in fire drills and demonstrations of fire fighting techniques.,Must be done by people
+"Safety, fire and environment",Firefighter,33-2011.00,4.26,Prepare written reports that detail specifics of fire incidents.,Can draft most of it
+"Safety, fire and environment",Firefighter,33-2011.00,4.26,"Maintain knowledge of current firefighting practices by participating in drills and by attending seminars, conventions, and conferences.",Must be done by people
+"Safety, fire and environment",Firefighter,33-2011.00,4.25,Participate in physical training activities to maintain a high level of physical fitness.,Must be done by people
+"Safety, fire and environment",Firefighter,33-2011.00,4.24,"Protect property from water and smoke, using waterproof salvage covers, smoke ejectors, and deodorants.",Must be done by people
+"Safety, fire and environment",Firefighter,33-2011.00,4.23,Inform and educate the public on fire prevention.,Can help with part
+"Safety, fire and environment",Firefighter,33-2011.00,4.21,"Salvage property by removing broken glass, pumping out water, and ventilating buildings to remove smoke.",Must be done by people
+"Safety, fire and environment",Firefighter,33-2011.00,4.2,"Orient self in relation to fire, using compass and map, and collect supplies and equipment dropped by parachute.",Must be done by people
+"Safety, fire and environment",Firefighter,33-2011.00,4.18,Clean and maintain fire stations and fire fighting equipment and apparatus.,Must be done by people
+"Safety, fire and environment",Firefighter,33-2011.00,4.16,"Inspect buildings for fire hazards and compliance with fire prevention ordinances, testing and checking smoke alarms and fire suppression equipment as necessary.",Must be done by people
+"Safety, fire and environment",Firefighter,33-2011.00,4.03,"Take action to contain any hazardous chemicals that could catch fire, leak, or spill.",Must be done by people
+"Safety, fire and environment",Firefighter,33-2011.00,3.97,"Extinguish flames and embers to suppress fires, using shovels or engine- or hand-driven water or chemical pumps.",Must be done by people
+"Safety, fire and environment",Environmental engineer,17-2081.00,4.29,"Design, or supervise the design of, systems, processes, or equipment for control, management, or remediation of water, air, or soil quality.",Can help with part
+"Safety, fire and environment",Environmental engineer,17-2081.00,4.2,"Assess the existing or potential environmental impact of land use projects on air, water, or land.",Can help with part
+"Safety, fire and environment",Environmental engineer,17-2081.00,4.19,"Collaborate with environmental scientists, planners, hazardous waste technicians, engineers, experts in law or business, or other specialists to address environmental problems.",Must be done by people
+"Safety, fire and environment",Environmental engineer,17-2081.00,4.17,Advise corporations or government agencies of procedures to follow in cleaning up contaminated sites to protect people and the environment.,Can help with part
+"Safety, fire and environment",Environmental engineer,17-2081.00,4.15,Develop proposed project objectives and targets and report to management on progress in attaining them.,Can draft most of it
+"Safety, fire and environment",Environmental engineer,17-2081.00,4.11,Monitor progress of environmental improvement programs.,Can help with part
+"Safety, fire and environment",Environmental engineer,17-2081.00,3.95,"Prepare, review, or update environmental investigation or recommendation reports.",Can draft most of it
+"Safety, fire and environment",Environmental engineer,17-2081.00,3.84,"Prepare, maintain, or revise quality assurance documentation or procedures.",Can draft most of it
+"Safety, fire and environment",Environmental engineer,17-2081.00,3.82,"Develop site-specific health and safety protocols, such as spill contingency plans or methods for loading or transporting waste.",Can draft most of it
+"Safety, fire and environment",Environmental engineer,17-2081.00,3.82,"Provide technical support for environmental remediation or litigation projects, including remediation system design or determination of regulatory applicability.",Can help with part
+"Safety, fire and environment",Environmental engineer,17-2081.00,3.81,Prepare or present public briefings on the status of environmental engineering projects.,Can draft most of it
+"Safety, fire and environment",Environmental engineer,17-2081.00,3.8,"Assist in budget implementation, forecasts, or administration.",Can help with part
+"Safety, fire and environment",Environmental engineer,17-2081.00,3.8,"Coordinate or manage environmental protection programs or projects, assigning or evaluating work.",Must be done by people
+"Safety, fire and environment",Environmental engineer,17-2081.00,3.79,Advise industries or government agencies about environmental policies and standards.,Can help with part
+"Safety, fire and environment",Environmental engineer,17-2081.00,3.76,"Obtain, update, or maintain plans, permits, or standard operating procedures.",Can draft most of it
+"Safety, fire and environment",Environmental engineer,17-2081.00,3.75,Direct installation or operation of environmental monitoring devices or supervise related data collection programs.,Must be done by people
+"Safety, fire and environment",Environmental engineer,17-2081.00,3.74,Inspect industrial or municipal facilities or programs to evaluate operational effectiveness or ensure compliance with environmental regulations.,Must be done by people
+"Safety, fire and environment",Environmental engineer,17-2081.00,3.7,Request bids from suppliers or consultants.,Can help with part
+"Safety, fire and environment",Environmental engineer,17-2081.00,3.67,Inform company employees or other interested parties of environmental issues.,Can help with part
+"Safety, fire and environment",Environmental engineer,17-2081.00,3.56,"Serve as liaison with federal, state, or local agencies or officials on issues pertaining to solid or hazardous waste program requirements.",Must be done by people
+"Safety, fire and environment",Environmental engineer,17-2081.00,3.55,"Provide administrative support for projects by collecting data, providing project documentation, training staff, or performing other general administrative duties.",Can draft most of it
+"Safety, fire and environment",Environmental engineer,17-2081.00,3.53,"Provide environmental engineering assistance in network analysis, regulatory analysis, or planning or reviewing database development.",Can help with part
+"Safety, fire and environment",Environmental engineer,17-2081.00,3.53,Develop or present environmental compliance training or orientation sessions.,Can help with part
+"Safety, fire and environment",Environmental engineer,17-2081.00,3.5,"Provide assistance with planning, quality assurance, safety inspection protocols, or sampling as part of a team conducting multimedia inspections at complex facilities.",Can help with part
+"Safety, fire and environment",Environmental engineer,17-2081.00,3.45,"Develop, implement, or manage plans or programs related to conservation or management of natural resources.",Can help with part
+"Safety, fire and environment",Environmental engineer,17-2081.00,3.38,Prepare hazardous waste manifests or land disposal restriction notifications.,Can draft most of it
+"Safety, fire and environment",Environmental engineer,17-2081.00,3.33,Attend professional conferences to share information.,Must be done by people
+"Safety, fire and environment",Environmental engineer,17-2081.00,3.26,Write reports or articles for Web sites or newsletters related to environmental engineering issues.,Can draft most of it
+"Engineering, planning and projects",Construction/project manager,11-9021.00,4.53,Inspect or review projects to monitor compliance with building and safety codes or other regulations.,Must be done by people
+"Engineering, planning and projects",Construction/project manager,11-9021.00,4.42,Develop or implement quality control programs.,Can help with part
+"Engineering, planning and projects",Construction/project manager,11-9021.00,4.4,"Plan, schedule, or coordinate construction project activities to meet deadlines.",Can help with part
+"Engineering, planning and projects",Construction/project manager,11-9021.00,4.4,"Prepare and submit budget estimates, progress reports, or cost tracking reports.",Can draft most of it
+"Engineering, planning and projects",Construction/project manager,11-9021.00,4.35,Direct and supervise construction or related workers.,Must be done by people
+"Engineering, planning and projects",Construction/project manager,11-9021.00,4.25,Determine labor requirements for dispatching workers to construction sites.,Can help with part
+"Engineering, planning and projects",Construction/project manager,11-9021.00,4.2,"Confer with supervisory personnel, owners, contractors, or design professionals to discuss and resolve matters, such as work procedures, complaints, or construction problems.",Must be done by people
+"Engineering, planning and projects",Construction/project manager,11-9021.00,4.16,"Prepare contracts or negotiate revisions to contractual agreements with architects, consultants, clients, suppliers, or subcontractors.",Can help with part
+"Engineering, planning and projects",Construction/project manager,11-9021.00,4.15,Study job specifications to determine appropriate construction methods.,Can draft most of it
+"Engineering, planning and projects",Construction/project manager,11-9021.00,4.15,"Plan, organize, or direct activities concerned with the construction or maintenance of structures, facilities, or systems.",Must be done by people
+"Engineering, planning and projects",Construction/project manager,11-9021.00,4.11,"Contract or oversee craft work, such as painting or plumbing.",Must be done by people
+"Engineering, planning and projects",Construction/project manager,11-9021.00,4.05,"Investigate damage, accidents, or delays at construction sites to ensure that proper construction procedures are being followed.",Can help with part
+"Engineering, planning and projects",Construction/project manager,11-9021.00,4.05,"Interpret and explain plans and contract terms to representatives of the owner or developer, including administrative staff, workers, or clients.",Can help with part
+"Engineering, planning and projects",Construction/project manager,11-9021.00,4.0,"Implement new or modified plans in response to delays, bad weather, or construction site emergencies.",Must be done by people
+"Engineering, planning and projects",Construction/project manager,11-9021.00,4.0,Requisition supplies or materials to complete construction projects.,Needs live company systems
+"Engineering, planning and projects",Construction/project manager,11-9021.00,3.85,Apply for and obtain all necessary permits or licenses.,Can help with part
+"Engineering, planning and projects",Construction/project manager,11-9021.00,3.83,"Perform, or contract others to perform, pre-building assessments, such as conceptual cost estimating, rough order of magnitude estimating, feasibility, or energy efficiency, environmental, and sustainability assessments.",Can draft most of it
+"Engineering, planning and projects",Construction/project manager,11-9021.00,3.78,"Evaluate construction methods and determine cost-effectiveness of plans, using computer models.",Can help with part
+"Engineering, planning and projects",Construction/project manager,11-9021.00,3.71,Inspect or review projects to monitor compliance with environmental regulations.,Must be done by people
+"Engineering, planning and projects",Construction/project manager,11-9021.00,3.5,Develop or implement environmental protection programs.,Can help with part
+"Engineering, planning and projects",Construction/project manager,11-9021.00,3.2,"Secure third-party verification from sources, such as Leadership in Energy Efficient Design (LEED), to ensure responsible design and building activities or to achieve favorable LEED ratings for building projects.",Must be done by people
+"Engineering, planning and projects",Construction/project manager,11-9021.00,3.06,Implement training programs on environmentally responsible building topics to update employee skills and knowledge.,Can help with part
+"Materials, finance and sales",Purchasing agent,13-1023.00,4.85,Monitor and follow applicable laws and regulations.,Can help with part
+"Materials, finance and sales",Purchasing agent,13-1023.00,4.55,Purchase the highest quality merchandise at the lowest possible price and in correct amounts.,Needs live company systems
+"Materials, finance and sales",Purchasing agent,13-1023.00,4.4,Formulate policies and procedures for bid proposals and procurement of goods and services.,Can draft most of it
+"Materials, finance and sales",Purchasing agent,13-1023.00,4.4,"Prepare purchase orders, solicit bid proposals, and review requisitions for goods and services.",Can draft most of it
+"Materials, finance and sales",Purchasing agent,13-1023.00,4.25,"Write and review product specifications, maintaining a working technical knowledge of the goods or services to be purchased.",Can draft most of it
+"Materials, finance and sales",Purchasing agent,13-1023.00,4.2,"Analyze price proposals, financial reports, and other data and information to determine reasonable prices.",Can draft most of it
+"Materials, finance and sales",Purchasing agent,13-1023.00,4.16,"Hire, train, or supervise purchasing clerks, buyers, and expediters.",Must be done by people
+"Materials, finance and sales",Purchasing agent,13-1023.00,4.16,"Research and evaluate suppliers, based on price, quality, selection, service, support, availability, reliability, production and distribution capabilities, and the supplier's reputation and history.",Can help with part
+"Materials, finance and sales",Purchasing agent,13-1023.00,4.05,Evaluate and monitor contract performance to ensure compliance with contractual obligations and to determine need for changes.,Can help with part
+"Materials, finance and sales",Purchasing agent,13-1023.00,4.05,"Negotiate, renegotiate, and administer contracts with suppliers, vendors, and other representatives.",Must be done by people
+"Materials, finance and sales",Purchasing agent,13-1023.00,3.83,Study sales records and inventory levels of current stock to develop strategic purchasing programs that facilitate employee access to supplies.,Can draft most of it
+"Materials, finance and sales",Purchasing agent,13-1023.00,3.74,"Confer with staff, users, and vendors to discuss defective or unacceptable goods or services and determine corrective action.",Must be done by people
+"Materials, finance and sales",Purchasing agent,13-1023.00,3.74,"Maintain and review computerized or manual records of purchased items, costs, deliveries, product performance, and inventories.",Needs live company systems
+"Materials, finance and sales",Purchasing agent,13-1023.00,3.68,"Monitor changes affecting supply and demand, tracking market conditions, price trends, or futures markets.",Can help with part
+"Materials, finance and sales",Purchasing agent,13-1023.00,3.59,"Monitor shipments to ensure that goods come in on time, and resolve problems related to undelivered goods.",Needs live company systems
+"Materials, finance and sales",Purchasing agent,13-1023.00,3.45,"Review catalogs, industry periodicals, directories, trade journals, and Internet sites and consult with other department personnel to locate necessary goods and services.",Can help with part
+"Materials, finance and sales",Purchasing agent,13-1023.00,3.45,"Attend meetings, trade shows, conferences, conventions, and seminars to network with people in other purchasing departments.",Must be done by people
+"Materials, finance and sales",Purchasing manager,11-3061.00,4.56,"Develop and implement purchasing and contract management instructions, policies, and procedures.",Can draft most of it
+"Materials, finance and sales",Purchasing manager,11-3061.00,4.53,"Locate vendors of materials, equipment or supplies, and interview them to determine product availability and terms of sales.",Must be done by people
+"Materials, finance and sales",Purchasing manager,11-3061.00,4.22,Prepare bid awards requiring board approval.,Can draft most of it
+"Materials, finance and sales",Purchasing manager,11-3061.00,4.21,"Direct and coordinate activities of personnel engaged in buying, selling, and distributing materials, equipment, machinery, and supplies.",Must be done by people
+"Materials, finance and sales",Purchasing manager,11-3061.00,4.18,Review purchase order claims and contracts for conformance to company policy.,Can draft most of it
+"Materials, finance and sales",Purchasing manager,11-3061.00,4.18,"Review, evaluate, and approve specifications for issuing and awarding bids.",Can help with part
+"Materials, finance and sales",Purchasing manager,11-3061.00,4.13,Administer online purchasing systems.,Needs live company systems
+"Materials, finance and sales",Purchasing manager,11-3061.00,4.12,Prepare and process requisitions and purchase orders for supplies and equipment.,Needs live company systems
+"Materials, finance and sales",Purchasing manager,11-3061.00,4.11,"Interview and hire staff, and oversee staff training.",Must be done by people
+"Materials, finance and sales",Purchasing manager,11-3061.00,4.11,Develop cost reduction strategies and savings plans.,Can help with part
+"Materials, finance and sales",Purchasing manager,11-3061.00,4.11,Control purchasing department budgets.,Needs live company systems
+"Materials, finance and sales",Purchasing manager,11-3061.00,4.06,Resolve vendor or contractor grievances and claims against suppliers.,Must be done by people
+"Materials, finance and sales",Purchasing manager,11-3061.00,4.05,Analyze market and delivery systems to assess present and future material availability.,Can help with part
+"Materials, finance and sales",Purchasing manager,11-3061.00,4.0,"Participate in the development of specifications for equipment, products, or substitute materials.",Can help with part
+"Materials, finance and sales",Purchasing manager,11-3061.00,4.0,Maintain records of goods ordered and received.,Needs live company systems
+"Materials, finance and sales",Purchasing manager,11-3061.00,4.0,Represent companies in negotiating contracts and formulating policies with suppliers.,Must be done by people
+"Materials, finance and sales",Purchasing manager,11-3061.00,3.24,Prepare reports regarding market conditions and merchandise costs.,Can draft most of it
+"Materials, finance and sales",Purchasing manager,11-3061.00,3.12,Arrange for disposal of surplus materials.,Must be done by people
+"Materials, finance and sales",Logistician,13-1081.00,4.46,"Maintain and develop positive business relationships with a customer's key personnel involved in, or directly relevant to, a logistics activity.",Must be done by people
+"Materials, finance and sales",Logistician,13-1081.00,4.33,Develop an understanding of customers' needs and take actions to ensure that such needs are met.,Must be done by people
+"Materials, finance and sales",Logistician,13-1081.00,4.17,"Manage subcontractor activities, reviewing proposals, developing performance specifications, and serving as liaisons between subcontractors and organizations.",Can help with part
+"Materials, finance and sales",Logistician,13-1081.00,4.13,Develop proposals that include documentation for estimates.,Can draft most of it
+"Materials, finance and sales",Logistician,13-1081.00,4.12,"Review logistics performance with customers against targets, benchmarks, and service agreements.",Can draft most of it
+"Materials, finance and sales",Logistician,13-1081.00,4.1,"Direct availability and allocation of materials, supplies, and finished products.",Needs live company systems
+"Materials, finance and sales",Logistician,13-1081.00,4.04,Redesign the movement of goods to maximize value and minimize costs.,Can help with part
+"Materials, finance and sales",Logistician,13-1081.00,4.04,"Explain proposed solutions to customers, management, or other interested parties through written proposals and oral presentations.",Can help with part
+"Materials, finance and sales",Logistician,13-1081.00,4.0,"Direct team activities, establishing task priorities, scheduling and tracking work assignments, providing guidance, and ensuring the availability of resources.",Must be done by people
+"Materials, finance and sales",Logistician,13-1081.00,4.0,Perform managerial duties such as hiring and training employees and overseeing facility needs or requirements.,Must be done by people
+"Materials, finance and sales",Logistician,13-1081.00,3.96,"Collaborate with other departments as necessary to meet customer requirements, to take advantage of sales opportunities or, in the case of shortages, to minimize negative impacts on a business.",Must be done by people
+"Materials, finance and sales",Logistician,13-1081.00,3.92,"Report project plans, progress, and results.",Can draft most of it
+"Materials, finance and sales",Logistician,13-1081.00,3.87,Protect and control proprietary materials.,Must be done by people
+"Materials, finance and sales",Logistician,13-1081.00,3.71,Stay informed of logistics technology advances and apply appropriate technology to improve logistics processes.,Can help with part
+"Materials, finance and sales",Logistician,13-1081.00,3.65,"Develop and implement technical project management tools, such as plans, schedules, and responsibility and compliance matrices.",Can draft most of it
+"Materials, finance and sales",Logistician,13-1081.00,3.58,"Provide project management services, including the provision and analysis of technical data.",Can help with part
+"Materials, finance and sales",Logistician,13-1081.00,3.44,"Manage the logistical aspects of product life cycles, including coordination or provisioning of samples, and the minimization of obsolescence.",Can help with part
+"Materials, finance and sales",Logistician,13-1081.00,3.35,Perform system lifecycle cost analysis and develop component studies.,Can draft most of it
+"Materials, finance and sales",Logistician,13-1081.00,3.32,"Plan, organize, and execute logistics support activities, such as maintenance planning, repair analysis, and test equipment recommendations.",Can help with part
+"Materials, finance and sales",Logistician,13-1081.00,3.3,Participate in the assessment and review of design alternatives and design change proposal impacts.,Can help with part
+"Materials, finance and sales",Logistician,13-1081.00,3.2,Direct and support the compilation and analysis of technical source data necessary for product development.,Can help with part
+"Materials, finance and sales",Logistician,13-1081.00,3.0,Support the development of training materials and technical manuals.,Can draft most of it
+"Materials, finance and sales",Accountant/auditor,13-2011.00,4.58,Prepare detailed reports on audit findings.,Can draft most of it
+"Materials, finance and sales",Accountant/auditor,13-2011.00,4.55,"Report to management about asset utilization and audit results, and recommend changes in operations and financial activities.",Can draft most of it
+"Materials, finance and sales",Accountant/auditor,13-2011.00,4.5,"Collect and analyze data to detect deficient controls, duplicated effort, extravagance, fraud, or non-compliance with laws, regulations, and management policies.",Can draft most of it
+"Materials, finance and sales",Accountant/auditor,13-2011.00,4.5,"Inspect account books and accounting systems for efficiency, effectiveness, and use of accepted accounting procedures to record transactions.",Can help with part
+"Materials, finance and sales",Accountant/auditor,13-2011.00,4.5,"Supervise auditing of establishments, and determine scope of investigation required.",Must be done by people
+"Materials, finance and sales",Accountant/auditor,13-2011.00,4.3,Confer with company officials about financial and regulatory matters.,Must be done by people
+"Materials, finance and sales",Accountant/auditor,13-2011.00,4.3,"Examine and evaluate financial and information systems, recommending controls to ensure system reliability and data integrity.",Can help with part
+"Materials, finance and sales",Accountant/auditor,13-2011.00,4.25,"Inspect cash on hand, notes receivable and payable, negotiable securities, and canceled checks to confirm records are accurate.",Must be done by people
+"Materials, finance and sales",Accountant/auditor,13-2011.00,4.24,Examine records and interview workers to ensure recording of transactions and compliance with laws and regulations.,Can help with part
+"Materials, finance and sales",Accountant/auditor,13-2011.00,4.24,"Prepare, examine, or analyze accounting records, financial statements, or other financial reports to assess accuracy, completeness, and conformance to reporting and procedural standards.",Can draft most of it
+"Materials, finance and sales",Accountant/auditor,13-2011.00,4.23,Prepare adjusting journal entries.,Can help with part
+"Materials, finance and sales",Accountant/auditor,13-2011.00,4.23,Review accounts for discrepancies and reconcile differences.,Can draft most of it
+"Materials, finance and sales",Accountant/auditor,13-2011.00,4.14,Establish tables of accounts and assign entries to proper accounts.,Can help with part
+"Materials, finance and sales",Accountant/auditor,13-2011.00,4.14,Examine inventory to verify journal and ledger entries.,Must be done by people
+"Materials, finance and sales",Accountant/auditor,13-2011.00,4.03,"Analyze business operations, trends, costs, revenues, financial commitments, and obligations to project future revenues and expenses or to provide advice.",Can draft most of it
+"Materials, finance and sales",Accountant/auditor,13-2011.00,4.03,Report to management regarding the finances of establishment.,Can draft most of it
+"Materials, finance and sales",Accountant/auditor,13-2011.00,3.99,"Develop, implement, modify, and document recordkeeping and accounting systems, making use of current computer technology.",Can help with part
+"Materials, finance and sales",Accountant/auditor,13-2011.00,3.82,"Evaluate taxpayer finances to determine tax liability, using knowledge of interest and discount rates, annuities, valuation of stocks and bonds, and amortization valuation of depletable assets.",Can draft most of it
+"Materials, finance and sales",Accountant/auditor,13-2011.00,3.69,"Examine whether the organization's objectives are reflected in its management activities, and whether employees understand the objectives.",Can help with part
+"Materials, finance and sales",Accountant/auditor,13-2011.00,3.47,"Audit payroll and personnel records to determine unemployment insurance premiums, workers' compensation coverage, liabilities, and compliance with tax laws.",Can draft most of it
+"Materials, finance and sales",Accounts clerk,43-3031.00,4.76,"Operate computers programmed with accounting software to record, store, and analyze information.",Needs live company systems
+"Materials, finance and sales",Accounts clerk,43-3031.00,4.68,"Check figures, postings, and documents for correct entry, mathematical accuracy, and proper codes.",Can draft most of it
+"Materials, finance and sales",Accounts clerk,43-3031.00,4.57,"Comply with federal, state, and company policies, procedures, and regulations.",Can help with part
+"Materials, finance and sales",Accounts clerk,43-3031.00,4.47,"Operate 10-key calculators, typewriters, and copy machines to perform calculations and produce documents.",Can draft most of it
+"Materials, finance and sales",Accounts clerk,43-3031.00,4.46,"Receive, record, and bank cash, checks, and vouchers.",Must be done by people
+"Materials, finance and sales",Accounts clerk,43-3031.00,4.32,Code documents according to company procedures.,Can help with part
+"Materials, finance and sales",Accounts clerk,43-3031.00,4.32,"Perform financial calculations, such as amounts due, interest charges, balances, discounts, equity, and principal.",Can draft most of it
+"Materials, finance and sales",Accounts clerk,43-3031.00,4.29,Reconcile or note and report discrepancies found in records.,Can draft most of it
+"Materials, finance and sales",Accounts clerk,43-3031.00,4.24,"Perform general office duties, such as filing, answering telephones, and handling routine correspondence.",Can help with part
+"Materials, finance and sales",Accounts clerk,43-3031.00,4.19,Access computerized financial information to answer general questions as well as those related to specific accounts.,Needs live company systems
+"Materials, finance and sales",Accounts clerk,43-3031.00,4.17,"Classify, record, and summarize numerical and financial data to compile and keep financial records, using journals and ledgers or computers.",Needs live company systems
+"Materials, finance and sales",Accounts clerk,43-3031.00,4.15,"Debit, credit, and total accounts on computer spreadsheets and databases, using specialized accounting software.",Needs live company systems
+"Materials, finance and sales",Accounts clerk,43-3031.00,4.12,"Match order forms with invoices, and record the necessary information.",Can draft most of it
+"Materials, finance and sales",Technical sales,41-4011.00,4.3,Negotiate prices or terms of sales or service agreements.,Must be done by people
+"Materials, finance and sales",Technical sales,41-4011.00,4.24,Prepare and submit sales contracts for orders.,Can draft most of it
+"Materials, finance and sales",Technical sales,41-4011.00,4.22,Visit establishments to evaluate needs or to promote product or service sales.,Must be done by people
+"Materials, finance and sales",Technical sales,41-4011.00,4.2,"Maintain customer records, using automated systems.",Needs live company systems
+"Materials, finance and sales",Technical sales,41-4011.00,4.15,"Answer customers' questions about products, prices, availability, or credit terms.",Can help with part
+"Materials, finance and sales",Technical sales,41-4011.00,4.1,"Quote prices, credit terms, or other bid specifications.",Can help with part
+"Materials, finance and sales",Technical sales,41-4011.00,4.07,Contact new or existing customers to discuss how specific products or services can meet their needs.,Must be done by people
+"Materials, finance and sales",Technical sales,41-4011.00,4.03,"Emphasize product features, based on analyses of customers' needs and on technical knowledge of product capabilities and limitations.",Must be done by people
+"Materials, finance and sales",Technical sales,41-4011.00,4.0,"Compute customer's installation or production costs and estimate savings from new services, products, or equipment.",Can draft most of it
+"Materials, finance and sales",Technical sales,41-4011.00,3.87,"Select or assist customers in selecting products based on customer needs, product specifications, and applicable regulations.",Can help with part
+"Materials, finance and sales",Technical sales,41-4011.00,3.86,Prepare sales presentations or proposals to explain product specifications or applications.,Can draft most of it
+"Materials, finance and sales",Technical sales,41-4011.00,3.84,"Complete expense reports, sales reports, or other paperwork.",Can draft most of it
+"Materials, finance and sales",Technical sales,41-4011.00,3.83,Verify that delivery schedules meet project deadlines.,Needs live company systems
+"Materials, finance and sales",Technical sales,41-4011.00,3.79,"Identify prospective customers, using business directories, leads from existing clients, participation in organizations, or trade show or conference attendance.",Can help with part
+"Materials, finance and sales",Technical sales,41-4011.00,3.75,"Inform customers of estimated delivery schedules, service contracts, warranties, or other information pertaining to purchased products.",Needs live company systems
+"Materials, finance and sales",Technical sales,41-4011.00,3.7,"Collaborate with colleagues to exchange information, such as selling strategies or marketing information.",Must be done by people
+"Materials, finance and sales",Technical sales,41-4011.00,3.68,Provide customers with ongoing technical support.,Must be done by people
+"Materials, finance and sales",Technical sales,41-4011.00,3.65,Advise customers on product usage to improve production.,Can help with part
+"Materials, finance and sales",Technical sales,41-4011.00,3.35,Study documentation or other information for new scientific or technical products.,Can draft most of it
+"Materials, finance and sales",Technical sales,41-4011.00,3.33,"Stock or distribute resources, such as samples or promotional or educational materials.",Must be done by people
+"Materials, finance and sales",Technical sales,41-4011.00,3.27,"Attend sales or trade meetings or read related publications to obtain information about market conditions, business trends, environmental regulations, or industry developments.",Must be done by people
+"HR, training, IT and legal",HR specialist,13-1071.00,4.66,"Interpret and explain human resources policies, procedures, laws, standards, or regulations.",Can draft most of it
+"HR, training, IT and legal",HR specialist,13-1071.00,4.5,Hire employees and process hiring-related paperwork.,Needs live company systems
+"HR, training, IT and legal",HR specialist,13-1071.00,4.44,"Maintain current knowledge of Equal Employment Opportunity (EEO) and affirmative action guidelines and laws, such as the Americans with Disabilities Act (ADA).",Can help with part
+"HR, training, IT and legal",HR specialist,13-1071.00,4.33,"Prepare or maintain employment records related to events, such as hiring, termination, leaves, transfers, or promotions, using human resources management system software.",Needs live company systems
+"HR, training, IT and legal",HR specialist,13-1071.00,4.31,"Address employee relations issues, such as harassment allegations, work complaints, or other employee concerns.",Must be done by people
+"HR, training, IT and legal",HR specialist,13-1071.00,4.18,Review employment applications and job orders to match applicants with job requirements.,Can help with part
+"HR, training, IT and legal",HR specialist,13-1071.00,4.18,"Inform job applicants of details such as duties and responsibilities, compensation, benefits, schedules, working conditions, or promotion opportunities.",Can help with part
+"HR, training, IT and legal",HR specialist,13-1071.00,4.16,"Select qualified job applicants or refer them to managers, making hiring recommendations when appropriate.",Must be done by people
+"HR, training, IT and legal",HR specialist,13-1071.00,4.14,Schedule or conduct new employee orientations.,Must be done by people
+"HR, training, IT and legal",HR specialist,13-1071.00,4.0,"Maintain and update human resources documents, such as organizational charts, employee handbooks or directories, or performance evaluation forms.",Can draft most of it
+"HR, training, IT and legal",HR specialist,13-1071.00,3.99,Confer with management to develop or implement personnel policies or procedures.,Can help with part
+"HR, training, IT and legal",HR specialist,13-1071.00,3.91,Contact job applicants to inform them of the status of their applications.,Can help with part
+"HR, training, IT and legal",HR specialist,13-1071.00,3.9,Conduct exit interviews and ensure that necessary employment termination paperwork is completed.,Must be done by people
+"HR, training, IT and legal",HR specialist,13-1071.00,3.89,"Interview job applicants to obtain information on work history, training, education, or job skills.",Must be done by people
+"HR, training, IT and legal",HR specialist,13-1071.00,3.86,"Perform searches for qualified job candidates, using sources such as computer databases, networking, Internet recruiting resources, media advertisements, job fairs, recruiting firms, or employee referrals.",Can help with part
+"HR, training, IT and legal",HR specialist,13-1071.00,3.86,"Provide management with information or training related to interviewing, performance appraisals, counseling techniques, or documentation of performance issues.",Can help with part
+"HR, training, IT and legal",HR specialist,13-1071.00,3.81,Analyze employment-related data and prepare required reports.,Can draft most of it
+"HR, training, IT and legal",HR specialist,13-1071.00,3.73,"Advise management on organizing, preparing, or implementing recruiting or retention programs.",Can help with part
+"HR, training, IT and legal",HR specialist,13-1071.00,3.71,Develop or implement recruiting strategies to meet current or anticipated staffing needs.,Can help with part
+"HR, training, IT and legal",Training specialist,13-1151.00,4.65,"Present information with a variety of instructional techniques or formats, such as role playing, simulations, team exercises, group discussions, videos, or lectures.",Must be done by people
+"HR, training, IT and legal",Training specialist,13-1151.00,4.62,"Obtain, organize, or develop training procedure manuals, guides, or course materials, such as handouts or visual materials.",Can draft most of it
+"HR, training, IT and legal",Training specialist,13-1151.00,4.45,"Evaluate modes of training delivery, such as in-person or virtual, to optimize training effectiveness, training costs, or environmental impacts.",Can help with part
+"HR, training, IT and legal",Training specialist,13-1151.00,4.43,Offer specific training programs to help workers maintain or improve job skills.,Must be done by people
+"HR, training, IT and legal",Training specialist,13-1151.00,4.43,"Assess training needs through surveys, interviews with employees, focus groups, or consultation with managers, instructors, or customer representatives.",Can help with part
+"HR, training, IT and legal",Training specialist,13-1151.00,4.4,"Monitor, evaluate, or record training activities or program effectiveness.",Can help with part
+"HR, training, IT and legal",Training specialist,13-1151.00,4.33,"Design, plan, organize, or direct orientation and training programs for employees or customers.",Can help with part
+"HR, training, IT and legal",Training specialist,13-1151.00,4.1,Develop alternative training methods if expected improvements are not seen.,Can help with part
+"HR, training, IT and legal",Training specialist,13-1151.00,4.0,"Evaluate training materials prepared by instructors, such as outlines, text, or handouts.",Can draft most of it
+"HR, training, IT and legal",Training specialist,13-1151.00,3.82,Monitor training costs and prepare budget reports to justify expenditures.,Can draft most of it
+"HR, training, IT and legal",Training specialist,13-1151.00,3.79,Devise programs to develop executive potential among employees in lower-level positions.,Can help with part
+"HR, training, IT and legal",Training specialist,13-1151.00,3.73,"Keep up with developments in area of expertise by reading current journals, books, or magazine articles.",Can help with part
+"HR, training, IT and legal",Training specialist,13-1151.00,3.68,Attend meetings or seminars to obtain information for use in training programs or to inform management of training program status.,Must be done by people
+"HR, training, IT and legal",Training specialist,13-1151.00,3.57,Coordinate recruitment and placement of training program participants.,Must be done by people
+"HR, training, IT and legal",Training specialist,13-1151.00,3.5,Select and assign instructors to conduct training.,Must be done by people
+"HR, training, IT and legal",Training specialist,13-1151.00,3.47,"Negotiate contracts with clients for desired training outcomes, fees, or expenses.",Must be done by people
+"HR, training, IT and legal",Training specialist,13-1151.00,3.42,"Supervise, evaluate, or refer instructors to skill development classes.",Must be done by people
+"HR, training, IT and legal",Training specialist,13-1151.00,3.26,"Schedule classes based on availability of classrooms, equipment, or instructors.",Needs live company systems
+"HR, training, IT and legal",IT support,15-1232.00,3.99,Oversee the daily performance of computer systems.,Needs live company systems
+"HR, training, IT and legal",IT support,15-1232.00,3.94,"Set up equipment for employee use, performing or ensuring proper installation of cables, operating systems, or appropriate software.",Must be done by people
+"HR, training, IT and legal",IT support,15-1232.00,3.94,"Read technical manuals, confer with users, or conduct computer diagnostics to investigate and resolve problems or to provide technical assistance and support.",Can help with part
+"HR, training, IT and legal",IT support,15-1232.00,3.79,Answer user inquiries regarding computer software or hardware operation to resolve problems.,Can draft most of it
+"HR, training, IT and legal",IT support,15-1232.00,3.77,"Install and perform minor repairs to hardware, software, or peripheral equipment, following design or installation specifications.",Must be done by people
+"HR, training, IT and legal",IT support,15-1232.00,3.71,"Confer with staff, users, and management to establish requirements for new systems or modifications.",Must be done by people
+"HR, training, IT and legal",IT support,15-1232.00,3.57,Enter commands and observe system functioning to verify correct operations and detect errors.,Must be done by people
+"HR, training, IT and legal",IT support,15-1232.00,3.47,"Maintain records of daily data communication transactions, problems and remedial actions taken, or installation activities.",Needs live company systems
+"HR, training, IT and legal",IT support,15-1232.00,3.4,Refer major hardware or software problems or defective products to vendors or technicians for service.,Must be done by people
+"HR, training, IT and legal",IT support,15-1232.00,3.39,"Prepare evaluations of software or hardware, and recommend improvements or upgrades.",Can draft most of it
+"HR, training, IT and legal",IT support,15-1232.00,3.3,"Develop training materials and procedures, or train users in the proper use of hardware or software.",Can draft most of it
+"HR, training, IT and legal",IT support,15-1232.00,3.21,Inspect equipment and read order sheets to prepare for delivery to users.,Must be done by people
+"HR, training, IT and legal",IT support,15-1232.00,3.04,"Read trade magazines and technical manuals, or attend conferences and seminars to maintain knowledge of hardware and software.",Can help with part
+"HR, training, IT and legal",Software developer,15-1252.00,4.08,Analyze user needs and software requirements to determine feasibility of design within time and cost constraints.,Can help with part
+"HR, training, IT and legal",Software developer,15-1252.00,3.9,"Develop or direct software system testing or validation procedures, programming, or documentation.",Can draft most of it
+"HR, training, IT and legal",Software developer,15-1252.00,3.75,"Confer with systems analysts, engineers, programmers and others to design systems and to obtain information on project limitations and capabilities, performance requirements and interfaces.",Must be done by people
+"HR, training, IT and legal",Software developer,15-1252.00,3.74,"Modify existing software to correct errors, adapt it to new hardware, or upgrade interfaces and improve performance.",Can draft most of it
+"HR, training, IT and legal",Software developer,15-1252.00,3.68,"Prepare reports or correspondence concerning project specifications, activities, or status.",Can draft most of it
+"HR, training, IT and legal",Software developer,15-1252.00,3.61,"Analyze information to determine, recommend, and plan installation of a new system or modification of an existing system.",Can help with part
+"HR, training, IT and legal",Software developer,15-1252.00,3.59,"Store, retrieve, and manipulate data for analysis of system capabilities and requirements.",Can draft most of it
+"HR, training, IT and legal",Software developer,15-1252.00,3.56,"Design, develop and modify software systems, using scientific analysis and mathematical models to predict and measure outcomes and consequences of design.",Can help with part
+"HR, training, IT and legal",Software developer,15-1252.00,3.53,Determine system performance standards.,Can help with part
+"HR, training, IT and legal",Software developer,15-1252.00,3.37,"Consult with customers or other departments on project status, proposals, or technical issues, such as software system design or maintenance.",Must be done by people
+"HR, training, IT and legal",Software developer,15-1252.00,3.32,Confer with data processing or project managers to obtain information on limitations or capabilities for data processing projects.,Must be done by people
+"HR, training, IT and legal",Info-security analyst,15-1212.00,4.4,"Develop plans to safeguard computer files against accidental or unauthorized modification, destruction, or disclosure and to meet emergency data processing needs.",Can draft most of it
+"HR, training, IT and legal",Info-security analyst,15-1212.00,4.23,Monitor current reports of computer viruses to determine when to update virus protection systems.,Can help with part
+"HR, training, IT and legal",Info-security analyst,15-1212.00,4.18,Encrypt data transmissions and erect firewalls to conceal confidential information as it is being transmitted and to keep out tainted digital transfers.,Must be done by people
+"HR, training, IT and legal",Info-security analyst,15-1212.00,4.12,Perform risk assessments and execute tests of data processing system to ensure functioning of data processing activities and security measures.,Can help with part
+"HR, training, IT and legal",Info-security analyst,15-1212.00,4.1,"Modify computer security files to incorporate new software, correct errors, or change individual access status.",Needs live company systems
+"HR, training, IT and legal",Info-security analyst,15-1212.00,4.04,Review violations of computer security procedures and discuss procedures with violators to ensure violations are not repeated.,Must be done by people
+"HR, training, IT and legal",Info-security analyst,15-1212.00,3.94,"Document computer security and emergency measures policies, procedures, and tests.",Can draft most of it
+"HR, training, IT and legal",Info-security analyst,15-1212.00,3.94,"Confer with users to discuss issues such as computer data access needs, security violations, and programming changes.",Must be done by people
+"HR, training, IT and legal",Info-security analyst,15-1212.00,3.89,Monitor use of data files and regulate access to safeguard information in computer files.,Needs live company systems
+"HR, training, IT and legal",Info-security analyst,15-1212.00,3.87,Coordinate implementation of computer system plan with establishment personnel and outside vendors.,Must be done by people
+"HR, training, IT and legal",Info-security analyst,15-1212.00,3.81,Train users and promote security awareness to ensure system security and to improve server and network efficiency.,Can help with part
+"HR, training, IT and legal",Lawyer,23-1011.00,4.54,"Interpret laws, rulings and regulations for individuals and businesses.",Can help with part
+"HR, training, IT and legal",Lawyer,23-1011.00,4.41,"Analyze the probable outcomes of cases, using knowledge of legal precedents.",Can help with part
+"HR, training, IT and legal",Lawyer,23-1011.00,4.4,Gather evidence to formulate defense or to initiate legal actions by such means as interviewing clients and witnesses to ascertain the facts of a case.,Must be done by people
+"HR, training, IT and legal",Lawyer,23-1011.00,4.34,Represent clients in court or before government agencies.,Must be done by people
+"HR, training, IT and legal",Lawyer,23-1011.00,4.31,Evaluate findings and develop strategies and arguments in preparation for presentation of cases.,Can help with part
+"HR, training, IT and legal",Lawyer,23-1011.00,4.27,"Advise clients concerning business transactions, claim liability, advisability of prosecuting or defending lawsuits, or legal rights and obligations.",Can help with part
+"HR, training, IT and legal",Lawyer,23-1011.00,4.21,Examine legal data to determine advisability of defending or prosecuting lawsuit.,Can draft most of it
+"HR, training, IT and legal",Lawyer,23-1011.00,4.18,"Prepare, draft, and review legal documents, such as wills, deeds, patent applications, mortgages, leases, and contracts.",Can draft most of it
+"HR, training, IT and legal",Lawyer,23-1011.00,4.04,"Study Constitution, statutes, decisions, regulations, and ordinances of quasi-judicial bodies to determine ramifications for cases.",Can draft most of it
+"HR, training, IT and legal",Lawyer,23-1011.00,4.02,Negotiate settlements of civil disputes.,Must be done by people
+"HR, training, IT and legal",Lawyer,23-1011.00,4.01,Supervise legal assistants.,Must be done by people
+"HR, training, IT and legal",Lawyer,23-1011.00,3.94,Negotiate contractual agreements.,Must be done by people
+"HR, training, IT and legal",Lawyer,23-1011.00,3.84,Confer with colleagues with specialties in appropriate areas of legal issue to establish and verify bases for legal proceedings.,Must be done by people
+"HR, training, IT and legal",Lawyer,23-1011.00,3.7,Search for and examine public and other legal records to write opinions or establish ownership.,Can draft most of it
+"HR, training, IT and legal",Lawyer,23-1011.00,3.63,Perform administrative and management functions related to the practice of law.,Must be done by people
