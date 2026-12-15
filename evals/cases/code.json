@@ -1,0 +1,139 @@
+[
+  {
+    "id": "unique",
+    "invented": true,
+    "text": "unique(xs) returns distinct integers in first occurrence order from a list.",
+    "tests": [
+      [
+        [
+          3,
+          1,
+          3,
+          2
+        ],
+        [
+          3,
+          1,
+          2
+        ]
+      ],
+      [
+        [],
+        []
+      ],
+      [
+        [
+          0,
+          -1,
+          0,
+          -1
+        ],
+        [
+          0,
+          -1
+        ]
+      ],
+      [
+        [
+          1
+        ],
+        [
+          1
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "initials",
+    "invented": true,
+    "text": "initials(text) joins the uppercase first characters of whitespace-separated words into one string.",
+    "tests": [
+      [
+        " red  Elm ",
+        "RE"
+      ],
+      [
+        "",
+        ""
+      ],
+      [
+        "a\tb\nc",
+        "ABC"
+      ],
+      [
+        "7 gates",
+        "7G"
+      ]
+    ]
+  },
+  {
+    "id": "runs",
+    "invented": true,
+    "text": "runs(xs) returns the number of contiguous runs of equal integers in a list. Empty means zero.",
+    "tests": [
+      [
+        [],
+        0
+      ],
+      [
+        [
+          1
+        ],
+        1
+      ],
+      [
+        [
+          2,
+          2,
+          1,
+          2
+        ],
+        3
+      ],
+      [
+        [
+          0,
+          0,
+          0
+        ],
+        1
+      ],
+      [
+        [
+          -1,
+          2,
+          3,
+          3
+        ],
+        3
+      ]
+    ]
+  },
+  {
+    "id": "suffix",
+    "invented": true,
+    "text": "suffix(text) returns the part after the last slash, or the entire string if no slash occurs. Keep spaces.",
+    "tests": [
+      [
+        "a/b/c",
+        "c"
+      ],
+      [
+        "aa/",
+        ""
+      ],
+      [
+        " x ",
+        " x "
+      ],
+      [
+        "/ cat",
+        " cat"
+      ],
+      [
+        "",
+        ""
+      ]
+    ]
+  }
+]

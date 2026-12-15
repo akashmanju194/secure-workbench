@@ -1,0 +1,51 @@
+[
+  {
+    "id": "inch",
+    "invented": true,
+    "text": "card A / thickness .50 inches / logged",
+    "expected": {
+      "reading": 0.5,
+      "unit": "in"
+    }
+  },
+  {
+    "id": "metric",
+    "invented": true,
+    "text": "strip: thickness... 7.25 MILLIMETRES; done",
+    "expected": {
+      "reading": 7.25,
+      "unit": "mm"
+    }
+  },
+  {
+    "id": "blank",
+    "invented": true,
+    "text": "thickness (mm) : ___ ; no reading taken",
+    "expected": {
+      "reading": null,
+      "unit": "mm"
+    }
+  },
+  {
+    "id": "conflict",
+    "invented": true,
+    "text": "Thickness 4.8 mm / same spot copied as 4.6 mm / unresolved",
+    "expected": {
+      "reading": null,
+      "unit": "mm",
+      "conflicting_readings": [
+        4.8,
+        4.6
+      ]
+    }
+  },
+  {
+    "id": "decoy",
+    "invented": true,
+    "text": "job 920 / strip length 62 mm / thickness: 6.2 mm / dial 77",
+    "expected": {
+      "reading": 6.2,
+      "unit": "mm"
+    }
+  }
+]

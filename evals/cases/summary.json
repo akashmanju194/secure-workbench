@@ -1,0 +1,26 @@
+[
+  {
+    "id": "drain",
+    "invented": true,
+    "text": "After a routine walk, the team in Zone D cleared the drain and put the tools away. The recorded delay was 3 hours.",
+    "facts": [
+      "Zone D",
+      "drain cleared",
+      "delay 3 hours"
+    ],
+    "limit": 14,
+    "guide": "Include the zone, drain action and delay. Use 'delay N hours'."
+  },
+  {
+    "id": "stock",
+    "invented": true,
+    "text": "During the evening round at Elm store the sheet showed 8 boxes. The clerk paused for a break. A count was requested.",
+    "facts": [
+      "Elm store",
+      "8 boxes",
+      "count requested"
+    ],
+    "limit": 12,
+    "guide": "Include the store, box quantity and requested action."
+  }
+]

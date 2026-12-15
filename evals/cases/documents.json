@@ -1,0 +1,44 @@
+[
+  {
+    "id": "depth",
+    "invented": true,
+    "text": "What depth was recorded? [1] Width 8 mm. [2] Depth 0.5 mm. [3] Height 9 mm.",
+    "answer": "0.5 mm",
+    "section": 2
+  },
+  {
+    "id": "locker",
+    "invented": true,
+    "text": "Which locker holds the spare key? [1] Key in Cedar West. [2] Forms in Birch East.",
+    "answer": "Cedar West",
+    "section": 1
+  },
+  {
+    "id": "interval",
+    "invented": true,
+    "text": "What is the review interval? [1] Cleaning every 2 days. [2] Check on arrival. [3] Review every 14 days.",
+    "answer": "14 days",
+    "section": 3
+  },
+  {
+    "id": "tag",
+    "invented": true,
+    "text": "What colour is the revised tag? [1] Old tag grey. [2] Revised tag amber.",
+    "answer": "amber",
+    "section": 2
+  },
+  {
+    "id": "owner",
+    "invented": true,
+    "text": "Who owns the gauge? [1] Gauge in Oak. [2] Calibration pending.",
+    "answer": null,
+    "section": null
+  },
+  {
+    "id": "deadline",
+    "invented": true,
+    "text": "When is the repair due? [1] Logged on Monday. [2] Repair requested.",
+    "answer": null,
+    "section": null
+  }
+]
