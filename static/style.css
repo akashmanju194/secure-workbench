@@ -50,7 +50,16 @@ h2 { font-size: 15px; margin-bottom: 12px; }
   padding: 16px;
 }
 
-.chat { display: flex; flex-direction: column; min-height: 560px; }
+/* Fills the screen height, so the message box is always in view. */
+.chat {
+  display: flex;
+  flex-direction: column;
+  position: sticky;
+  top: 16px;
+  align-self: start;
+  height: calc(100vh - 92px);
+  min-height: 360px;
+}
 
 .empty {
   flex: 1;
@@ -122,5 +131,5 @@ button:disabled { opacity: 0.5; }
 
 @media (max-width: 900px) {
   .layout { grid-template-columns: minmax(0, 1fr); padding: 16px; }
-  .chat { min-height: 360px; }
+  .chat { position: static; height: auto; }
 }
