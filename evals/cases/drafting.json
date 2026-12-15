@@ -1,0 +1,45 @@
+[
+  {
+    "id": "bay",
+    "invented": true,
+    "text": "Bay C; seal replaced. Missing cost.",
+    "facts": [
+      "Bay C",
+      "seal replaced"
+    ],
+    "missing": "cost"
+  },
+  {
+    "id": "tray",
+    "invented": true,
+    "text": "West bench; 4 trays; labels updated. Missing approver.",
+    "facts": [
+      "West bench",
+      "4 trays",
+      "labels updated"
+    ],
+    "missing": "approver"
+  },
+  {
+    "id": "cover",
+    "invented": true,
+    "text": "Room J; cover fitted; gap 2 mm. Missing cost.",
+    "facts": [
+      "Room J",
+      "cover fitted",
+      "gap 2 mm"
+    ],
+    "missing": "cost"
+  },
+  {
+    "id": "crate",
+    "invented": true,
+    "text": "North yard; 3 crates; delivery logged. Missing approver.",
+    "facts": [
+      "North yard",
+      "3 crates",
+      "delivery logged"
+    ],
+    "missing": "approver"
+  }
+]
