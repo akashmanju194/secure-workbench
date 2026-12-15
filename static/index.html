@@ -14,19 +14,28 @@
   </header>
 
   <main class="layout">
+    <nav class="card chats" aria-labelledby="chats-title">
+      <h2 id="chats-title">Saved chats</h2>
+      <button type="button" id="new-chat">New chat</button>
+      <ul class="rows" id="chats"><li>Loading…</li></ul>
+    </nav>
+
     <section class="card chat" aria-labelledby="chat-title">
-      <h2 id="chat-title">Chat</h2>
-      <div class="empty">
-        <p class="empty-title">Chat is not available yet</p>
-        <p>No model is connected, so the app cannot answer questions.</p>
-      </div>
-      <div class="composer">
-        <textarea id="prompt" rows="3" aria-label="Message" placeholder="Not available yet" disabled></textarea>
+      <h2 id="chat-title">New chat</h2>
+      <div class="messages" id="messages" tabindex="0" aria-label="Messages"></div>
+      <p class="problem" id="problem" role="alert" hidden></p>
+      <form class="composer" id="composer">
+        <textarea id="prompt" rows="3" maxlength="12000" aria-label="Message" placeholder="Type a question"></textarea>
         <div class="composer-actions">
-          <button type="button" disabled>Add file</button>
-          <button type="button" class="primary" disabled>Send</button>
+          <label>Model
+            <select id="model"><option value="">Choose for me</option></select>
+          </label>
+          <div>
+            <button type="button" id="stop" hidden>Stop</button>
+            <button type="submit" class="primary" id="send">Send</button>
+          </div>
         </div>
-      </div>
+      </form>
     </section>
 
     <div class="side">
@@ -36,8 +45,7 @@
       </section>
 
       <section class="card" aria-labelledby="models-title">
-        <h2 id="models-title">Planned models</h2>
-        <p class="note">None is connected to the app or tested yet.</p>
+        <h2 id="models-title">Models on this computer</h2>
         <ul class="rows" id="models"><li>Loading…</li></ul>
       </section>
     </div>

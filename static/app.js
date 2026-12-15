@@ -1,37 +1,324 @@
-// Shows what the server says is working. Nothing on this page is filled in by hand.
+// The page shows only what the server says. Text from a model is always added as text, never as HTML.
+
+const $ = (id) => document.getElementById(id);
+const UNVERIFIED = 'Unverified: written by the model from memory. No source or calculation was checked.';
+
+let chatId = null;      // The open chat. Empty for a new one.
+let running = null;     // The reply being written in the open chat, as {id}. Empty when there is none.
+let view = 0;           // Goes up when another chat is opened, so late events are ignored.
+
+function element(tag, className, text) {
+  const item = document.createElement(tag);
+  if (className) item.className = className;
+  if (text !== undefined) item.textContent = text;
+  return item;
+}
+
+async function api(url, options) {
+  let response;
+  try {
+    response = await fetch(url, options);
+  } catch {
+    throw new Error('The app is not answering. Check that it is still running.');
+  }
+  if (!response.ok) {
+    const body = await response.json().catch(() => ({}));
+    throw new Error(typeof body.detail === 'string' ? body.detail : `The app reported a problem (status ${response.status}).`);
+  }
+  return response;
+}
+
+function showProblem(text) {
+  $('problem').textContent = text || '';
+  $('problem').hidden = !text;
+}
+
+// Messages
+
+// Shows code blocks, headings, bold and inline code. Everything else stays as typed.
+function formatted(text) {
+  const box = element('div', 'text');
+  text.split(/^```.*$/m).forEach((part, index) => {
+    if (index % 2) {
+      box.append(element('pre', '', part.replace(/^\n|\n$/g, '')));
+      return;
+    }
+    for (const line of part.replace(/^\n+|\n+$/g, '').split('\n')) {
+      const heading = line.match(/^#{1,6}\s+(.*)/);
+      const row = element('div', heading ? 'line heading' : 'line');
+      for (const piece of (heading ? heading[1] : line).split(/(\*\*[^*]+\*\*|`[^`]+`)/)) {
+        if (/^\*\*[^*]+\*\*$/.test(piece)) row.append(element('strong', '', piece.slice(2, -2)));
+        else if (/^`[^`]+`$/.test(piece)) row.append(element('code', '', piece.slice(1, -1)));
+        else row.append(piece);
+      }
+      box.append(row);
+    }
+  });
+  return box;
+}
+
+function seconds(nanoseconds) {
+  return (nanoseconds / 1e9).toFixed(1);
+}
+
+function notes(step) {
+  const list = element('div', 'notes');
+  const add = (text, className) => list.append(element('p', className, text));
+  if (step.state === 'stopped') add('You stopped this reply, so it is not complete.', 'warn');
+  if (step.state === 'failed') add(`No complete answer. ${step.error}`, 'warn');
+  if (step.details.cut_off) add('This reply reached its length limit, so the end is missing.', 'warn');
+  if (step.details.left_out) add(`The ${step.details.left_out} oldest messages did not fit, so the model did not see them.`, 'warn');
+  if (step.result) add(UNVERIFIED);
+  add(`Model: ${step.model_name}. ${step.model_reason}`);
+  const stats = step.details.stats;
+  if (stats && stats.eval_duration) {
+    add(`${stats.eval_count} tokens in ${seconds(stats.total_duration)} s, `
+      + `${(stats.eval_count / (stats.eval_duration / 1e9)).toFixed(1)} tokens a second.`);
+  }
+  return list;
+}
+
+// Adds a question and its reply, and returns a function that redraws the reply.
+function addStep(step) {
+  $('messages').append(element('div', 'question', step.input));
+  const reply = element('article', 'reply');
+  $('messages').append(reply);
+  const draw = (current) => {
+    const box = $('messages');
+    const atEnd = box.scrollHeight - box.scrollTop - box.clientHeight < 60;
+    reply.replaceChildren();
+    if (current.result) reply.append(formatted(current.result));
+    if (current.state === 'running') {
+      reply.append(element('p', 'waiting', current.result ? 'Writing…' : `Waiting for ${current.model_name}. The first reply takes longer while the model loads.`));
+      const note = element('div', 'notes');
+      note.append(element('p', '', `Model: ${current.model_name}. ${current.model_reason}`));
+      reply.append(note);
+    } else {
+      reply.append(notes(current));
+    }
+    if (atEnd) box.scrollTop = box.scrollHeight;
+  };
+  draw(step);
+  $('messages').scrollTop = $('messages').scrollHeight;
+  return draw;
+}
+
+function setRunning(step) {
+  running = step ? { id: step.id } : null;
+  $('stop').hidden = !running;
+  $('stop').disabled = false;
+  $('send').disabled = Boolean(running);
+}
+
+function clearMessages(title) {
+  view += 1;
+  setRunning(null);
+  showProblem('');
+  $('chat-title').textContent = title;
+  $('messages').replaceChildren();
+}
+
+function newChat() {
+  chatId = null;
+  clearMessages('New chat');
+  const empty = element('div', 'empty');
+  empty.append(element('p', 'empty-title', 'Ask a question'),
+    element('p', '', 'A model on this computer writes the answer. Chats are saved on this computer only.'));
+  $('messages').append(empty);
+  markOpenChat();
+  $('prompt').focus();
+}
+
+async function openChat(id) {
+  const thisView = ++view;
+  try {
+    const chat = await (await api(`/api/chats/${id}`)).json();
+    if (thisView !== view) return;
+    chatId = id;
+    clearMessages(chat.title);
+    markOpenChat();
+    for (const step of chat.steps) {
+      const draw = addStep(step);
+      if (step.state === 'running') waitFor(step, draw);
+    }
+  } catch (error) {
+    if (thisView === view) showProblem(error.message);
+  }
+}
+
+// Used when a chat is opened while its reply is still being written.
+async function waitFor(step, draw) {
+  const thisView = view;
+  const thisChat = chatId;
+  setRunning(step);
+  while (true) {
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    if (thisView !== view) return;
+    try {
+      const chat = await (await api(`/api/chats/${thisChat}`)).json();
+      const latest = chat.steps.find((s) => s.id === step.id);
+      if (thisView !== view) return;
+      if (latest.state !== 'running') {
+        draw(latest);
+        setRunning(null);
+        return;
+      }
+    } catch (error) {
+      if (thisView === view) showProblem(error.message);
+    }
+  }
+}
+
+async function send(event) {
+  event.preventDefault();
+  const message = $('prompt').value.trim();
+  if (!message || running) return;
+  const thisView = view;
+  showProblem('');
+  $('send').disabled = true;
+  let step = null;
+  let draw = null;
+  try {
+    const response = await api('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message, chat_id: chatId, model: $('model').value || null }),
+    });
+    const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+    let waiting = '';
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      waiting += value;
+      const lines = waiting.split('\n');
+      waiting = lines.pop();
+      for (const line of lines) {
+        const part = JSON.parse(line);
+        if (part.type === 'start') loadChats();
+        if (thisView !== view) continue;
+        if (part.type === 'start') {
+          if (!chatId) $('messages').replaceChildren();
+          chatId = part.chat_id;
+          step = part.step;
+          step.result = '';
+          $('prompt').value = '';
+          draw = addStep(step);
+          setRunning(step);
+        } else if (part.type === 'text') {
+          step.result += part.text;
+          draw(step);
+        } else if (part.type === 'end') {
+          step = { ...step, ...part.step };
+          draw(step);
+          setRunning(null);
+        }
+      }
+    }
+    if (thisView === view && step && step.state === 'running') throw new Error('The connection to the app was lost. Open this chat again to see the reply.');
+  } catch (error) {
+    if (thisView === view) {
+      setRunning(null);
+      showProblem(error.message);
+    }
+  }
+  loadChats();
+  loadStatus();
+}
+
+async function stop() {
+  if (!running) return;
+  $('stop').disabled = true;
+  try {
+    await api(`/api/replies/${running.id}/stop`, { method: 'POST' });
+  } catch (error) {
+    $('stop').disabled = false;
+    showProblem(error.message);
+  }
+}
+
+// Lists
 
 function row(name, detail, tag, good) {
-  const item = document.createElement('li');
-  const text = document.createElement('div');
-  const title = document.createElement('span');
-  const note = document.createElement('span');
-  const label = document.createElement('span');
-  title.className = 'row-name';
-  title.textContent = name;
-  note.className = 'row-detail';
-  note.textContent = detail;
-  label.className = good ? 'tag good' : 'tag';
-  label.textContent = tag;
-  text.append(title, note);
-  item.append(text, label);
+  const item = element('li');
+  const text = element('div');
+  text.append(element('span', 'row-name', name), element('span', 'row-detail', detail));
+  item.append(text, element('span', good ? 'tag good' : 'tag', tag));
   return item;
 }
 
 async function fill(listId, url, toRows) {
-  const list = document.getElementById(listId);
   try {
-    const response = await fetch(url);
-    if (!response.ok) throw new Error(`status ${response.status}`);
-    list.replaceChildren(...toRows(await response.json()));
+    $(listId).replaceChildren(...toRows(await (await api(url)).json()));
   } catch (error) {
-    const item = document.createElement('li');
-    item.textContent = `Could not load this list (${error.message}). Check that the app is still running.`;
-    list.replaceChildren(item);
+    $(listId).replaceChildren(element('li', '', error.message));
   }
 }
 
-fill('features', '/api/status', (data) =>
-  data.features.map((f) => row(f.name, f.detail, f.available ? 'Available' : 'Not available yet', f.available)));
+function markOpenChat() {
+  for (const button of document.querySelectorAll('#chats .open')) {
+    if (button.dataset.id === chatId) button.setAttribute('aria-current', 'true');
+    else button.removeAttribute('aria-current');
+  }
+}
 
-fill('models', '/api/models', (data) =>
-  data.models.map((m) => row(m.name, m.job, m.tested ? 'Tested' : 'Not tested', m.tested)));
+async function removeChat(chat) {
+  if (!window.confirm(`Delete "${chat.title}"? This cannot be undone.`)) return;
+  try {
+    await api(`/api/chats/${chat.id}`, { method: 'DELETE' });
+    if (chat.id === chatId) newChat();
+  } catch (error) {
+    showProblem(error.message);
+  }
+  loadChats();
+}
+
+async function loadChats() {
+  await fill('chats', '/api/chats', (data) => {
+    if (!data.chats.length) return [element('li', 'row-detail', 'No saved chats.')];
+    return data.chats.map((chat) => {
+      const item = element('li');
+      const open = element('button', 'open', chat.title);
+      const remove = element('button', 'remove', 'Delete');
+      open.type = remove.type = 'button';
+      open.dataset.id = chat.id;
+      open.title = chat.title;
+      remove.setAttribute('aria-label', `Delete ${chat.title}`);
+      open.addEventListener('click', () => openChat(chat.id));
+      remove.addEventListener('click', () => removeChat(chat));
+      item.append(open, remove);
+      return item;
+    });
+  });
+  markOpenChat();
+}
+
+function loadStatus() {
+  fill('features', '/api/status', (data) =>
+    data.features.map((f) => row(f.name, f.detail, f.available ? 'Available' : 'Not available yet', f.available)));
+
+  fill('models', '/api/models', (data) => {
+    const picked = $('model').value;
+    $('model').replaceChildren(new Option('Choose for me', ''),
+      ...data.models.filter((m) => m.can.includes('chat') && m.installed).map((m) => new Option(m.name, m.role)));
+    if ([...$('model').options].some((o) => o.value === picked)) $('model').value = picked;
+    if (data.problem) return [element('li', '', data.problem)];
+    return data.models.map((m) => {
+      const score = m.scores ? `${m.scores.passed} of ${m.scores.total} on our tests` : 'Not tested yet';
+      return row(m.name, `${m.job}. ${score}.`, m.installed ? 'Installed' : 'Not installed', m.installed);
+    });
+  });
+}
+
+$('composer').addEventListener('submit', send);
+$('stop').addEventListener('click', stop);
+$('new-chat').addEventListener('click', newChat);
+$('prompt').addEventListener('keydown', (event) => {
+  if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
+    event.preventDefault();
+    $('composer').requestSubmit();
+  }
+});
+
+newChat();
+loadChats();
+loadStatus();
