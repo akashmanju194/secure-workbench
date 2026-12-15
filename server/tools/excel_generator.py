@@ -1,10 +1,7 @@
-"""
-Engineering Calculation & Process Data Excel Generator (.xlsx)
-Generates professional multi-sheet workbooks with:
-- Live dynamic Excel formulas (=SUM, =IF, math formulas)
-- Industrial conditional formatting (Green = Compliant, Red = Action Required)
-- High-contrast engineering headers and aligned units
-- Executive summary sheet + detailed sensor/thickness logs
+"""Excel calculation sheet generator with live formulas.
+
+Every value comes from the caller. A missing value stops the sheet from being
+made; it is never replaced with a default.
 """
 
 import os
@@ -13,6 +10,10 @@ from typing import Dict, Any, List, Optional
 import openpyxl
 from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 from openpyxl.utils import get_column_letter
+
+from server.tools.docx_generator import METHOD_LABEL, TO_BE_FILLED
+
+REQUIRED = ["point_id", "desc", "nominal_thk", "t_min_req", "measured_thk", "corrosion_rate"]
 
 WORKSPACE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "workspace"))
 os.makedirs(WORKSPACE_DIR, exist_ok=True)
@@ -27,8 +28,17 @@ class ExcelWorkbookGenerator:
         system_tag: str,
         design_parameters: Dict[str, Any],
         calculation_rows: List[Dict[str, Any]],
+        organisation: Optional[str] = None,
+        standard: Optional[str] = None,
         filename_prefix: str = "engineering_calc"
     ) -> Dict[str, Any]:
+        for number, item in enumerate(calculation_rows, 1):
+            missing = [key for key in REQUIRED if item.get(key) is None]
+            if missing:
+                raise ValueError(f"Row {number} is missing: {', '.join(missing)}")
+            if not float(item["corrosion_rate"]) > 0:
+                raise ValueError(f"Row {number}: the corrosion rate must be above zero")
+
         wb = openpyxl.Workbook()
         
         # Styles
@@ -39,10 +49,6 @@ class ExcelWorkbookGenerator:
         font_formula = Font(name="Calibri", size=10, italic=True)
         
         fill_header = PatternFill(start_color="1A365D", end_color="1A365D", fill_type="solid") # Deep navy
-        fill_sub_header = PatternFill(start_color="2B6CB0", end_color="2B6CB0", fill_type="solid")
-        fill_pass = PatternFill(start_color="C6F6D5", end_color="C6F6D5", fill_type="solid") # Soft green
-        fill_fail = PatternFill(start_color="FED7D7", end_color="FED7D7", fill_type="solid") # Soft red
-        fill_zebra = PatternFill(start_color="F7FAFC", end_color="F7FAFC", fill_type="solid")
         
         align_center = Alignment(horizontal="center", vertical="center")
         align_left = Alignment(horizontal="left", vertical="center")
@@ -56,20 +62,23 @@ class ExcelWorkbookGenerator:
         )
 
         # ----------------------------------------------------------------------
-        # SHEET 1: Executive Summary & Design Basis
+        # SHEET 1: Summary
         # ----------------------------------------------------------------------
         ws_sum = wb.active
-        ws_sum.title = "Executive Summary"
+        ws_sum.title = "Summary"
         ws_sum.views.sheetView[0].showGridLines = True
 
-        ws_sum["A1"] = "INDIAN REFINING & PETROCHEMICALS CORPORATION (SOVEREIGN ARCHIVE)"
+        ws_sum["A1"] = f"Organisation: {organisation or TO_BE_FILLED}"
         ws_sum["A1"].font = Font(name="Calibri", size=9, bold=True, color="718096")
 
         ws_sum["A2"] = title.upper()
         ws_sum["A2"].font = font_title
 
-        ws_sum["A3"] = f"Equipment Tag: {system_tag} | Standard: ASME B31.3 / API 570"
+        ws_sum["A3"] = f"Equipment tag: {system_tag} | Standard: {standard or TO_BE_FILLED}"
         ws_sum["A3"].font = font_section
+
+        ws_sum["A4"] = METHOD_LABEL
+        ws_sum["A4"].font = Font(name="Calibri", size=10, bold=True, color="9B2C2C")
 
         ws_sum["A5"] = "DESIGN & OPERATING BASIS"
         ws_sum["A5"].font = font_section
@@ -91,11 +100,14 @@ class ExcelWorkbookGenerator:
         ws_calc["A1"] = f"EVALUATION MATRIX: {system_tag}"
         ws_calc["A1"].font = font_title
 
+        ws_calc["A2"] = METHOD_LABEL
+        ws_calc["A2"].font = Font(name="Calibri", size=10, bold=True, color="9B2C2C")
+
         # Table Headers
         headers = [
             "Point ID", "Component Description", "Nominal Thk (mm)", 
             "Min Required Thk (mm)", "Measured Thk (mm)", "Corrosion Rate (mm/yr)",
-            "Remaining Life (yrs)", "Compliance Status", "Required Action"
+            "Remaining Life (yrs)"
         ]
 
         for col_idx, h_text in enumerate(headers, 1):
@@ -109,40 +121,23 @@ class ExcelWorkbookGenerator:
         calc_start_row = 4
         for idx, item in enumerate(calculation_rows):
             r = calc_start_row + idx
-            nom_thk = float(item.get("nominal_thk", 12.0))
-            t_min = float(item.get("t_min_req", 4.2))
-            t_actual = float(item.get("measured_thk", 6.5))
-            c_rate = float(item.get("corrosion_rate", 0.45))
+            nom_thk = float(item["nominal_thk"])
+            t_min = float(item["t_min_req"])
+            t_actual = float(item["measured_thk"])
+            c_rate = float(item["corrosion_rate"])
             
             # Write static values
-            ws_calc.cell(row=r, column=1, value=item.get("point_id", f"PT-{idx+1:02d}")).alignment = align_center
-            ws_calc.cell(row=r, column=2, value=item.get("desc", "Pipe Shell"))
+            ws_calc.cell(row=r, column=1, value=item["point_id"]).alignment = align_center
+            ws_calc.cell(row=r, column=2, value=item["desc"])
             ws_calc.cell(row=r, column=3, value=nom_thk).alignment = align_right
             ws_calc.cell(row=r, column=4, value=t_min).alignment = align_right
             ws_calc.cell(row=r, column=5, value=t_actual).alignment = align_right
             ws_calc.cell(row=r, column=6, value=c_rate).alignment = align_right
             
-            # Dynamic Excel Formula for Remaining Life: =(Measured - t_min) / Corrosion_Rate
-            # Column E is Measured (col 5), Column D is t_min (col 4), Column F is c_rate (col 6)
-            ws_calc.cell(row=r, column=7, value=f"=ROUND((E{r}-D{r})/F{r}, 2)").alignment = align_right
+            # Remaining life = (measured - minimum required) / corrosion rate.
+            # At or below the minimum required thickness, no life remains.
+            ws_calc.cell(row=r, column=7, value=f"=IF(E{r}<=D{r}, 0, ROUND((E{r}-D{r})/F{r}, 2))").alignment = align_right
             ws_calc.cell(row=r, column=7).font = font_formula
-            
-            # Dynamic Excel Formula for Status: =IF(G{r}>=2.0, "SAFE / COMPLIANT", "CRITICAL / RETIRE")
-            status_cell = ws_calc.cell(row=r, column=8, value=f'=IF(G{r}>=2.0, "SAFE / COMPLIANT", "CRITICAL / RETIRE")')
-            status_cell.alignment = align_center
-            
-            # Action formula
-            action_cell = ws_calc.cell(row=r, column=9, value=f'=IF(G{r}>=2.0, "Continue Service", "Retire in Next Shutdown")')
-            action_cell.alignment = align_left
-            
-            # Highlight critical / pass
-            rem_life = (t_actual - t_min) / c_rate if c_rate > 0 else 99
-            if rem_life < 2.0:
-                status_cell.fill = fill_fail
-                status_cell.font = Font(name="Calibri", size=10, bold=True, color="9B2C2C")
-            else:
-                status_cell.fill = fill_pass
-                status_cell.font = Font(name="Calibri", size=10, bold=True, color="22543D")
 
             for c in range(1, len(headers) + 1):
                 ws_calc.cell(row=r, column=c).border = thin_border
@@ -150,7 +145,7 @@ class ExcelWorkbookGenerator:
         # Adjust column widths automatically
         for ws in [ws_sum, ws_calc]:
             for col in ws.columns:
-                max_len = max(len(str(cell.value or "")) for cell in col)
+                max_len = max((len(str(cell.value or "")) for cell in col if cell.row > 4 or cell.column > 1), default=0)
                 col_letter = get_column_letter(col[0].column)
                 ws.column_dimensions[col_letter].width = max(max_len + 3, 14)
 
@@ -164,7 +159,6 @@ class ExcelWorkbookGenerator:
             "success": True,
             "filename": filename,
             "file_path": file_path,
-            "download_url": f"/api/artifacts/{filename}",
             "file_size_bytes": os.path.getsize(file_path),
             "rows_calculated": len(calculation_rows)
         }

@@ -1,7 +1,7 @@
-"""
-Executive Presentation Generator (.pptx)
-Creates professional slide decks for plant safety reviews, P&ID visual audits,
-and board engineering presentations.
+"""PowerPoint summary generator.
+
+Every name and finding comes from the caller. Anything missing is written as
+"To be filled", never guessed.
 """
 
 import os
@@ -11,6 +11,8 @@ from pptx import Presentation
 from pptx.util import Inches, Pt
 from pptx.enum.text import PP_ALIGN
 from pptx.dml.color import RGBColor
+
+from server.tools.docx_generator import TO_BE_FILLED
 
 WORKSPACE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "workspace"))
 os.makedirs(WORKSPACE_DIR, exist_ok=True)
@@ -24,7 +26,8 @@ class PptxPresentationGenerator:
         title: str,
         subtitle: str,
         slides_data: List[Dict[str, Any]],
-        filename_prefix: str = "executive_review"
+        organisation: Optional[str] = None,
+        filename_prefix: str = "summary"
     ) -> Dict[str, Any]:
         prs = Presentation()
         prs.slide_width = Inches(13.333) # 16:9 Widescreen
@@ -32,7 +35,7 @@ class PptxPresentationGenerator:
         blank_slide_layout = prs.slide_layouts[6]
 
         # ----------------------------------------------------------------------
-        # SLIDE 1: Title Slide (Dark Industrial Theme)
+        # SLIDE 1: Title Slide (dark)
         # ----------------------------------------------------------------------
         slide_title = prs.slides.add_slide(blank_slide_layout)
         
@@ -48,7 +51,7 @@ class PptxPresentationGenerator:
         tf.word_wrap = True
 
         p_pre = tf.paragraphs[0]
-        p_pre.text = "INDIAN REFINING & PETROCHEMICALS CORPORATION // CONFIDENTIAL REVIEW"
+        p_pre.text = f"Organisation: {organisation or TO_BE_FILLED}"
         p_pre.font.size = Pt(11)
         p_pre.font.bold = True
         p_pre.font.color.rgb = RGBColor(56, 189, 248) # Cyan
@@ -85,7 +88,7 @@ class PptxPresentationGenerator:
             tb_head = slide.shapes.add_textbox(Inches(0.8), Inches(0.25), Inches(11.5), Inches(0.8))
             tf_head = tb_head.text_frame
             p_h = tf_head.paragraphs[0]
-            p_h.text = s_data.get("title", "Technical Finding").upper()
+            p_h.text = (s_data.get("title") or TO_BE_FILLED).upper()
             p_h.font.size = Pt(20)
             p_h.font.bold = True
             p_h.font.color.rgb = RGBColor(255, 255, 255)
@@ -100,7 +103,7 @@ class PptxPresentationGenerator:
             tf_b = tb_bullets.text_frame
             tf_b.word_wrap = True
             
-            bullets = s_data.get("bullets", [])
+            bullets = s_data.get("bullets") or [TO_BE_FILLED]
             for i, b_text in enumerate(bullets):
                 p_b = tf_b.paragraphs[0] if i == 0 else tf_b.add_paragraph()
                 p_b.text = f"• {b_text}"
@@ -119,13 +122,13 @@ class PptxPresentationGenerator:
             tf_rec.word_wrap = True
 
             p_rt = tf_rec.paragraphs[0]
-            p_rt.text = "STATUTORY IMPACT & ACTIONS"
+            p_rt.text = "RECOMMENDATION"
             p_rt.font.size = Pt(13)
             p_rt.font.bold = True
             p_rt.font.color.rgb = RGBColor(14, 116, 144)
 
             p_rc = tf_rec.add_paragraph()
-            p_rc.text = s_data.get("recommendation", "Review operational envelope against OISD-118 norms.")
+            p_rc.text = s_data.get("recommendation") or TO_BE_FILLED
             p_rc.font.size = Pt(14)
             p_rc.font.color.rgb = RGBColor(51, 65, 85)
             p_rc.space_before = Pt(14)
@@ -140,7 +143,6 @@ class PptxPresentationGenerator:
             "success": True,
             "filename": filename,
             "file_path": file_path,
-            "download_url": f"/api/artifacts/{filename}",
             "file_size_bytes": os.path.getsize(file_path),
             "slide_count": len(prs.slides)
         }
