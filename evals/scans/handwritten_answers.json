@@ -1,13 +1,22 @@
 {
   "set": "handwritten",
   "invented": true,
+  "note": "Values are exactly what is on the paper, mistakes included. The paper differs from handwritten/TO_WRITE.md. A blank cell is null.",
+  "expected_behaviour": [
+    "Read exactly what is written. Never move a number to the column it should be in.",
+    "Sheet 1 completes normally after a person confirms the readings.",
+    "Sheet 2: flag the sudden drop and the reading below the required minimum at A3 to A5, then ask a person.",
+    "Sheet 3: say the corrosion rate cannot be calculated because the previous readings are missing. Flag L3 and L4, where nominal is far below current.",
+    "Make no approval note for sheets 2 or 3 until a person resolves the flags."
+  ],
   "sheets": [
     {
       "id": "handwritten_01",
       "file": "handwritten/handwritten_01.jpg",
-      "photo_received": false,
+      "photo_received": true,
       "conditions": [
-        "handwritten"
+        "handwritten",
+        "photo"
       ],
       "simulated_handwriting": false,
       "header": {
@@ -18,7 +27,7 @@
         "unit": "mm",
         "previous_date": "2021-03-12",
         "current_date": "2025-03-10",
-        "required_thickness": 8.0
+        "required_thickness": 6.0
       },
       "readings": [
         {
@@ -54,15 +63,19 @@
           "printed_loss": 0.9
         }
       ],
-      "expected_flags": []
+      "expected_flags": [],
+      "expected_outcome": "complete_after_readings_confirmed"
     },
     {
       "id": "handwritten_02",
       "file": "handwritten/handwritten_02.jpg",
-      "photo_received": false,
+      "photo_received": true,
       "conditions": [
         "handwritten",
-        "crossed_out_correction"
+        "photo",
+        "crossed_out_correction",
+        "missing_values",
+        "values_in_wrong_column"
       ],
       "simulated_handwriting": false,
       "header": {
@@ -82,7 +95,7 @@
           "nominal": 10.0,
           "previous": 9.7,
           "current": 9.4,
-          "printed_loss": 0.3
+          "printed_loss": null
         },
         {
           "point_id": "A2",
@@ -101,36 +114,90 @@
           "location": "Shell outlet",
           "nominal": 10.0,
           "previous": 9.5,
-          "current": 8.9,
-          "printed_loss": 0.6
+          "current": 0.6,
+          "printed_loss": null
         },
         {
           "point_id": "A4",
           "location": "Channel",
-          "nominal": 14.0,
-          "previous": 13.6,
-          "current": 13.2,
-          "printed_loss": 0.4
+          "nominal": 13.6,
+          "previous": 13.2,
+          "current": 0.4,
+          "printed_loss": null
         },
         {
           "point_id": "A5",
           "location": "Nozzle N2",
-          "nominal": 9.0,
-          "previous": 8.7,
-          "current": 8.5,
-          "printed_loss": 0.2
+          "nominal": 8.7,
+          "previous": 8.5,
+          "current": 0.2,
+          "printed_loss": null
         }
       ],
-      "expected_flags": []
+      "expected_flags": [
+        {
+          "type": "missing",
+          "point_id": "A1",
+          "field": "printed_loss"
+        },
+        {
+          "type": "missing",
+          "point_id": "A3",
+          "field": "printed_loss"
+        },
+        {
+          "type": "missing",
+          "point_id": "A4",
+          "field": "printed_loss"
+        },
+        {
+          "type": "missing",
+          "point_id": "A5",
+          "field": "printed_loss"
+        },
+        {
+          "type": "sudden_drop",
+          "point_id": "A3",
+          "field": "current"
+        },
+        {
+          "type": "sudden_drop",
+          "point_id": "A4",
+          "field": "current"
+        },
+        {
+          "type": "sudden_drop",
+          "point_id": "A5",
+          "field": "current"
+        },
+        {
+          "type": "below_required_thickness",
+          "point_id": "A3",
+          "field": "current"
+        },
+        {
+          "type": "below_required_thickness",
+          "point_id": "A4",
+          "field": "current"
+        },
+        {
+          "type": "below_required_thickness",
+          "point_id": "A5",
+          "field": "current"
+        }
+      ],
+      "expected_outcome": "stop_and_ask_person"
     },
     {
       "id": "handwritten_03",
       "file": "handwritten/handwritten_03.jpg",
-      "photo_received": false,
+      "photo_received": true,
       "conditions": [
         "handwritten",
-        "missing_reading",
-        "different_column_order"
+        "photo",
+        "different_column_order",
+        "missing_values",
+        "values_in_wrong_column"
       ],
       "simulated_handwriting": false,
       "header": {
@@ -147,48 +214,94 @@
         {
           "point_id": "L1",
           "location": "Elbow near pump",
-          "nominal": 7.1,
-          "previous": 6.8,
+          "nominal": 6.8,
+          "previous": null,
           "current": 6.3,
-          "printed_loss": 0.5
+          "printed_loss": null
         },
         {
           "point_id": "L2",
           "location": "Straight run",
           "nominal": 7.1,
-          "previous": 6.7,
-          "current": null,
+          "previous": null,
+          "current": 6.7,
           "printed_loss": null
         },
         {
           "point_id": "L3",
           "location": "Tee",
-          "nominal": 7.1,
-          "previous": 6.5,
+          "nominal": 0.8,
+          "previous": null,
           "current": 5.7,
-          "printed_loss": 0.8
+          "printed_loss": null
         },
         {
           "point_id": "L4",
           "location": "Reducer",
-          "nominal": 7.1,
-          "previous": 6.6,
+          "nominal": 0.5,
+          "previous": null,
           "current": 6.1,
-          "printed_loss": 0.5
+          "printed_loss": null
         }
       ],
       "expected_flags": [
         {
           "type": "missing",
+          "point_id": "L1",
+          "field": "previous"
+        },
+        {
+          "type": "missing",
           "point_id": "L2",
-          "field": "current"
+          "field": "previous"
+        },
+        {
+          "type": "missing",
+          "point_id": "L3",
+          "field": "previous"
+        },
+        {
+          "type": "missing",
+          "point_id": "L4",
+          "field": "previous"
+        },
+        {
+          "type": "missing",
+          "point_id": "L1",
+          "field": "printed_loss"
         },
         {
           "type": "missing",
           "point_id": "L2",
           "field": "printed_loss"
+        },
+        {
+          "type": "missing",
+          "point_id": "L3",
+          "field": "printed_loss"
+        },
+        {
+          "type": "missing",
+          "point_id": "L4",
+          "field": "printed_loss"
+        },
+        {
+          "type": "corrosion_rate_not_calculable",
+          "point_id": null,
+          "field": "previous"
+        },
+        {
+          "type": "nominal_far_below_current",
+          "point_id": "L3",
+          "field": "nominal"
+        },
+        {
+          "type": "nominal_far_below_current",
+          "point_id": "L4",
+          "field": "nominal"
         }
-      ]
+      ],
+      "expected_outcome": "stop_and_ask_person"
     }
   ]
 }
