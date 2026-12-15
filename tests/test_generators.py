@@ -1,5 +1,9 @@
-"""Office files must hold only what the caller supplied."""
+"""Office files must hold only what the caller supplied.
 
+Every name and reading in this file is invented for testing.
+"""
+
+import os
 import tempfile
 import unittest
 
@@ -7,7 +11,8 @@ import openpyxl
 from docx import Document
 from pptx import Presentation
 
-from server.tools.docx_generator import METHOD_LABEL, TO_BE_FILLED, DocxApprovalNoteGenerator
+from server.tools.checks import METHOD_LABEL, TO_BE_FILLED
+from server.tools.docx_generator import DocxApprovalNoteGenerator
 from server.tools.excel_generator import ExcelWorkbookGenerator
 from server.tools.pptx_generator import PptxPresentationGenerator
 
@@ -49,37 +54,81 @@ class GeneratorTests(unittest.TestCase):
         self.assertNotIn(TO_BE_FILLED, text)
         self.assertIn(METHOD_LABEL, text)
 
-    def make_sheet(self, row):
-        return ExcelWorkbookGenerator(self.folder).generate_calculation_workbook(
-            title="Test", system_tag="T-1", design_parameters={"pressure": "4.0 MPa"}, calculation_rows=[row])
+    def test_note_shows_every_gap_and_keeps_zero(self):
+        result = DocxApprovalNoteGenerator(self.folder).generate_note(
+            subject="Test", organisation="   ", department=float("nan"), financial_implication=0,
+            findings_table_data=[{"point": "X-1"}, {"point": "X-2", "reading": None, "remark": "late column"}])
+        document = Document(result["file_path"])
+        self.assertEqual([["Point", "Reading", "Remark"], ["X-1", TO_BE_FILLED, TO_BE_FILLED],
+                          ["X-2", TO_BE_FILLED, "late column"]],
+                         [[cell.text for cell in row.cells] for row in document.tables[1].rows])
+        text = word_text(result["file_path"])
+        self.assertIn(f"Organisation: {TO_BE_FILLED}", text)
+        self.assertIn(f"Department: {TO_BE_FILLED}", text)
+        paragraphs = [p.text for p in document.paragraphs]
+        self.assertEqual("0", paragraphs[paragraphs.index("5.0 COST AND SHUTDOWN IMPACT") + 1])
+        self.assertNotIn("nan", text)
+        self.assertNotIn("None", text)
+
+    def test_facts_must_be_named_so_they_cannot_swap_places(self):
+        with self.assertRaises(TypeError):
+            DocxApprovalNoteGenerator(self.folder).generate_note("T/1", "Testing")
+        with self.assertRaises(TypeError):
+            ExcelWorkbookGenerator(self.folder).generate_calculation_workbook("Test", "T-1", {}, [ROW])
+        with self.assertRaises(TypeError):
+            PptxPresentationGenerator(self.folder).generate_inspection_deck("Test", "Review", [])
+
+    def make_sheet(self, *rows, **changes):
+        facts = {"title": "Test", "system_tag": "T-1", "design_parameters": {"pressure": "4.0 MPa"}, **changes}
+        return ExcelWorkbookGenerator(self.folder).generate_calculation_workbook(calculation_rows=list(rows), **facts)
 
     def test_sheet_keeps_live_formula_and_gives_no_verdict(self):
         book = openpyxl.load_workbook(self.make_sheet(ROW)["file_path"])
         sheet = book["Calculations & Evaluation"]
-        self.assertEqual("=IF(E4<=D4, 0, ROUND((E4-D4)/F4, 2))", sheet["G4"].value)
-        self.assertEqual([6.0, 4.5, 0.5], [sheet["E4"].value, sheet["D4"].value, sheet["F4"].value])
-        self.assertIsNone(sheet["H3"].value)
+        formula = '=IF(OR(COUNT(D4:F4)<3, F4<=0), "Check inputs", IF(E4<=D4, 0, ROUND((E4-D4)/F4, 2)))'
+        # The whole data row: anything added, such as a verdict, fails here.
+        self.assertEqual(["X-1", "Shell", 12.0, 4.5, 6.0, 0.5, formula], [cell.value for cell in sheet[4]])
+        self.assertEqual(4, sheet.max_row)
         for page in book:
             self.assertIn(METHOD_LABEL, [cell.value for row in page for cell in row])
 
     def test_sheet_refuses_missing_values(self):
         for key in ROW:
-            with self.subTest(key), self.assertRaisesRegex(ValueError, key):
-                self.make_sheet({**ROW, key: None})
+            for empty in [None, "", "  ", float("nan")]:
+                with self.subTest(key, empty=empty), self.assertRaisesRegex(ValueError, f"Row 2: {key} is missing"):
+                    self.make_sheet(ROW, {**ROW, key: empty})
+        with self.assertRaises(ValueError):
+            self.make_sheet()
 
-    def test_sheet_refuses_impossible_corrosion_rate(self):
-        for rate in [0, -0.5, float("nan")]:
-            with self.subTest(rate), self.assertRaises(ValueError):
-                self.make_sheet({**ROW, "corrosion_rate": rate})
+    def test_sheet_refuses_impossible_numbers(self):
+        for key in ["nominal_thk", "t_min_req", "measured_thk", "corrosion_rate"]:
+            for value in [0, -0.5, float("inf"), True, "6.0"]:
+                with self.subTest(key, value=value), self.assertRaisesRegex(ValueError, key):
+                    self.make_sheet({**ROW, key: value})
+        self.assertEqual([], os.listdir(self.folder))
+
+    def test_sheet_never_runs_supplied_text_as_a_formula(self):
+        trap = "=1+1"
+        result = self.make_sheet({**ROW, "point_id": trap, "desc": trap}, title=trap, system_tag=trap,
+                                 design_parameters={trap: trap}, organisation=trap, standard=trap)
+        formulas = [cell.coordinate for page in openpyxl.load_workbook(result["file_path"])
+                    for row in page for cell in row if cell.data_type == "f"]
+        self.assertEqual(["G4"], formulas)
 
     def test_slides_mark_missing_facts(self):
         result = PptxPresentationGenerator(self.folder).generate_inspection_deck(
-            title="Test", subtitle="Review", slides_data=[{"title": "First"}])
-        text = "\n".join(s.text_frame.text for slide in Presentation(result["file_path"]).slides
-                         for s in slide.shapes if s.has_text_frame)
-        self.assertIn(f"Organisation: {TO_BE_FILLED}", text)
-        self.assertIn("FIRST", text)
-        self.assertEqual(3, text.count(TO_BE_FILLED))
+            title="Test", subtitle=" ", slides_data=[{"title": "First"}, {"title": "Second", "bullets": ["2 + 2 = 4", None]}])
+        slides = ["\n".join(s.text_frame.text for s in slide.shapes if s.has_text_frame)
+                  for slide in Presentation(result["file_path"]).slides]
+        self.assertIn(f"Organisation: {TO_BE_FILLED}", slides[0])
+        self.assertEqual([2, 2, 2], [slide.count(TO_BE_FILLED) for slide in slides])
+        self.assertEqual([0, 1, 1], [slide.count(METHOD_LABEL) for slide in slides])
+        self.assertIn("2 + 2 = 4", slides[2])
+
+    def test_slides_refuse_text_in_place_of_a_list(self):
+        with self.assertRaises(ValueError):
+            PptxPresentationGenerator(self.folder).generate_inspection_deck(
+                title="Test", subtitle="Review", slides_data=[{"title": "First", "bullets": "oops"}])
 
 
 if __name__ == "__main__":

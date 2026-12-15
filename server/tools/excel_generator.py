@@ -11,9 +11,17 @@ import openpyxl
 from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 from openpyxl.utils import get_column_letter
 
-from server.tools.docx_generator import METHOD_LABEL, TO_BE_FILLED
+from server.tools.checks import METHOD_LABEL, is_missing, positive_number, text
 
-REQUIRED = ["point_id", "desc", "nominal_thk", "t_min_req", "measured_thk", "corrosion_rate"]
+NAMES = ["point_id", "desc"]
+NUMBERS = ["nominal_thk", "t_min_req", "measured_thk", "corrosion_rate"]
+
+
+def put_text(cell, value):
+    """Writes supplied text as text, even when it starts with "=" like a formula."""
+    cell.value = text(value)
+    cell.data_type = "s"
+    return cell
 
 WORKSPACE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "workspace"))
 os.makedirs(WORKSPACE_DIR, exist_ok=True)
@@ -24,6 +32,7 @@ class ExcelWorkbookGenerator:
 
     def generate_calculation_workbook(
         self,
+        *,
         title: str,
         system_tag: str,
         design_parameters: Dict[str, Any],
@@ -32,12 +41,14 @@ class ExcelWorkbookGenerator:
         standard: Optional[str] = None,
         filename_prefix: str = "engineering_calc"
     ) -> Dict[str, Any]:
+        if not calculation_rows:
+            raise ValueError("There are no readings to calculate")
         for number, item in enumerate(calculation_rows, 1):
-            missing = [key for key in REQUIRED if item.get(key) is None]
-            if missing:
-                raise ValueError(f"Row {number} is missing: {', '.join(missing)}")
-            if not float(item["corrosion_rate"]) > 0:
-                raise ValueError(f"Row {number}: the corrosion rate must be above zero")
+            for key in NAMES:
+                if is_missing(item.get(key)):
+                    raise ValueError(f"Row {number}: {key} is missing")
+            for key in NUMBERS:
+                positive_number(item.get(key), f"Row {number}: {key}")
 
         wb = openpyxl.Workbook()
         
@@ -68,13 +79,13 @@ class ExcelWorkbookGenerator:
         ws_sum.title = "Summary"
         ws_sum.views.sheetView[0].showGridLines = True
 
-        ws_sum["A1"] = f"Organisation: {organisation or TO_BE_FILLED}"
+        put_text(ws_sum["A1"], f"Organisation: {text(organisation)}")
         ws_sum["A1"].font = Font(name="Calibri", size=9, bold=True, color="718096")
 
-        ws_sum["A2"] = title.upper()
+        put_text(ws_sum["A2"], text(title).upper())
         ws_sum["A2"].font = font_title
 
-        ws_sum["A3"] = f"Equipment tag: {system_tag} | Standard: {standard or TO_BE_FILLED}"
+        put_text(ws_sum["A3"], f"Equipment tag: {text(system_tag)} | Standard: {text(standard)}")
         ws_sum["A3"].font = font_section
 
         ws_sum["A4"] = METHOD_LABEL
@@ -85,8 +96,8 @@ class ExcelWorkbookGenerator:
 
         row_ptr = 6
         for param, val in design_parameters.items():
-            ws_sum.cell(row=row_ptr, column=1, value=param.replace("_", " ").title()).font = font_section
-            ws_sum.cell(row=row_ptr, column=2, value=str(val)).font = font_data
+            put_text(ws_sum.cell(row=row_ptr, column=1), param.replace("_", " ").title()).font = font_section
+            put_text(ws_sum.cell(row=row_ptr, column=2), val).font = font_data
             ws_sum.cell(row=row_ptr, column=1).border = thin_border
             ws_sum.cell(row=row_ptr, column=2).border = thin_border
             row_ptr += 1
@@ -97,7 +108,7 @@ class ExcelWorkbookGenerator:
         ws_calc = wb.create_sheet(title="Calculations & Evaluation")
         ws_calc.views.sheetView[0].showGridLines = True
 
-        ws_calc["A1"] = f"EVALUATION MATRIX: {system_tag}"
+        put_text(ws_calc["A1"], f"Calculations: {text(system_tag)}")
         ws_calc["A1"].font = font_title
 
         ws_calc["A2"] = METHOD_LABEL
@@ -121,14 +132,11 @@ class ExcelWorkbookGenerator:
         calc_start_row = 4
         for idx, item in enumerate(calculation_rows):
             r = calc_start_row + idx
-            nom_thk = float(item["nominal_thk"])
-            t_min = float(item["t_min_req"])
-            t_actual = float(item["measured_thk"])
-            c_rate = float(item["corrosion_rate"])
+            nom_thk, t_min, t_actual, c_rate = (float(item[key]) for key in NUMBERS)
             
             # Write static values
-            ws_calc.cell(row=r, column=1, value=item["point_id"]).alignment = align_center
-            ws_calc.cell(row=r, column=2, value=item["desc"])
+            put_text(ws_calc.cell(row=r, column=1), item["point_id"]).alignment = align_center
+            put_text(ws_calc.cell(row=r, column=2), item["desc"])
             ws_calc.cell(row=r, column=3, value=nom_thk).alignment = align_right
             ws_calc.cell(row=r, column=4, value=t_min).alignment = align_right
             ws_calc.cell(row=r, column=5, value=t_actual).alignment = align_right
@@ -136,7 +144,10 @@ class ExcelWorkbookGenerator:
             
             # Remaining life = (measured - minimum required) / corrosion rate.
             # At or below the minimum required thickness, no life remains.
-            ws_calc.cell(row=r, column=7, value=f"=IF(E{r}<=D{r}, 0, ROUND((E{r}-D{r})/F{r}, 2))").alignment = align_right
+            # If someone clears or breaks an input cell, the sheet says so.
+            life = f"IF(E{r}<=D{r}, 0, ROUND((E{r}-D{r})/F{r}, 2))"
+            formula = f'=IF(OR(COUNT(D{r}:F{r})<3, F{r}<=0), "Check inputs", {life})'
+            ws_calc.cell(row=r, column=7, value=formula).alignment = align_right
             ws_calc.cell(row=r, column=7).font = font_formula
 
             for c in range(1, len(headers) + 1):
@@ -160,7 +171,7 @@ class ExcelWorkbookGenerator:
             "filename": filename,
             "file_path": file_path,
             "file_size_bytes": os.path.getsize(file_path),
-            "rows_calculated": len(calculation_rows)
+            "rows_written": len(calculation_rows)
         }
 
 # Global singleton generator

@@ -15,8 +15,8 @@ from docx.enum.table import WD_TABLE_ALIGNMENT
 from docx.oxml import OxmlElement, parse_xml
 from docx.oxml.ns import nsdecls, qn
 
-TO_BE_FILLED = "To be filled"
-METHOD_LABEL = "Calculation method not yet reviewed by a qualified engineer"
+from server.tools.checks import METHOD_LABEL, TO_BE_FILLED, columns, text
+
 SIGNATURE_ROLES = ["Prepared by", "Reviewed by", "Approved by"]
 
 WORKSPACE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "workspace"))
@@ -44,6 +44,7 @@ class DocxApprovalNoteGenerator:
 
     def generate_note(
         self,
+        *,
         subject: str,
         organisation: Optional[str] = None,
         department: Optional[str] = None,
@@ -84,7 +85,7 @@ class DocxApprovalNoteGenerator:
 
         r0c0 = header_table.cell(0, 0)
         p_org = r0c0.paragraphs[0]
-        r_org = p_org.add_run(f"Organisation: {organisation or TO_BE_FILLED}")
+        r_org = p_org.add_run(f"Organisation: {text(organisation)}")
         r_org.font.name = "Arial"
         r_org.font.size = Pt(10)
         r_org.font.bold = True
@@ -97,7 +98,7 @@ class DocxApprovalNoteGenerator:
 
         r1c0 = header_table.cell(1, 0)
         p_ref = r1c0.paragraphs[0]
-        r_ref = p_ref.add_run(f"Ref file no: {ref_no or TO_BE_FILLED}\nDepartment: {department or TO_BE_FILLED}")
+        r_ref = p_ref.add_run(f"Ref file no: {text(ref_no)}\nDepartment: {text(department)}")
         r_ref.font.size = Pt(9.5)
 
         doc.add_paragraph() # Spacer
@@ -116,7 +117,7 @@ class DocxApprovalNoteGenerator:
         r_sub_label = p_sub.add_run("SUB: ")
         r_sub_label.font.bold = True
         r_sub_label.font.size = Pt(11)
-        r_sub_val = p_sub.add_run(subject.upper())
+        r_sub_val = p_sub.add_run(text(subject).upper())
         r_sub_val.font.bold = True
         r_sub_val.font.size = Pt(11)
 
@@ -125,7 +126,7 @@ class DocxApprovalNoteGenerator:
         r_c1 = p_c1.add_run("1.0 BACKGROUND")
         r_c1.font.bold = True
         r_c1.font.size = Pt(11)
-        p_bg = doc.add_paragraph(background or TO_BE_FILLED)
+        p_bg = doc.add_paragraph(text(background))
         p_bg.paragraph_format.line_spacing = 1.15
 
         # 6. Findings table
@@ -134,8 +135,8 @@ class DocxApprovalNoteGenerator:
         r_c2.font.bold = True
         r_c2.font.size = Pt(11)
 
-        if findings_table_data and len(findings_table_data) > 0:
-            headers = list(findings_table_data[0].keys())
+        headers = columns(findings_table_data or [])
+        if headers:
             table = doc.add_table(rows=len(findings_table_data) + 1, cols=len(headers))
             table.alignment = WD_TABLE_ALIGNMENT.CENTER
             table.autofit = True
@@ -160,7 +161,7 @@ class DocxApprovalNoteGenerator:
                 bg_color = "F7FAFC" if row_idx % 2 == 0 else "FFFFFF"
                 for col_idx, col_key in enumerate(headers):
                     cell = row_cells[col_idx]
-                    val = str(row_data.get(col_key, ""))
+                    val = text(row_data.get(col_key))
                     cell.text = val
                     set_cell_background(cell, bg_color)
                     p = cell.paragraphs[0]
@@ -174,7 +175,7 @@ class DocxApprovalNoteGenerator:
             doc.add_paragraph(TO_BE_FILLED)
 
         # 7. Calculations, references and cost. A missing section is shown, not hidden.
-        for heading, text in [
+        for heading, body in [
             ("3.0 CALCULATIONS", calculations_text),
             ("4.0 REFERENCES", references),
             ("5.0 COST AND SHUTDOWN IMPACT", financial_implication),
@@ -182,7 +183,7 @@ class DocxApprovalNoteGenerator:
             run = doc.add_paragraph().add_run(heading)
             run.font.bold = True
             run.font.size = Pt(11)
-            doc.add_paragraph(text or TO_BE_FILLED).paragraph_format.line_spacing = 1.15
+            doc.add_paragraph(text(body)).paragraph_format.line_spacing = 1.15
             if heading.startswith("3.0"):
                 label = doc.add_paragraph().add_run(METHOD_LABEL)
                 label.font.bold = True
@@ -193,7 +194,7 @@ class DocxApprovalNoteGenerator:
         r_c6 = p_c6.add_run("6.0 APPROVAL SOUGHT")
         r_c6.font.bold = True
         r_c6.font.size = Pt(11)
-        p_rec = doc.add_paragraph(recommendation or TO_BE_FILLED)
+        p_rec = doc.add_paragraph(text(recommendation))
         p_rec.paragraph_format.line_spacing = 1.15
 
         doc.add_paragraph() # Spacer
@@ -207,7 +208,7 @@ class DocxApprovalNoteGenerator:
 
         for idx, app in enumerate(approvers):
             cell_top = sig_table.cell(0, idx)
-            cell_top.text = f"\n\n\n___________________\n[{app['role']}]"
+            cell_top.text = f"\n\n\n___________________\n[{text(app.get('role'))}]"
             p_top = cell_top.paragraphs[0]
             p_top.alignment = WD_ALIGN_PARAGRAPH.CENTER
             for r in p_top.runs:
@@ -215,7 +216,7 @@ class DocxApprovalNoteGenerator:
                 r.font.bold = True
 
             cell_bot = sig_table.cell(1, idx)
-            cell_bot.text = f"{app.get('name') or TO_BE_FILLED}\n{app.get('title') or TO_BE_FILLED}"
+            cell_bot.text = f"{text(app.get('name'))}\n{text(app.get('title'))}"
             p_bot = cell_bot.paragraphs[0]
             p_bot.alignment = WD_ALIGN_PARAGRAPH.CENTER
             for r in p_bot.runs:
