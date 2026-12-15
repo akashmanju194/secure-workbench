@@ -35,6 +35,10 @@ CHECKED = {
     "handwritten_03": "7f88ed82d389c721c08dc60dff7ba99c561ad541ed0a0fd254c7f7cec34ca8f9",
 }
 
+# The answer file was compared with the photos twice, by two readers. If it
+# changes, compare it again before updating this.
+ANSWERS = "cdced2b0fbfbe4891de507b8f614cf86a0bd8c826008fd55c17e0c929904a504"
+
 
 def flags_for(sheet):
     """Works out the flags from the readings alone.
@@ -74,6 +78,9 @@ class TestHandwrittenSheets(unittest.TestCase):
                 self.assertEqual(rows, {r["point_id"]: [r[f] for f in FIELDS] for r in sheet["readings"]})
                 self.assertLess(date.fromisoformat(sheet["header"]["previous_date"]),
                                 date.fromisoformat(sheet["header"]["current_date"]))
+
+    def test_answers_are_the_checked_ones(self):
+        self.assertEqual(ANSWERS, sha256((ROOT / "handwritten_answers.json").read_bytes()).hexdigest())
 
     def test_only_the_crossed_out_value_is_recorded_as_such(self):
         crossed = {r["point_id"]: r["crossed_out"] for s in self.sheets.values()

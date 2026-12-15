@@ -20,7 +20,7 @@ SCRIPTED = [
 INVENTED = [
     r"A\. ?K\. Sharma", r"V\. ?S\. Raman", r"Mukherjee", r"R\. ?C\. Verma", r"M\. ?K\. Sen",
     r"IOCL", r"IRPC", r"Indian Refining", r"48\.5", r"OISD", r"7\.1\.2\(c\)",
-    r"Retire in Next Shutdown", r"SAFE / COMPLIANT", r"CRITICAL / RETIRE", r"Continue Service",
+    r"Retire in Next Shutdown", r"SAFE ?/ ?COMPLIANT", r"CRITICAL ?/ ?RETIRE", r"Continue Service",
     r"API[ _-]?570", r"B31\.3", r"thermal relief", r"RESTRICTED //", r"SECURITY GRADE",
 ]
 FALSE_CLAIMS = [
@@ -30,11 +30,15 @@ FALSE_CLAIMS = [
 ]
 
 
+# A web address, or one that starts with // and so borrows the page's own scheme.
+OUTSIDE = re.compile(r"""(?:https?:|wss?:|["'(=]\s*)//[^\s"'<>)]+""", re.IGNORECASE)
+
+
 def product_files():
     """Every text file Git tracks or would add, except this one."""
-    listing = subprocess.run(["git", "ls-files", "--cached", "--others", "--exclude-standard"],
-                             cwd=ROOT, capture_output=True, text=True, check=True).stdout.splitlines()
-    paths = [ROOT / name for name in listing]
+    listing = subprocess.run(["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
+                             cwd=ROOT, capture_output=True, text=True, check=True).stdout.split("\0")
+    paths = [ROOT / name for name in listing if name]
     return [p for p in paths if p.is_file() and p.suffix not in BINARY_TYPES and p != Path(__file__).resolve()]
 
 
@@ -72,8 +76,14 @@ class Phase0Gate(unittest.TestCase):
             if path.is_file() and path.suffix not in BINARY_TYPES:
                 # The SVG namespace is a label. Browsers never fetch it.
                 text = path.read_text(encoding="utf-8").replace('xmlns="http://www.w3.org/2000/svg"', "")
-                outside += [f"{path.name}: {m}" for m in re.findall(r"""(?:https?:|wss?:|["'(])//[^\s"'<>)]+""", text)]
+                outside += [f"{path.name}: {m}" for m in OUTSIDE.findall(text)]
         self.assertEqual([], outside)
+
+    def test_outside_addresses_are_recognised(self):
+        for text in ['fetch("HTTPS://example.invalid/a")', "<img src=//example.invalid/a>", 'src="//example.invalid/a"',
+                     "url(//example.invalid/a)", "ws://example.invalid"]:
+            self.assertTrue(OUTSIDE.search(text), text)
+        self.assertIsNone(OUTSIDE.search("x = 1; // a comment"))
 
     def test_old_files_are_gone(self):
         gone = [

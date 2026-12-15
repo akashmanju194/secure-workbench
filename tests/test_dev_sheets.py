@@ -33,9 +33,13 @@ CHECKED = [
     "8b8c1123921ae8cc3c6e88204fbf11b82656bdbc6e6256dc42b57bc73099df51",  # dev_09.png
     "f0388d13542410bd465f74f054a62f4646a0556204c6f89fb789efe8f9b059d7",  # dev_10.png
 ]
+ANSWERS = "0335a52adb7749642290742b132183c10587f91e1ebb7490a3c08f1f061ab710"
 
 
 class TestDevSheets(unittest.TestCase):
+    def test_answers_are_the_checked_ones(self):
+        self.assertEqual(ANSWERS, sha256((ROOT / "dev_answers.json").read_bytes()).hexdigest())
+
     def test_sheets(self):
         data = json.loads((ROOT / "dev_answers.json").read_text())
         self.assertEqual(data["set"], "dev")
