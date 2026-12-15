@@ -1,7 +1,8 @@
 """Excel calculation sheet generator with live formulas.
 
 Every value comes from the caller. A missing value stops the sheet from being
-made; it is never replaced with a default.
+made; it is never replaced with a default. Every thickness in a sheet is in the
+job's own unit. Rows in another unit are refused, not converted.
 """
 
 import os
@@ -11,7 +12,7 @@ import openpyxl
 from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 from openpyxl.utils import get_column_letter
 
-from server.tools.checks import METHOD_LABEL, is_missing, positive_number, text
+from server.tools.checks import METHOD_LABEL, is_missing, length_unit, positive_number, text
 
 NAMES = ["point_id", "desc"]
 NUMBERS = ["nominal_thk", "t_min_req", "measured_thk", "corrosion_rate"]
@@ -35,6 +36,7 @@ class ExcelWorkbookGenerator:
         *,
         title: str,
         system_tag: str,
+        unit: str,
         design_parameters: Dict[str, Any],
         calculation_rows: List[Dict[str, Any]],
         organisation: Optional[str] = None,
@@ -43,10 +45,14 @@ class ExcelWorkbookGenerator:
     ) -> Dict[str, Any]:
         if not calculation_rows:
             raise ValueError("There are no readings to calculate")
+        length_unit(unit, "The job's unit")
         for number, item in enumerate(calculation_rows, 1):
             for key in NAMES:
                 if is_missing(item.get(key)):
                     raise ValueError(f"Row {number}: {key} is missing")
+            row_unit = length_unit(item.get("unit"), f"Row {number}: unit")
+            if row_unit != unit:
+                raise ValueError(f"Row {number}: unit is {row_unit}, but the job's unit is {unit}")
             for key in NUMBERS:
                 positive_number(item.get(key), f"Row {number}: {key}")
 
@@ -116,8 +122,8 @@ class ExcelWorkbookGenerator:
 
         # Table Headers
         headers = [
-            "Point ID", "Component Description", "Nominal Thk (mm)", 
-            "Min Required Thk (mm)", "Measured Thk (mm)", "Corrosion Rate (mm/yr)",
+            "Point ID", "Component Description", f"Nominal Thk ({unit})",
+            f"Min Required Thk ({unit})", f"Measured Thk ({unit})", f"Corrosion Rate ({unit}/yr)",
             "Remaining Life (yrs)"
         ]
 

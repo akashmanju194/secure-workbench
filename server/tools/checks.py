@@ -4,6 +4,7 @@ import math
 from typing import Any, Dict, List
 
 TO_BE_FILLED = "To be filled"
+LENGTH_UNITS = ("mm", "in")
 METHOD_LABEL = "Calculation method not yet reviewed by a qualified engineer"
 
 
@@ -34,6 +35,15 @@ def positive_number(value: Any, name: str) -> float:
     if not math.isfinite(value) or value <= 0:
         raise ValueError(f"{name} must be above zero, got {value!r}")
     return float(value)
+
+
+def length_unit(value: Any, name: str) -> str:
+    """Returns "mm" or "in" exactly as supplied, or stops."""
+    if is_missing(value):
+        raise ValueError(f"{name} is missing")
+    if value not in LENGTH_UNITS:
+        raise ValueError(f"{name} must be mm or in, got {value!r}")
+    return value
 
 
 def columns(rows: List[Dict[str, Any]]) -> List[str]:

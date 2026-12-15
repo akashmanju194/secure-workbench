@@ -16,8 +16,9 @@ from server.tools.docx_generator import DocxApprovalNoteGenerator
 from server.tools.excel_generator import ExcelWorkbookGenerator
 from server.tools.pptx_generator import PptxPresentationGenerator
 
-ROW = {"point_id": "X-1", "desc": "Shell", "nominal_thk": 12.0, "t_min_req": 4.5,
+ROW = {"point_id": "X-1", "desc": "Shell", "unit": "mm", "nominal_thk": 12.0, "t_min_req": 4.5,
        "measured_thk": 6.0, "corrosion_rate": 0.5}
+INCH_ROW = {**ROW, "unit": "in", "nominal_thk": 0.5, "t_min_req": 0.2, "measured_thk": 0.3, "corrosion_rate": 0.01}
 
 
 def word_text(path):
@@ -79,7 +80,7 @@ class GeneratorTests(unittest.TestCase):
             PptxPresentationGenerator(self.folder).generate_inspection_deck("Test", "Review", [])
 
     def make_sheet(self, *rows, **changes):
-        facts = {"title": "Test", "system_tag": "T-1", "design_parameters": {"pressure": "4.0 MPa"}, **changes}
+        facts = {"title": "Test", "system_tag": "T-1", "unit": "mm", "design_parameters": {"pressure": "4.0 MPa"}, **changes}
         return ExcelWorkbookGenerator(self.folder).generate_calculation_workbook(calculation_rows=list(rows), **facts)
 
     def test_sheet_keeps_live_formula_and_gives_no_verdict(self):
@@ -91,6 +92,44 @@ class GeneratorTests(unittest.TestCase):
         self.assertEqual(4, sheet.max_row)
         for page in book:
             self.assertIn(METHOD_LABEL, [cell.value for row in page for cell in row])
+
+    def test_sheet_takes_its_unit_from_the_job(self):
+        for unit, row in [("mm", ROW), ("in", INCH_ROW)]:
+            with self.subTest(unit):
+                book = openpyxl.load_workbook(self.make_sheet(row, unit=unit)["file_path"])
+                sheet = book["Calculations & Evaluation"]
+                self.assertEqual([f"Nominal Thk ({unit})", f"Min Required Thk ({unit})", f"Measured Thk ({unit})",
+                                  f"Corrosion Rate ({unit}/yr)"], [cell.value for cell in sheet[3][2:6]])
+                # The numbers are written as supplied, never converted.
+                self.assertEqual([row[key] for key in ["nominal_thk", "t_min_req", "measured_thk", "corrosion_rate"]],
+                                 [cell.value for cell in sheet[4][2:6]])
+                other = {"mm": "(in", "in": "(mm"}[unit]
+                self.assertNotIn(other, " ".join(str(cell.value) for page in book for line in page for cell in line))
+
+    def test_sheet_refuses_a_missing_unknown_or_mixed_unit(self):
+        for unit in [None, "", "  ", "cm", "mils", "MM", 25.4]:
+            with self.subTest(job=unit), self.assertRaisesRegex(ValueError, "unit"):
+                self.make_sheet(ROW, unit=unit)
+            with self.subTest(row=unit), self.assertRaisesRegex(ValueError, "Row 2: unit"):
+                self.make_sheet(ROW, {**ROW, "unit": unit})
+        for rows, unit in [([ROW, INCH_ROW], "mm"), ([ROW], "in"), ([INCH_ROW], "mm")]:
+            with self.subTest(rows=rows, unit=unit), self.assertRaisesRegex(ValueError, "unit"):
+                self.make_sheet(*rows, unit=unit)
+        facts = {"title": "Test", "system_tag": "T-1", "design_parameters": {}, "calculation_rows": [ROW]}
+        with self.assertRaises(TypeError):
+            ExcelWorkbookGenerator(self.folder).generate_calculation_workbook(**facts)
+        self.assertEqual([], os.listdir(self.folder))
+
+    def test_word_and_slides_add_no_unit_of_their_own(self):
+        note = DocxApprovalNoteGenerator(self.folder).generate_note(
+            subject="Test", findings_table_data=[{"point": "X-1", "reading": 0.3}, {"point": "X-2", "reading": "0.4 in"}])
+        deck = PptxPresentationGenerator(self.folder).generate_inspection_deck(
+            title="Test", subtitle="Review", slides_data=[{"title": "First", "bullets": ["X-2: 0.4 in", 0.3]}])
+        slides = " ".join(shape.text_frame.text for slide in Presentation(deck["file_path"]).slides
+                          for shape in slide.shapes if shape.has_text_frame)
+        for text in [word_text(note["file_path"]), slides]:
+            self.assertIn("0.4 in", text)
+            self.assertNotRegex(text, r"(?i)\bmm\b|millimet|\binch")
 
     def test_sheet_refuses_missing_values(self):
         for key in ROW:
