@@ -1,0 +1,51 @@
+"""A damaged, missing or different model must not pass the check."""
+
+import hashlib
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from scripts.check_models import PUBLISHED, check
+
+
+class CheckTests(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.store = Path(folder.name)
+        (self.store / "blobs").mkdir()
+        parts = [self.blob(b"config"), self.blob(b"weights"), {**self.blob(b"published"), "mediaType": PUBLISHED}]
+        self.manifest = self.store / "manifests/registry.ollama.ai/library/tiny/1b"
+        self.manifest.parent.mkdir(parents=True)
+        self.manifest.write_text(json.dumps({"config": parts[0], "layers": [parts[1], parts[1], parts[2]]}))
+        self.weights = self.store / "blobs" / parts[1]["digest"].replace(":", "-")
+
+    def blob(self, data):
+        digest = hashlib.sha256(data).hexdigest()
+        (self.store / "blobs" / f"sha256-{digest}").write_bytes(data)
+        return {"mediaType": "x", "digest": f"sha256:{digest}", "size": len(data)}
+
+    def problems(self, **model):
+        return " ".join(check({"id": "tiny:1b", **model}, self.store)["problems"])
+
+    def test_whole_model_passes(self):
+        found = check({"id": "tiny:1b"}, self.store)
+        self.assertEqual(([], 3), (found["problems"], found["files"]))
+        self.assertEqual(hashlib.sha256(b"published").hexdigest(), found["version"])
+        self.assertEqual("", self.problems(exact_version=found["version"]))
+
+    def test_every_fault_is_found(self):
+        self.assertIn("not the recorded one", self.problems(exact_version="0" * 64))
+        self.weights.write_bytes(b"weightz")
+        self.assertIn("damaged", self.problems())
+        self.weights.write_bytes(b"w")
+        self.assertIn("wrong size", self.problems())
+        self.weights.unlink()
+        self.assertIn("missing file", self.problems())
+        self.manifest.unlink()
+        self.assertEqual("not installed", self.problems())
+
+
+if __name__ == "__main__":
+    unittest.main()
