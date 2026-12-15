@@ -57,11 +57,10 @@ def choose(need: str, models: List[Dict[str, Any]], installed: Dict[str, Dict[st
         model, reason = ready[0], "You chose this model."
     else:
         model = min(ready, key=rank)
-        reason = (f"Best score among the installed models for this step: {score_text(model)}."
-                  if model.get("scores") else "First choice in the model list. None of the models is tested yet.")
-        better = [m["name"] for m in able if m not in ready and rank(m) < rank(model)]
-        if better:
-            reason += f" {' and '.join(better)} scored higher but is not installed."
+        reason = (f"Best score among the installed models for this step: {score_text(model)}." if model.get("scores")
+                  else "First installed choice in the model list. It is not tested yet.")
+        reason += "".join(f" {m['name']} is not installed ({score_text(m)})."
+                          for m in able if m not in ready and rank(m) < rank(model))
 
     digest = installed[model["id"]]["digest"]
     if model.get("exact_version") and digest != model["exact_version"]:

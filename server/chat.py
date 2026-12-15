@@ -2,7 +2,7 @@
 
 import queue
 import threading
-from typing import Any, Dict, Iterator, List, Optional
+from typing import Any, Callable, Dict, Iterator, List, Optional
 
 from server.jobs import JobRecord
 from server.ollama import OllamaClient, OllamaError
@@ -22,6 +22,9 @@ INSTRUCTIONS = (
 )
 
 
+NOT_SAVED = "This reply could not be saved in the job record."
+
+
 class Busy(Exception):
     """A reply is already being written."""
 
@@ -38,14 +41,17 @@ def history(steps: List[Dict[str, Any]], message: str) -> Dict[str, Any]:
         kept.insert(0, step)
     messages = [{"role": "system", "content": INSTRUCTIONS}]
     for step in kept:
-        messages += [{"role": "user", "content": step["input"]}, {"role": "assistant", "content": step["result"]}]
+        answer = step["result"]
+        if step["state"] == "stopped" or step["details"].get("cut_off"):
+            answer += "\n[This reply ended early and is not complete.]"
+        messages += [{"role": "user", "content": step["input"]}, {"role": "assistant", "content": answer}]
     return {"messages": messages + [{"role": "user", "content": message}], "left_out": len(past) - len(kept)}
 
 
 class Chat:
     """Writes one reply at a time, because only one large model fits in memory."""
 
-    def __init__(self, client: OllamaClient, record: JobRecord, models: List[Dict[str, Any]]):
+    def __init__(self, client: OllamaClient, record: JobRecord, models: Callable[[], List[Dict[str, Any]]]):
         self.client, self.record, self.models = client, record, models
         self._lock = threading.Lock()
         self._active: Optional[Dict[str, Any]] = None
@@ -59,33 +65,58 @@ class Chat:
             if self._active:
                 raise Busy("The app is still writing another reply. Wait for it to finish, or stop it.")
             if chat_id:
-                chat = self.record.job(chat_id)
+                chat = self._open(chat_id)
                 title, earlier = chat["title"], chat["steps"]
             else:
                 title, earlier = " ".join(message.split()), []
                 title = title if len(title) <= 60 else title[:57] + "..."
-            choice = choose("chat", self.models, self.client.installed(), wanted)
+            choice = choose("chat", self.models(), self.client.installed(), wanted)
             model = {"name": choice["model"]["name"], "id": choice["model"]["id"], "digest": choice["digest"],
                      "reason": choice["reason"], "runtime_version": f"Ollama {self.client.version()}"}
             talk = history(earlier, message)
-            if not chat_id:
-                chat_id = self.record.add_job("chat", title)
-            step_id = self.record.start_step(chat_id, "reply", input=message, model=model,
-                                             details={"options": OPTIONS, "left_out": talk["left_out"]})
+            new_id = None if chat_id else self.record.add_job("chat", title)
+            chat_id = chat_id or new_id
+            try:
+                step_id = self.record.start_step(chat_id, "reply", input=message, model=model,
+                                                 details={"options": OPTIONS, "left_out": talk["left_out"]})
+                first = self._step(chat_id, step_id)
+            except Exception:
+                if new_id:
+                    self.record.delete_job(new_id)  # Leave no empty chat behind.
+                raise
             stream = self.client.chat(model["id"], talk["messages"], options=OPTIONS)
             events: "queue.Queue" = queue.Queue()
-            self._active = {"chat_id": chat_id, "step_id": step_id, "stream": stream}
-        events.put({"type": "start", "chat_id": chat_id, "title": title, "step": self._step(chat_id, step_id)})
-        threading.Thread(target=self._write, args=(chat_id, step_id, model["id"], stream, events), daemon=True).start()
+            events.put({"type": "start", "chat_id": chat_id, "title": title, "step": first})
+            worker = threading.Thread(target=self._write, args=(chat_id, step_id, model["id"], stream, events),
+                                      daemon=True)
+            self._active = {"chat_id": chat_id, "step_id": step_id, "stream": stream, "ended": False}
+            try:
+                worker.start()
+            except Exception:
+                self._active = None
+                raise
         return events
 
     def stop(self, step_id: int) -> bool:
         """Stops a reply. False if it had already finished."""
         with self._lock:
-            if not self._active or self._active["step_id"] != step_id:
+            if not self._active or self._active["step_id"] != step_id or self._active["ended"]:
                 return False
             self._active["stream"].stop()
             return True
+
+    def open(self, chat_id: str) -> Dict[str, Any]:
+        with self._lock:
+            return self._open(chat_id)
+
+    def _open(self, chat_id: str) -> Dict[str, Any]:
+        """The chat as recorded. A reply whose end could not be saved is marked as failed."""
+        chat = self.record.job(chat_id)
+        for step in chat["steps"]:
+            if step["state"] == "running" and not (self._active and self._active["step_id"] == step["id"]):
+                self.record.end_step(step["id"], "failed", error=NOT_SAVED)
+                step.update(state="failed", result="", error=NOT_SAVED)
+        return chat
 
     def delete(self, chat_id: str) -> None:
         """Deletes a chat, but never while its reply is being written or about to begin."""
@@ -105,6 +136,9 @@ class Chat:
                 if "text" in part:
                     text += part["text"]
                     events.put({"type": "text", "text": part["text"]})
+            # From here on it is too late to stop, so stop() says so.
+            with self._lock:
+                self._active["ended"] = True
             if stream.stopped:
                 state = "stopped"
             elif not text.strip():
@@ -117,13 +151,12 @@ class Chat:
             error = "The app had an unexpected problem while writing this reply."
             raise
         finally:
+            end = {"id": step_id, "state": "failed", "result": text, "error": NOT_SAVED}
             try:
                 self.record.end_step(step_id, state, result=text, error=error, details={
                     "stats": stream.stats, "cut_off": stream.done_reason == "length"})
+                end.update(state=state, error=error)
                 end = self._step(chat_id, step_id)
-            except Exception:
-                end = {"id": step_id, "state": "failed", "result": text, "error": "This reply could not be saved."}
-                raise
             finally:
                 # Another reply may begin only after this one is saved, and before the page hears that it ended.
                 with self._lock:

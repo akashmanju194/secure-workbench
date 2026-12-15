@@ -2,6 +2,7 @@
 
 
 import json
+import sqlite3
 from pathlib import Path
 from typing import Optional
 from urllib.parse import urlsplit
@@ -39,10 +40,14 @@ class Message(BaseModel):
 def create_app(database: Path = ROOT / "workspace" / "jobs.db", client: Optional[OllamaClient] = None) -> FastAPI:
     client = client or OllamaClient()
     record = JobRecord(database)
-    chats = Chat(client, record, list_models())
+    chats = Chat(client, record, list_models)
 
     # FastAPI's own /docs and /redoc pages load scripts from the internet, so they are off.
     app = FastAPI(title="Secure Workbench", docs_url=None, redoc_url=None, openapi_url=None)
+
+    @app.exception_handler(sqlite3.Error)
+    def record_problem(request: Request, problem: sqlite3.Error):
+        return JSONResponse({"detail": "The job record could not be read or written. Check the free disk space."}, 500)
 
     @app.middleware("http")
     async def keep_page_local(request: Request, call_next):
@@ -113,7 +118,7 @@ def create_app(database: Path = ROOT / "workspace" / "jobs.db", client: Optional
     @app.get("/api/chats/{chat_id}")
     def open_chat(chat_id: str):
         try:
-            return record.job(chat_id)
+            return chats.open(chat_id)
         except NotFound:
             raise HTTPException(404, "That chat does not exist. It may have been deleted.") from None
 

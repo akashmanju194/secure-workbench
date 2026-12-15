@@ -39,11 +39,11 @@ REPEATS = 3
 
 
 def footprint(pid):
-    """The process's highest memory footprint so far, from macOS itself."""
+    """The process's memory footprint now and at its highest, from macOS itself."""
     info = (ctypes.c_uint64 * 64)()  # rusage_info_v4: a 16-byte id, then 64-bit counters.
     if ctypes.CDLL(None).proc_pid_rusage(pid, 4, info):
-        return 0
-    return info[2 + 28]  # ri_lifetime_max_phys_footprint
+        return 0, 0
+    return info[2 + 7], info[2 + 28]  # ri_phys_footprint, ri_lifetime_max_phys_footprint
 
 
 def server_process(port):
@@ -65,19 +65,22 @@ class MemoryWatch(threading.Thread):
         self.server, self.finished = server, threading.Event()
         self.start_available = psutil.virtual_memory().available
         self.start_swap = psutil.swap_memory().used
+        self.seen, self.highest = set(), 0
         self.footprint, self.resident, self.lowest, self.swap = 0, 0, self.start_available, self.start_swap
 
     def run(self):
         while not self.finished.wait(0.1):
-            resident = peak = 0
+            resident = current = 0
             try:
                 for process in self.server.children(recursive=True):
                     resident += process.memory_info().rss
-                    peak += footprint(process.pid)
+                    now, highest = footprint(process.pid)
+                    current += now
+                    self.seen.add(process.pid)
+                    self.highest = max(self.highest, highest)
             except psutil.Error:
                 continue  # The process ended between two looks.
-            # Only processes that run side by side are added up.
-            self.footprint = max(self.footprint, peak)
+            self.footprint = max(self.footprint, current)
             self.resident = max(self.resident, resident)
             self.lowest = min(self.lowest, psutil.virtual_memory().available)
             self.swap = max(self.swap, psutil.swap_memory().used)
@@ -85,7 +88,12 @@ class MemoryWatch(threading.Thread):
     def result(self):
         self.finished.set()
         self.join()
-        return {"footprint_gb": round(self.footprint / GB, 2),
+        if not self.footprint:
+            raise SystemExit("The model's memory could not be read, so it cannot be measured.")
+        # With one process, macOS's own record of the highest point catches peaks between two looks.
+        # With several, their highest points may be at different times, so they are not added up.
+        peak = max(self.footprint, self.highest) if len(self.seen) == 1 else self.footprint
+        return {"footprint_gb": round(peak / GB, 2),
                 "resident_gb": round(self.resident / GB, 2),
                 "system_gb": round((self.start_available - self.lowest) / GB, 2),
                 "available_before_gb": round(self.start_available / GB, 2),
@@ -114,12 +122,13 @@ def ask(client, model, text, limit, context):
     started, first, stream = time.time(), None, client.chat(
         model, [{"role": "user", "content": text}],
         options={"num_ctx": context, "num_predict": limit, "temperature": 0, "seed": 42})
-    for _ in stream:
-        first = first or time.time() - started
+    for part in stream:
+        if "text" in part:
+            first = first or time.time() - started
     s = stream.stats
-    if not first or not s.get("eval_duration") or not s.get("prompt_eval_duration"):
+    if not first or not s.get("eval_duration") or not s.get("prompt_eval_duration") or "load_duration" not in s:
         raise SystemExit(f"{model} wrote nothing or sent no timings, so it cannot be measured.")
-    return {"first_word_s": round(first, 2), "load_s": round(s.get("load_duration", 0) / 1e9, 2),
+    return {"first_word_s": round(first, 2), "load_s": round(s["load_duration"] / 1e9, 2),
             "read_tokens": s["prompt_eval_count"],
             "read_per_s": round(s["prompt_eval_count"] / (s["prompt_eval_duration"] / 1e9), 1),
             "write_tokens": s["eval_count"], "write_per_s": round(s["eval_count"] / (s["eval_duration"] / 1e9), 1)}
@@ -154,6 +163,8 @@ def measure_search(client, server, model):
     for n in range(REPEATS):
         started = time.time()
         reply = call([long_text(n * 20 + k, 200) for k in range(16)])
+        if len(reply["embeddings"]) != 16:
+            raise SystemExit(f"{model} did not answer for every passage, so it cannot be measured.")
         runs.append((16 / (time.time() - started), reply["prompt_eval_count"]))
     memory = watch.result()
     return {"first_load_s": round(first["load_duration"] / 1e9, 2), "numbers_per_text": len(first["embeddings"][0]),
@@ -170,9 +181,8 @@ def main():
     server = server_process(client.port)
     installed = client.installed()
     report = json.loads(OUT.read_text()) if args.only and OUT.exists() else {"models": {}}
-    report.update(date=datetime.now(timezone.utc).isoformat(timespec="seconds"), ollama=client.version(),
-                  computer=f"{platform.machine()}, {round(psutil.virtual_memory().total / 2**30)} GB, "
-                           f"macOS {platform.mac_ver()[0]}")
+    about = {"ollama": client.version(), "computer": f"{platform.machine()}, "
+             f"{round(psutil.virtual_memory().total / 2**30)} GB, macOS {platform.mac_ver()[0]}"}
     for model in list_models():
         if args.only and model["role"] != args.only:
             continue
@@ -182,7 +192,8 @@ def main():
         print(f"{model['id']}: measuring", flush=True)
         result = (measure_search(client, server, model["id"]) if model["role"] == "search"
                   else measure_writer(client, server, model["id"], args.context))
-        report["models"][model["id"]] = {"digest": installed[model["id"]]["digest"],
+        report["models"][model["id"]] = {"date": datetime.now(timezone.utc).isoformat(timespec="seconds"), **about,
+                                         "digest": installed[model["id"]]["digest"],
                                          "disk_gb": round(installed[model["id"]]["size"] / GB, 2), **result}
         OUT.write_text(json.dumps(report, indent=2) + "\n")
         print(json.dumps(result, indent=2), flush=True)

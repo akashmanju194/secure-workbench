@@ -41,8 +41,20 @@ class CheckTests(unittest.TestCase):
         content = json.loads(self.manifest.read_text())
         content["layers"] = content["layers"][2:]
         self.manifest.write_text(json.dumps(content))
-        self.weights.unlink()
-        self.assertIn("missing file", self.problems())
+        self.assertIn("not the ones the publisher listed", self.problems())
+
+    def test_swapped_weights_are_found(self):
+        content = json.loads(self.manifest.read_text())
+        content["layers"][:2] = [self.blob(b"other weights")]
+        self.manifest.write_text(json.dumps(content))
+        self.assertIn("not the ones the publisher listed", self.problems())
+
+    def test_damaged_lists_are_reported_and_do_not_stop_the_check(self):
+        digest = hashlib.sha256(self.published).hexdigest()
+        (self.store / "blobs" / f"sha256-{digest}").write_text("{")
+        self.assertIn("damaged", self.problems())
+        self.manifest.write_text("[]")
+        self.assertIn("damaged", self.problems())
 
     def test_every_fault_is_found(self):
         self.assertIn("not the recorded one", self.problems(exact_version="0" * 64))

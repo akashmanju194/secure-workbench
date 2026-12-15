@@ -128,10 +128,15 @@ class GeneratorTests(unittest.TestCase):
                 self.make_sheet(INCH_ROW, unit="in", design_parameters=facts)
         for facts in [{"unit": "in"}, {"wall_thickness_in": 7}, {"thickness": '0.5"'}, {"thickness": "0.5 inches"},
                       {"t_min_req": "0.25 in"}, {"thickness": "0.25\u2033"}, {"thickness [in]": 0.25}, {"thickness": "2 cm"},
-                      {"corrosion_rate_in_per_year": 0.2}]:
+                      {"corrosion_rate_in_per_year": 0.2}, {"thickness": "0.5inches"}, {"thickness": "\u00bc\u2033"},
+                      {"wall_thickness": "0.006 m"}, {"thickness": "6 \u00b5m"}, {"corrosion_rate_in_yr": 0.02},
+                      {"wall_thickness": "-4 mm"}, {"wall_thickness": -4}, {"thickness_cm": 1}]:
             with self.subTest(facts), self.assertRaisesRegex(ValueError, "job's unit"):
                 self.make_sheet(ROW, design_parameters=facts)
         # A pipe size in inches is normal on a metric job, and "in" is also a word.
+        self.make_sheet(ROW, design_parameters={"thickness": "6.5 mm", "corrosion allowance": 0, "thk": "7mm",
+                                                "corrosion rate": "0.1 mm/yr", "t_min_req": None})
+        self.make_sheet(INCH_ROW, unit="in", design_parameters={"thickness": '0.5"', "corrosion rate (in/yr)": 0.01})
         self.make_sheet(ROW, design_parameters={"unit": "mm", "pipe size": "6 in", "thickness basis": "Measured in service"})
 
     def test_supplied_text_keeps_its_case_so_units_survive(self):
@@ -160,7 +165,7 @@ class GeneratorTests(unittest.TestCase):
 
     def test_sheet_refuses_missing_values(self):
         for key in ROW:
-            for empty in [None, "", "  ", "\u200b", "\u2800", float("nan")]:
+            for empty in [None, "", "  ", "\u200b", "\u2800", "\u034f", "\ufe0f", float("nan")]:
                 with self.subTest(key, empty=empty), self.assertRaisesRegex(ValueError, f"Row 2: {key} is missing"):
                     self.make_sheet(ROW, {**ROW, key: empty})
         with self.assertRaises(ValueError):

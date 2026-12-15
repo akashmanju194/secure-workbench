@@ -53,6 +53,9 @@ class OllamaTests(unittest.TestCase):
         cases = {"error part way": ([first, {"error": "out of memory"}], 200, "out of memory"),
                  "cut short": ([first], 200, "before finishing"),
                  "not JSON": ([b"<html>\n"], 200, "cannot be read"),
+                 "ended badly": ([first, {"done": True, "done_reason": "error"}], 200, "before finishing"),
+                 "not really done": ([first, {"done": "false"}], 200, "before finishing"),
+                 "another model": ([{**first, "model": "gemma4:12b"}], 200, "different model answered: gemma4:12b"),
                  "refused": ([], 500, "the model broke")}
         for name, (reply, status, words) in cases.items():
             self.fake.reply, self.fake.status = reply, status
@@ -96,6 +99,12 @@ class OllamaTests(unittest.TestCase):
         self.fake.loaded = ["gemma4:12b", "qwen3.5:9b"]
         self.client.unload_others("qwen3.5:9b")
         self.assertEqual(["qwen3.5:9b"], self.client.loaded())
+
+    def test_model_that_stays_in_memory_is_an_error(self):
+        self.fake.loaded = ["gemma4:12b"]
+        with mock.patch.object(self.client, "unload"), mock.patch.object(ollama, "UNLOAD_SECONDS", 0), \
+                self.assertRaisesRegex(OllamaError, "gemma4:12b did not leave memory"):
+            self.client.unload_others("qwen3.5:9b")
 
 
 if __name__ == "__main__":

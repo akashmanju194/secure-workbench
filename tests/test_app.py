@@ -1,6 +1,7 @@
 """The app chats with a local model, and says plainly what does not work."""
 
 import json
+import sqlite3
 import sys
 import tempfile
 import threading
@@ -11,6 +12,7 @@ from unittest import mock
 
 from fastapi.testclient import TestClient
 
+from server import app as app_module
 from server import chat as chat_module
 from server.app import create_app
 from server.ollama import OllamaClient
@@ -24,7 +26,8 @@ class AppTests(unittest.TestCase):
         self.addCleanup(folder.cleanup)
         self.fake = FakeOllama()
         self.addCleanup(self.fake.close)
-        self.app = create_app(Path(folder.name) / "jobs.db", OllamaClient(self.fake.url))
+        self.database = Path(folder.name) / "jobs.db"
+        self.app = create_app(self.database, OllamaClient(self.fake.url))
         self.client = TestClient(self.app, base_url="http://127.0.0.1:8080")
 
     def ask(self, message="Hello", **more):
@@ -99,11 +102,58 @@ class AppTests(unittest.TestCase):
         self.assertEqual(2, len(self.client.get(f"/api/chats/{chat_id}").json()["steps"]))
 
     def test_old_messages_that_do_not_fit_are_counted(self):
-        steps = [{"state": "done", "input": str(n), "result": "x" * 7000} for n in range(4)]
-        steps.append({"state": "failed", "input": "broken", "result": ""})
+        steps = [{"state": "done", "details": {}, "input": str(n), "result": "x" * 7000} for n in range(4)]
+        steps.append({"state": "failed", "details": {}, "input": "broken", "result": ""})
         talk = chat_module.history(steps, "New")
         self.assertEqual(["2", "3", "New"], [m["content"] for m in talk["messages"] if m["role"] == "user"])
         self.assertEqual(2, talk["left_out"])
+
+    def test_model_is_told_which_replies_are_incomplete(self):
+        steps = [{"state": "stopped", "details": {}, "input": "1", "result": "Half"},
+                 {"state": "done", "details": {"cut_off": True}, "input": "2", "result": "Most"},
+                 {"state": "done", "details": {"cut_off": False}, "input": "3", "result": "All"}]
+        answers = [m["content"] for m in chat_module.history(steps, "New")["messages"] if m["role"] == "assistant"]
+        self.assertEqual([True, True, False], ["not complete" in a for a in answers])
+
+    def test_reply_that_cannot_be_saved_does_not_block_the_chat(self):
+        with mock.patch.object(chat_module.JobRecord, "end_step", side_effect=sqlite3.OperationalError), \
+                mock.patch("threading.excepthook"):
+            events = self.ask()
+        self.assertIn("could not be saved", events[-1]["step"]["error"])
+        chat_id = events[0]["chat_id"]
+        step = self.client.get(f"/api/chats/{chat_id}").json()["steps"][0]
+        self.assertEqual("failed", step["state"])
+        self.assertEqual("done", self.ask("Again", chat_id=chat_id)[-1]["step"]["state"])
+
+    def test_reply_that_cannot_begin_leaves_nothing_behind(self):
+        for method in ["start_step", "job"]:
+            with self.subTest(method), mock.patch.object(chat_module.JobRecord, method, side_effect=sqlite3.OperationalError):
+                response = TestClient(self.app, base_url="http://127.0.0.1:8080", raise_server_exceptions=False).post(
+                    "/api/chat", json={"message": "Hello"})
+                self.assertEqual(500, response.status_code)
+                self.assertIn("job record", response.json()["detail"])
+            self.assertEqual([], self.client.get("/api/chats").json()["chats"])
+        self.assertEqual("done", self.ask()[-1]["step"]["state"])
+
+    def test_stop_after_the_end_says_it_was_too_late(self):
+        end_step, stops = chat_module.JobRecord.end_step, []
+
+        def late(record, step_id, state, **more):
+            stops.append(self.client.post(f"/api/replies/{step_id}/stop").json()["stopped"])
+            end_step(record, step_id, state, **more)
+
+        with mock.patch.object(chat_module.JobRecord, "end_step", late):
+            self.assertEqual("done", self.ask()[-1]["step"]["state"])
+        self.assertEqual([False], stops)
+
+    def test_new_scores_change_the_choice_and_the_status_together(self):
+        models = [{**m, "scores": {"passed": 20, "total": 24} if m["role"] == "main_backup" else None}
+                  for m in app_module.list_models()]
+        with mock.patch.object(app_module, "list_models", lambda: models):
+            app = create_app(self.database.with_name("other.db"), OllamaClient(self.fake.url))
+            client = TestClient(app, base_url="http://127.0.0.1:8080")
+            self.assertIn("Gemma", client.get("/api/status").json()["features"][0]["detail"])
+            self.assertIn('"model_id": "gemma4:12b"', client.post("/api/chat", json={"message": "Hi"}).text)
 
     def test_missing_model_gives_an_error_and_no_answer(self):
         self.fake.models = []

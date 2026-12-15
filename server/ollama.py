@@ -10,11 +10,13 @@ import json
 import re
 import socket
 import threading
+import time
 from typing import Any, Dict, Iterator, List, Optional
 
 DEFAULT_URL = "http://127.0.0.1:11434"
 CONNECT_SECONDS = 5
 REPLY_SECONDS = 300  # Longest wait for the next piece of a reply, including loading the model.
+UNLOAD_SECONDS = 30  # Longest wait for a model to leave memory.
 COUNTERS = ["total_duration", "load_duration", "prompt_eval_count", "prompt_eval_duration",
             "eval_count", "eval_duration"]
 
@@ -59,14 +61,18 @@ class ChatStream:
             response = self._client._send(connection, "POST", "/api/chat", self._body)
             for line in response:
                 part = _json(line)
+                if part.get("model", self._body["model"]) != self._body["model"]:
+                    raise OllamaError(f"A different model answered: {part['model']}.")
                 if part.get("error"):
                     raise OllamaError(f"The model failed: {part['error']}")
                 message = part.get("message") or {}
                 for key, name in [("thinking", "thinking"), ("content", "text")]:
                     if message.get(key):
                         yield {name: message[key]}
-                if part.get("done"):
-                    self.done_reason = part.get("done_reason", "")
+                if part.get("done") is True:
+                    self.done_reason = part.get("done_reason")
+                    if self.done_reason not in ("stop", "length"):
+                        raise OllamaError("The model stopped before finishing its reply.")
                     self.stats = {key: part[key] for key in COUNTERS if key in part}
                     return
             if not self.stopped:
@@ -113,6 +119,11 @@ class OllamaClient:
         for other in self.loaded():
             if other != model:
                 self.unload(other)
+        deadline = time.monotonic() + UNLOAD_SECONDS
+        while left := [other for other in self.loaded() if other != model]:
+            if time.monotonic() > deadline:
+                raise OllamaError(f"{left[0]} did not leave memory, so there is no room for another model.")
+            time.sleep(0.2)
 
     def chat(self, model: str, messages: List[Dict[str, str]], *, think: bool = False,
              options: Optional[Dict[str, Any]] = None, format: Optional[Dict[str, Any]] = None) -> ChatStream:

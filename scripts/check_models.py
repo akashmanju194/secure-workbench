@@ -32,17 +32,21 @@ def check(model, store=STORE):
     manifest = store / "manifests" / "registry.ollama.ai" / "library" / name / tag
     if not manifest.is_file():
         return {"problems": ["not installed"]}
-    content = json.loads(manifest.read_text())
     problems, size = [], 0
-    parts = [content["config"], *content["layers"]]
-    # Ollama rewrites the manifest when it installs a model, and keeps the published one
-    # beside it. Every file the publisher listed must be here too.
-    published = [part["digest"] for part in parts if part.get("mediaType") == PUBLISHED]
-    if published:
-        original = store / "blobs" / published[0].replace(":", "-")
-        if original.is_file():
-            listed = json.loads(original.read_text())
-            parts += [listed["config"], *listed["layers"]]
+    try:
+        content = json.loads(manifest.read_text())
+        parts = [content["config"], *content["layers"]]
+        # Ollama rewrites the manifest when it installs a model, and keeps the published one
+        # beside it. Both must list the same files, apart from the published manifests themselves.
+        published = [part["digest"] for part in parts if part.get("mediaType") == PUBLISHED]
+        if published:
+            listed = json.loads((store / "blobs" / published[0].replace(":", "-")).read_text())
+            original = {part["digest"] for part in [listed["config"], *listed["layers"]]}
+            here = {part["digest"] for part in parts if "manifest" not in part.get("mediaType", "")}
+            if here != original:
+                problems.append("its files are not the ones the publisher listed")
+    except (OSError, ValueError, KeyError, TypeError):
+        return {"problems": ["its list of files is damaged"]}
     files = {part["digest"]: part["size"] for part in parts}  # Some entries repeat. Each is checked once.
     for digest, expected in files.items():
         blob = store / "blobs" / digest.replace(":", "-")

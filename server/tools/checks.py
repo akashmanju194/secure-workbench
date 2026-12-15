@@ -2,10 +2,11 @@
 
 import math
 import re
+import unicodedata
 from typing import Any, Dict, List
 
 TO_BE_FILLED = "To be filled"
-BLANKS = "\u2800\u3164\u115f\u1160\uffa0"  # Characters that count as printable but show nothing.
+BLANKS = "\u2800\u3164\u115f\u1160\uffa0"  # Characters that count as letters or symbols but show nothing.
 LENGTH_UNITS = ("mm", "in")
 METHOD_LABEL = "Calculation method not yet reviewed by a qualified engineer"
 
@@ -14,7 +15,8 @@ def is_missing(value: Any) -> bool:
     """None, NaN and text with nothing to see in it are missing. Zero is a real value."""
     if value is None or (isinstance(value, float) and math.isnan(value)):
         return True
-    return isinstance(value, str) and not any(c.isprintable() and not c.isspace() and c not in BLANKS for c in value)
+    # Letters, numbers, punctuation and symbols can be seen. Spaces, marks and control characters cannot.
+    return isinstance(value, str) and not any(unicodedata.category(c)[0] in "LNPS" and c not in BLANKS for c in value)
 
 
 def text(value: Any) -> str:
@@ -50,25 +52,33 @@ def length_unit(value: Any, name: str) -> str:
     return value
 
 
+UNIT_WORDS = {"mm": r"mm|millimet(?:re|er)s?", "in": r"in|inch|inches|\"|\u2033"}
+
+
 def check_thickness_unit(name: str, value: Any, unit: str) -> None:
-    """Stops if a fact about thickness is in another unit than the job's unit.
+    """Stops if a fact about thickness is not a plain number in the job's unit.
 
     Other facts are left alone: a pipe size in inches is normal on a metric job.
     """
-    name = name.replace("_", " ").lower().strip()
-    if not re.search(r"^((length|thickness) )?units?$|thk|thick|corrosion|\bt ?min\b", name):
+    label = name.replace("_", " ").lower().strip()
+    value = text(value)
+    problem = ValueError(f"{name}: {value!r} must be in the job's unit, {unit}")
+    if re.fullmatch(r"((length|thickness) )?units?", label):
+        if value != unit:
+            raise problem
         return
-    value = text(value).lower()
-    fact = f"{name} {value}"
-    found = set(re.findall(r"(?:\b|\d)(cm|mils?|thou|centimet\w*)\b", fact))
-    if re.search(r"(\b|\d)mm\b|millimet", fact):
-        found.add("mm")
-    # "in" is also a word, so it counts only after a number, in brackets, before "per year", or standing alone.
-    if (re.search(r"""\d\s*(in\b|["\u2033])|[(\[]in\b|\binch|\bin ?(/|per) ?y""", fact)
-            or name.endswith(" in") or value == "in"):
-        found.add("in")
-    if found - {unit}:
-        raise ValueError(f"{name} is in {' and '.join(sorted(found))}, but the job's unit is {unit}")
+    if not re.search(r"thk|thick|corrosion|\bt ?min\b", label):
+        return
+    # A unit in the name. "in" is also a word, so it counts only in brackets, at the end, or before "per year".
+    if re.search(r"\b(cm|mils?|thou|um|\u00b5m)\b", label):
+        raise problem
+    named = {"mm": r"\bmm\b|millimet", "in": r"[(\[]in\b|\binch|\bin$|\bin ?(/|per)? ?y"}
+    if any(re.search(pattern, label) for other, pattern in named.items() if other != unit):
+        raise problem
+    # A value with a number in it must be that number, at zero or above, and at most the job's unit.
+    if any(c.isnumeric() for c in value) and not re.fullmatch(
+            rf"\d*\.?\d+\s*(({UNIT_WORDS[unit]})(\s*(/|per)\s*(yr|year|y))?)?", value.lower()):
+        raise problem
 
 
 def columns(rows: List[Dict[str, Any]]) -> List[str]:

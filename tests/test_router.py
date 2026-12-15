@@ -30,14 +30,18 @@ class RouterTests(unittest.TestCase):
         self.assertEqual("A", choose("chat", [scored(A, 20), scored(B, 20)], ALL)["model"]["name"])
         choice = choose("chat", MODELS, ALL)
         self.assertEqual("A", choice["model"]["name"])
-        self.assertIn("None of the models is tested yet", choice["reason"])
+        self.assertIn("It is not tested yet", choice["reason"])
         self.assertEqual("B", choose("chat", [A, scored(B, 1)], ALL)["model"]["name"])
 
     def test_missing_model_is_named(self):
         only_b = {"b:1": ALL["b:1"]}
         choice = choose("chat", [scored(A, 20), scored(B, 18)], only_b)
         self.assertEqual("B", choice["model"]["name"])
-        self.assertIn("A scored higher but is not installed", choice["reason"])
+        self.assertIn("A is not installed (20 of 24 on our tests)", choice["reason"])
+        # A tested model that is missing must not be described as untested, and the reverse.
+        reason = choose("chat", [scored(A, 0), B], only_b)["reason"]
+        self.assertIn("It is not tested yet", reason)
+        self.assertIn("A is not installed (0 of 24 on our tests)", reason)
         with self.assertRaisesRegex(NoModel, r"A \(a:1\) or B \(b:1\) is not installed"):
             choose("chat", MODELS, {})
 

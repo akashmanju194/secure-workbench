@@ -64,6 +64,8 @@ class JobTests(unittest.TestCase):
         self.record.end_step(step, "failed", error="Broke.")
         with self.assertRaises(NotFound):
             self.record.end_step(step, "done", result="Fine.")
+        with self.assertRaises(NotFound):
+            self.record.add_file(step, "output", Path(__file__))
 
     def test_delete_removes_the_text_from_the_disk(self):
         secret = "a-secret-sentence"

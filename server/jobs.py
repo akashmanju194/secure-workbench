@@ -170,5 +170,7 @@ class JobRecord:
         """Records a file a step read or made, with a fingerprint of its contents."""
         data = Path(path).read_bytes()
         with self._write() as db:
+            if not db.execute("SELECT 1 FROM steps WHERE id = ? AND state = 'running'", (step_id,)).fetchone():
+                raise NotFound("That step is not running.")
             db.execute("INSERT INTO files (step_id, direction, name, path, size, sha256) VALUES (?, ?, ?, ?, ?, ?)",
                        (step_id, direction, Path(path).name, str(path), len(data), hashlib.sha256(data).hexdigest()))

@@ -5,7 +5,7 @@ const UNVERIFIED = 'Unverified: written by the model from memory. No source or c
 
 let chatId = null;      // The open chat. Empty for a new one.
 let running = null;     // The reply being written in the open chat, as {id}. Empty when there is none.
-let sending = false;    // A message is on its way and its reply has not begun.
+let sending = null;     // The message on its way, until its reply begins. Only its own send() may clear it.
 let opening = 0;        // Goes up each time a chat is asked for, so only the last one opens.
 let view = 0;           // Goes up when another chat is opened, so late events are ignored.
 
@@ -69,7 +69,7 @@ function notes(step) {
   if (step.state === 'stopped') add('You stopped this reply, so it is not complete.', 'warn');
   if (step.state === 'failed') add(`No complete answer. ${step.error}`, 'warn');
   if (step.details.cut_off) add('This reply reached its length limit, so the end is missing.', 'warn');
-  if (step.details.left_out) add(`The ${step.details.left_out} oldest messages did not fit, so the model did not see them.`, 'warn');
+  if (step.details.left_out) add(`The oldest part of this chat did not fit, so the model did not see it (questions with their replies: ${step.details.left_out}).`, 'warn');
   if (step.result) add(UNVERIFIED);
   add(`Model: ${step.model_name}. ${step.model_reason}`);
   const stats = step.details.stats;
@@ -183,10 +183,16 @@ async function send(event) {
   if (!message || running || sending) return;
   const thisView = view;
   opening += 1;  // The message belongs to the chat on screen, so do not switch away now.
-  sending = true;
+  const mine = {};
+  sending = mine;
+  const settle = () => {
+    if (sending === mine) sending = null;
+    updateSend();
+  };
   updateSend();
   showProblem('');
   $('prompt').value = '';
+  let started = false;
   let step = null;
   let draw = null;
   try {
@@ -206,8 +212,8 @@ async function send(event) {
       for (const line of lines) {
         const part = JSON.parse(line);
         if (part.type === 'start') {
-          sending = false;
-          updateSend();
+          started = true;
+          settle();
           loadChats();
         }
         if (thisView !== view) continue;
@@ -231,15 +237,21 @@ async function send(event) {
         }
       }
     }
+    if (!started) throw new Error('The app closed the connection before the reply began.');
     if (thisView === view && step && step.state === 'running') throw new Error('The connection to the app was lost. Open this chat again to see the reply.');
   } catch (error) {
-    // Nothing was saved, so give the message back unless something new was typed.
-    if (!step && !$('prompt').value) $('prompt').value = message;
     if (thisView === view) setRunning(null);
-    if (thisView === view || !step) showProblem(error.message);
+    // A message that was not saved goes back in the box, or is shown if the box is in use or another chat is open.
+    if (!started && thisView === view && !$('prompt').value) {
+      $('prompt').value = message;
+      showProblem(error.message);
+    } else if (!started) {
+      showProblem(`${error.message} This message was not sent: "${message}"`);
+    } else if (thisView === view) {
+      showProblem(error.message);
+    }
   }
-  sending = false;
-  updateSend();
+  settle();
   loadChats();
   loadStatus();
 }

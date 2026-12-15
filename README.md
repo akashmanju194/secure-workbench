@@ -24,7 +24,8 @@ is not made at all if a reading is missing or impossible.
 
 Chat answers come from the model's memory, so each one is marked as unverified.
 Each reply shows which model wrote it and why that model was picked. If a model is
-missing or fails, the page shows an error and no answer.
+missing, the page shows an error and no answer. If a model fails part way, what it
+wrote so far stays on the page, marked as not complete.
 
 Every reply is also a step in the job record, a local database in
 `workspace/jobs.db`. It holds the question, the answer, the model's exact version
@@ -51,8 +52,8 @@ and `pillow`, and the measurements need `psutil`.
 
 Then open http://127.0.0.1:8080. The app listens only on this computer.
 
-Chat also needs [Ollama](https://ollama.com) and at least one model from
-`config/models.yaml`. The app never downloads a model itself. In a second terminal,
+Chat also needs [Ollama](https://ollama.com) and at least one model that can chat:
+`qwen3.5:9b`, `gemma4:12b` or `qwen3.5:4b`. The app never downloads a model itself. In a second terminal,
 start the model server for this computer only, with its cloud features off:
 
 ```bash
