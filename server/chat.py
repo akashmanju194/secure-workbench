@@ -9,9 +9,10 @@ from server.ollama import OllamaClient, OllamaError
 from server.router import choose
 
 CONTEXT_TOKENS = 8192  # Text the model can hold at once, question and reply together.
-REPLY_TOKENS = 2048    # Longest reply.
-# Room for old messages, in characters. Three characters a token is a cautious guess for English.
-HISTORY_CHARACTERS = (CONTEXT_TOKENS - REPLY_TOKENS) * 3
+REPLY_TOKENS = 1024    # Longest reply, about 700 words.
+# Most text sent with one question, earlier messages included: about 3,000 to 4,000 tokens.
+# More would fit the model, but this Mac needs minutes and several more GB to read it.
+HISTORY_CHARACTERS = 12000
 OPTIONS = {"num_ctx": CONTEXT_TOKENS, "num_predict": REPLY_TOKENS, "temperature": 0.3}
 
 INSTRUCTIONS = (
@@ -32,20 +33,24 @@ class Busy(Exception):
 def history(steps: List[Dict[str, Any]], message: str) -> Dict[str, Any]:
     """The newest earlier messages that fit, and how many were left out."""
     past = [s for s in steps if s["state"] in ("done", "stopped") and s["result"]]
-    room = HISTORY_CHARACTERS - len(INSTRUCTIONS) - len(message)
-    kept = []
-    for step in reversed(past):
-        room -= len(step["input"]) + len(step["result"])
-        if room < 0:
-            break
-        kept.insert(0, step)
+    sizes = [len(s["input"]) + len(s["result"]) for s in past] + [len(message)]
+    first = size = 0
+    for n, length in enumerate(sizes):
+        size += length
+        if size > HISTORY_CHARACTERS:
+            # Old messages go in batches, because the model must read everything again each time the start changes.
+            room = HISTORY_CHARACTERS if n == len(past) else HISTORY_CHARACTERS / 2
+            while first < n and size > room:
+                size -= sizes[first]
+                first += 1
+    kept = past[first:]
     messages = [{"role": "system", "content": INSTRUCTIONS}]
     for step in kept:
         answer = step["result"]
         if step["state"] == "stopped" or step["details"].get("cut_off"):
             answer += "\n[This reply ended early and is not complete.]"
         messages += [{"role": "user", "content": step["input"]}, {"role": "assistant", "content": answer}]
-    return {"messages": messages + [{"role": "user", "content": message}], "left_out": len(past) - len(kept)}
+    return {"messages": messages + [{"role": "user", "content": message}], "left_out": first}
 
 
 class Chat:

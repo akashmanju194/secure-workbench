@@ -102,11 +102,19 @@ class AppTests(unittest.TestCase):
         self.assertEqual(2, len(self.client.get(f"/api/chats/{chat_id}").json()["steps"]))
 
     def test_old_messages_that_do_not_fit_are_counted(self):
-        steps = [{"state": "done", "details": {}, "input": str(n), "result": "x" * 7000} for n in range(4)]
+        steps = [{"state": "done", "details": {}, "input": str(n), "result": "x" * 2999} for n in range(4)]
         steps.append({"state": "failed", "details": {}, "input": "broken", "result": ""})
-        talk = chat_module.history(steps, "New")
-        self.assertEqual(["2", "3", "New"], [m["content"] for m in talk["messages"] if m["role"] == "user"])
-        self.assertEqual(2, talk["left_out"])
+        asked = lambda talk: [m["content"] for m in talk["messages"] if m["role"] == "user"]
+        everything = chat_module.history(steps[:3], "New")
+        self.assertEqual((["0", "1", "2", "New"], 0), (asked(everything), everything["left_out"]))
+        # Four exchanges fill the limit exactly, so one more message pushes out only what it must.
+        self.assertEqual(["1", "2", "3", "New"], asked(chat_module.history(steps, "New")))
+        # Later on the start moves in batches, and stays put in between.
+        more = [{**steps[0], "input": str(n)} for n in range(6)]
+        self.assertEqual(["3", "3"], [asked(chat_module.history(more[:n], "New"))[0] for n in (5, 6)])
+        self.assertEqual(3, chat_module.history(more, "New")["left_out"])
+        # The question itself is always sent, whatever its length.
+        self.assertEqual(["y" * 12000], asked(chat_module.history(steps, "y" * 12000)))
 
     def test_model_is_told_which_replies_are_incomplete(self):
         steps = [{"state": "stopped", "details": {}, "input": "1", "result": "Half"},

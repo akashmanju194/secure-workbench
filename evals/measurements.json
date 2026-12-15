@@ -1,0 +1,136 @@
+{
+  "models": {
+    "qwen3.5:9b": {
+      "date": "2026-12-15T20:31:08+00:00",
+      "ollama": "0.40.22",
+      "computer": "arm64, 16 GB, macOS 26.6.2",
+      "low_power_mode": true,
+      "digest": "d63f830f28d515fefea546f213fca7a75e9dd5176ef51a6deabc952d1c99a911",
+      "disk_gb": 7.64,
+      "context": 8192,
+      "first_load_s": 5.43,
+      "first_word_after_load_s": 5.89,
+      "reload_s": 5.23,
+      "first_word_when_loaded_s": 0.74,
+      "write_per_s": 5.5,
+      "long_text": {
+        "read_tokens": 5803,
+        "read_per_s": 35907.7,
+        "first_word_s": 1.14,
+        "write_per_s": 5.2
+      },
+      "memory": {
+        "footprint_gb": 8.66,
+        "resident_gb": 4.47,
+        "system_gb": 8.03,
+        "available_before_gb": 10.48,
+        "lowest_available_gb": 2.45,
+        "swap_added_gb": 0.03
+      }
+    },
+    "gemma4:12b": {
+      "date": "2026-12-15T20:38:12+00:00",
+      "ollama": "0.40.22",
+      "computer": "arm64, 16 GB, macOS 26.6.2",
+      "low_power_mode": true,
+      "digest": "c7597fc90b86aff6965317f37dd5465402284e26382d9b4bf2dfe3ef1491f4b6",
+      "disk_gb": 7.71,
+      "context": 8192,
+      "first_load_s": 4.73,
+      "first_word_after_load_s": 5.68,
+      "reload_s": 4.83,
+      "first_word_when_loaded_s": 0.94,
+      "write_per_s": 4.5,
+      "long_text": {
+        "read_tokens": 5803,
+        "read_per_s": 34.8,
+        "first_word_s": 169.04,
+        "write_per_s": 3.8
+      },
+      "memory": {
+        "footprint_gb": 11.26,
+        "resident_gb": 5.1,
+        "system_gb": 9.71,
+        "available_before_gb": 10.86,
+        "lowest_available_gb": 1.14,
+        "swap_added_gb": 0.09
+      }
+    },
+    "qwen3.5:4b": {
+      "date": "2026-12-15T20:41:11+00:00",
+      "ollama": "0.40.22",
+      "computer": "arm64, 16 GB, macOS 26.6.2",
+      "low_power_mode": true,
+      "digest": "7f3251fa6878a78a606bcb3c074283306e5ad2ea411a7774a9dd98a4bc7f2d13",
+      "disk_gb": 3.97,
+      "context": 8192,
+      "first_load_s": 2.23,
+      "first_word_after_load_s": 3.5,
+      "reload_s": 1.53,
+      "first_word_when_loaded_s": 0.36,
+      "write_per_s": 9.6,
+      "long_text": {
+        "read_tokens": 5803,
+        "read_per_s": 110.1,
+        "first_word_s": 52.88,
+        "write_per_s": 8.5
+      },
+      "memory": {
+        "footprint_gb": 7.87,
+        "resident_gb": 4.13,
+        "system_gb": 8.06,
+        "available_before_gb": 11.4,
+        "lowest_available_gb": 3.34,
+        "swap_added_gb": 0.0
+      }
+    },
+    "glm-ocr:q8_0": {
+      "date": "2026-12-15T20:41:45+00:00",
+      "ollama": "0.40.22",
+      "computer": "arm64, 16 GB, macOS 26.6.2",
+      "low_power_mode": true,
+      "digest": "6e5935a916fc8d6878a67c60c2b99648f54e10b4a4af4cbbfb2c308953000e5f",
+      "disk_gb": 1.82,
+      "context": 8192,
+      "first_load_s": 2.33,
+      "first_word_after_load_s": 2.6,
+      "reload_s": 1.05,
+      "first_word_when_loaded_s": 0.04,
+      "write_per_s": 46.3,
+      "long_text": {
+        "read_tokens": 6282,
+        "read_per_s": 435.2,
+        "first_word_s": 14.44,
+        "write_per_s": 35.7
+      },
+      "memory": {
+        "footprint_gb": 1.63,
+        "resident_gb": 2.39,
+        "system_gb": 3.43,
+        "available_before_gb": 11.17,
+        "lowest_available_gb": 7.74,
+        "swap_added_gb": 0.0
+      }
+    },
+    "qwen3-embedding:0.6b": {
+      "date": "2026-12-15T20:42:17+00:00",
+      "ollama": "0.40.22",
+      "computer": "arm64, 16 GB, macOS 26.6.2",
+      "low_power_mode": true,
+      "digest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+      "disk_gb": 0.64,
+      "first_load_s": 1.32,
+      "numbers_per_text": 1024,
+      "passages_per_s": 1.7,
+      "tokens_per_passage": 420,
+      "memory": {
+        "footprint_gb": 0.56,
+        "resident_gb": 1.26,
+        "system_gb": 1.47,
+        "available_before_gb": 10.13,
+        "lowest_available_gb": 8.66,
+        "swap_added_gb": 0.0
+      }
+    }
+  }
+}

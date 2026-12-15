@@ -127,9 +127,13 @@ def empty(client, server):
     time.sleep(3)
 
 
+RUN = int(time.time()) % 1_000_000  # Makes the text of every run new.
+
+
 def long_text(number, words):
-    """Invented filler with no repeats, so the server cannot reuse earlier work."""
-    return f"Log {number}. " + " ".join(f"Shelf {number * 7 + n} holds {n * 3 + 5} boxes." for n in range(words // 5))
+    """Invented filler with no repeats, so the server cannot reuse what it read before."""
+    number += RUN
+    return f"Log {number}. " + " ".join(f"Shelf {number % 1000 * 7 + n} holds {n * 3 + 5} boxes." for n in range(words // 5))
 
 
 def ask(client, model, text, limit, context):
@@ -156,6 +160,8 @@ def measure_writer(client, server, model, context):
     again = [ask(client, model, f"{WRITE} Version {n}.", 256, context) for n in range(REPEATS)]
     # Nearly fills the context, which is when memory is at its highest.
     full = ask(client, model, long_text(1, 2400) + " Summarise the log in one sentence.", 128, context)
+    if full["read_per_s"] > 5000:
+        raise SystemExit(f"{model} reused text it had read before, so it cannot be measured.")
     memory = watch.result()
     empty(client, server)
     reload = ask(client, model, WRITE, 8, context)

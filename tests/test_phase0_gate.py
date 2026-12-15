@@ -85,6 +85,12 @@ class Phase0Gate(unittest.TestCase):
             self.assertTrue(OUTSIDE.search(text), text)
         self.assertIsNone(OUTSIDE.search("x = 1; // a comment"))
 
+    def test_model_server_starts_local_and_keeps_no_copies(self):
+        script = (ROOT / "scripts/run_ollama.sh").read_text(encoding="utf-8")
+        for line in ["OLLAMA_HOST=127.0.0.1:11434", "OLLAMA_NO_CLOUD=1", "OLLAMA_KV_CACHE_DISK_SIZE=0",
+                     "OLLAMA_MAX_LOADED_MODELS=1"]:
+            self.assertIn(f"export {line}\n", script)
+
     def test_old_files_are_gone(self):
         gone = [
             "server/agent.py", "data/sop_knowledge_base", "data/sample_scans",

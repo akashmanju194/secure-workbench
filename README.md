@@ -31,6 +31,10 @@ Every reply is also a step in the job record, a local database in
 `workspace/jobs.db`. It holds the question, the answer, the model's exact version
 and the settings. Deleting a chat deletes its record. The file is not encrypted.
 
+By default Ollama also saves its own copy of each conversation on disk for up to a
+day. Our start script switches that off. If you start Ollama another way, those
+copies stay in `~/Library/Caches/ollama` after you delete a chat.
+
 ## How it is meant to work
 
 - The model reads, plans and writes. Ordinary code calculates and checks.
