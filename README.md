@@ -1,119 +1,69 @@
-# AegisWorkbench: Sovereign On-Premise Agentic AI Workbench
+# Secure Workbench
 
-> **A 100% self-hosted, air-gapped AI workbench powered by open-weight multimodal LLMs for confidential industrial, refinery, PSU, and defense engineering work.**
+A private assistant for confidential work, designed to run on one computer with
+open-weight models. It is a student project for Smart India Hackathon 2026,
+problem statement 26117 (MRPL).
 
----
+## What works today
 
-## 📌 Executive Summary & Problem Formulation
+This is an early build. The app opens and shows what is planned. **None of the
+features below works yet, and the page says so.**
 
-Refineries, public sector undertakings (PSUs), defense-linked manufacturing plants, and government bodies generate sensitive intellectual property on a daily basis:
-- **Piping & Instrumentation Diagrams (P&IDs)** and process schematics
-- **Non-Destructive Testing (NDT) inspection logs** and sensor thickness data
-- **Engineering calculations** (ASME B31.3, API 570, pressure drop, stress analysis)
-- **Board approval notes and tender notes**
-- **Proprietary code** for internal telemetry tools
+| Feature | State |
+| --- | --- |
+| Chat with a local model | Not available yet |
+| Scanned inspection report to approval note | Not available yet |
+| Questions answered from documents, with page references | Not available yet |
+| Writing and running code in a sandbox | Not available yet |
+| Network traffic measured from outside the app | Not available yet |
 
-None of this confidential data can leave the premises to public cloud AI assistants (such as Claude, ChatGPT, or Codex). **AegisWorkbench** runs entirely on the organization's own workstation or GPU server with **verifiable zero WAN egress**, multi-model auto-routing, sandboxed Python computation, and official office deliverable generation (.docx, .xlsx, .pptx).
+The Word, Excel and PowerPoint generators exist in `server/tools/`, but the app
+does not use them yet. They take every name and number from the caller, and write
+"To be filled" where a fact is missing.
 
----
+## How it is meant to work
 
-## 🚀 Key Architectural Capabilities
+- The model reads, plans and writes. Ordinary code calculates and checks.
+- A person confirms the readings, and approves the note before it is final.
+- Models are replaceable. Each must pass our own tests to keep its role.
 
-### 1. Dynamic Task-Aware Model Router
-The system is not locked to a single model. It dynamically routes incoming engineering tasks to specialized open-weight models:
-- **General Reasoning & ReAct Planner:** `Qwen2.5-7B-Instruct`
-- **Engineering Calculations & Code Sandbox:** `Qwen2.5-Coder-7B-Instruct`
-- **Multimodal Visual Inspection (P&ID & Scans):** `Qwen2.5-VL-7B-Instruct`
-- **Future Models:** Simply declared in `config/models.yaml` without application redesign.
+Calculation methods have not been reviewed by a qualified engineer. Results are a
+student demonstration and must not be used for real equipment.
 
-### 2. Multi-Step Agentic ReAct Engine
-Iterative multi-step planning and tool dispatching:
-- **Isolated Code Runner:** Sandboxed Python execution with runtime socket blocking (`socket.socket` disallowed) and automatic plot generation.
-- **Office Deliverable Generation:**
-  - Standard PSU **Note for Approval** (`.docx`) with formal hierarchy and signature blocks.
-  - Engineering Calculation Workbooks (`.xlsx`) with live formulas and conditional formatting.
-  - Executive Review Presentations (`.pptx`) for P&ID safety audits.
-- **On-Premise Grounding (RAG):** Clause-level citations from local refinery standards (`OISD-STD-118`, `API 570`, `ASME B31.3`).
+## Run it
 
-### 3. Verifiable Sovereignty & Air-Gap Packet Monitor
-- Live kernel socket monitor verifying loopback-only binding (`127.0.0.1:8080`).
-- Real-time WAN egress byte counter proving **0 Bytes Egress**.
-- One-click cryptographic-ready audit report export proving data sovereignty during internal security audits.
+You need Python 3.10 or later and these packages: `fastapi`, `uvicorn`, `pyyaml`,
+`python-docx`, `openpyxl`, `python-pptx`. The tests also need `httpx`.
 
----
-
-## 🧪 The 3 Demonstrable Industrial Scenarios
-
-| Scenario | Input | Agent Action | Deliverable Produced |
-| :--- | :--- | :--- | :--- |
-| **1. NDT Scan to Approval Note** | Scanned Ultrasonic Inspection Sheet (`11-E-102B`) | `Qwen2.5-VL` extracts readings -> `Qwen2.5-Coder` runs API 570 remaining life calculation in sandbox -> Flags $<1.1\text{ yr}$ critical limit. | **Official PSU Note for Approval (`.docx`)** with multi-tier approval hierarchy. |
-| **2. ASME B31.3 Pipe Calculation** | Design pressure, temperature, pipe OD, material spec | `Qwen2.5-Coder` executes paragraph 304.1.2 calculation in sandbox -> plots pressure envelope curve. | **Interactive Engineering Calculation Workbook (`.xlsx`)** with dynamic formulas. |
-| **3. P&ID Schematic Defect Audit** | CAD schematic of pump manifold (`11-P-101A/B`) | `Qwen2.5-VL` parses flowsheet -> detects missing thermal relief bypass line across MOV-101B violating OISD-118. | **Executive Presentation Slide Deck (`.pptx`)** with safety defect callouts. |
-
----
-
-## ⚡ Quick Start & Deployment Guide
-
-### Prerequisites
-- Operating System: macOS (Apple Silicon M-series) or Linux / Windows with NVIDIA GPU (16GB–24GB VRAM)
-- Python 3.10+ installed
-
-### 1. Launch the Workbench
 ```bash
-# Run the startup script (binds strictly to 127.0.0.1:8080)
 ./run.sh
 ```
-Or directly via Python:
+
+Then open http://127.0.0.1:8080. The app listens only on this computer.
+
+To start the model server for this computer only, with its cloud features off:
+
 ```bash
-python3 -m uvicorn server.app:app --host 127.0.0.1 --port 8080
+./scripts/run_ollama.sh
 ```
 
-### 2. Access the Cockpit
-Open your local web browser to:
-```
-http://127.0.0.1:8080
-```
+The app does not use the model server yet.
 
-### 3. Connect Real Local Open-Weight Models (Optional)
-To run open-weight models via Ollama with Metal GPU acceleration on Mac or CUDA on NVIDIA:
+## Test it
+
 ```bash
-# 1. Start Ollama locally
-ollama serve
-
-# 2. Pull the recommended open-weight models
-ollama pull qwen2.5:7b-instruct
-ollama pull qwen2.5-coder:7b-instruct
-ollama pull qwen2.5-vl:7b-instruct
+python3 -m unittest discover -s tests -v
 ```
-*Note: AegisWorkbench has built-in simulation fallback mode. You can immediately demo and evaluate the entire agent loop, router, sandbox, document engines, and live packet monitor right away.*
 
----
+## Folders
 
-## 📁 Repository Structure
+| Folder | What it holds |
+| --- | --- |
+| `server/` | Web server, model list and Office file generators |
+| `static/` | The web page |
+| `config/models.yaml` | Candidate models, with licence and test state |
+| `research/` | Refinery task list, from O*NET 30.0 (US Department of Labor, CC BY 4.0) |
+| `tests/` | Automated tests |
+| `workspace/` | Files the app makes. Git ignores them |
 
-```
-├── config/
-│   └── models.yaml                 # Open-weight model registry (models, limits, roles)
-├── server/
-│   ├── app.py                      # FastAPI server (strictly 127.0.0.1:8080)
-│   ├── router.py                   # Dynamic model router (task classifier)
-│   ├── agent.py                    # Multi-step ReAct agent orchestrator
-│   ├── network_monitor.py          # Live sovereign packet & socket auditor
-│   ├── rag/
-│   │   └── retriever.py            # Local SOP knowledge base (zero cloud calls)
-│   └── tools/
-│       ├── sandbox.py              # Air-gapped Python code runner (socket-blocked)
-│       ├── docx_generator.py       # Formal PSU Note for Approval generator (.docx)
-│       ├── excel_generator.py      # Engineering calculation workbook generator (.xlsx)
-│       └── pptx_generator.py       # Executive review presentation generator (.pptx)
-├── static/
-│   ├── index.html                  # Industrial Cockpit Single Page Application
-│   ├── style.css                   # High-contrast industrial slate/carbon theme
-│   └── app.js                      # Client controller & telemetry monitor
-├── data/
-│   ├── sop_knowledge_base/         # Local standards (API 570, OISD 118, ASME B31.3)
-│   └── sample_scans/               # Synthetic NDT scans and P&ID CAD drawings
-├── workspace/                      # Secure isolated scratch directory for files
-├── run.sh                          # One-command air-gapped launch script
-└── README.md
-```
+The project rules are in [AGENTS.md](AGENTS.md).
