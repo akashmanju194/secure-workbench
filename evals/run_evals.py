@@ -44,7 +44,7 @@ def prompt(case):
                 "max min range reversed round set slice sorted str sum tuple zip isinstance.")
     else:
         task = ("Draft one paragraph of at most 40 words. Include each fact phrase exactly once. "
-                "Write the missing field as 'field: to be filled', using its name." if group == "drafting"
+                f"Also write exactly '{case['missing']}: to be filled'." if group == "drafting"
                 else f"Summarize in one paragraph of at most {case['limit']} whitespace-separated words. "
                      "Keep the source terms. " + case["guide"])
         task += " Use digits. Add no facts, numbers or negations."
