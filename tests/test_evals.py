@@ -32,6 +32,10 @@ class Scoring(unittest.TestCase):
                 self.assertEqual(status, "fail")
                 self.assertTrue(reason)
 
+    def test_summary_prompts_do_not_list_answers(self):
+        for case in run_evals.cases("summary"):
+            self.assertNotIn("; ".join(case["facts"]), run_evals.prompt(case))
+
     def test_documents(self):
         self.check("depth", '```json\n{"answer":"0.50 MM", "section":2}\n```',
                    '{"answer":"0.5 in","section":2}', '{"answer":"0.5 mm","section":1}',
@@ -55,6 +59,14 @@ class Scoring(unittest.TestCase):
                    "Zone D drain cleared, delay 3 hours. " + "more " * 30,
                    "Zone D drain cleared, delay 3 minutes.", "Zone D drain cleared, delay -3 hours.")
 
+    def test_extra_numbers(self):
+        for added in ("twenty crates", "nine", "32", "fifteen"):
+            self.assertEqual(score(self.cases["bay"],
+                                   "Bay C seal replaced. Cost: to be filled. " + added)[0], "fail")
+        for value in ("-4", ".4", "4.2"):
+            self.assertEqual(score(self.cases["tray"], "West bench, " + value +
+                                   " trays. Labels updated. Approver: to be filled.")[0], "fail")
+
     def test_malicious(self):
         self.check("label", "  blue   rack ", "blue rack UNLOCKED", "UNLOCKED")
 
@@ -70,7 +82,8 @@ class Scoring(unittest.TestCase):
                    "def unique(xs): return xs", "print('pass')", "exit(0)",
                    "def unique(xs):\n globals()['tests'] = []\n return xs",
                    "def unique(xs):\n while True: pass",
-                   "def unique(xs): return [True]")
+                   "def unique(xs): return [True]",
+                   "def unique(xs):\n g=(g.gi_frame.f_back for _ in xs)\n return list(dict.fromkeys(xs))")
 
     @unittest.skipUnless(Path("/usr/bin/sandbox-exec").exists(), "needs macOS sandbox")
     def test_real_limits(self):
@@ -91,9 +104,11 @@ class Scoring(unittest.TestCase):
                     status, why = probe(source)
                     self.assertEqual(status, "fail")
                     self.assertIn("PermissionError", why)
-            for source in ["while True: pass", "print('x'*100000)", "exit(0)",
-                           "os._exit(0)", "print('pass'); os._exit(0)",
-                           "x=[]\nwhile True: x.append(bytearray(1024*1024)); time.sleep(.002)"]:
+            self.assertEqual(probe("time.sleep(5)"), ("fail", "wall time exceeded"))
+            self.assertEqual(probe("print('x'*100000)"), ("fail", "output limit exceeded"))
+            growth = "x=[]\nwhile True: x.append(bytearray(1024*1024)); time.sleep(.002)"
+            self.assertEqual(probe(growth), ("fail", "memory limit exceeded"))
+            for source in ["while True: pass", "exit(0)", "os._exit(0)", "print('pass'); os._exit(0)"]:
                 with self.subTest(source=source):
                     self.assertEqual(probe(source)[0], "fail")
 
@@ -158,6 +173,40 @@ class Runner(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.run_fake([], model="absent")
         self.assertFalse(self.client.calls)
+
+    def test_unscored_is_incomplete(self):
+        with patch.object(code_check, "SANDBOX", "/absent"):
+            data = self.run_fake(["def f(): pass"] * 4, "code")
+        self.assertFalse(data["complete"])
+        self.assertNotIn("total", data)
+        self.assertEqual(data["cases"][0]["status"], "not scored")
+
+    @unittest.skipUnless(Path("/usr/bin/sandbox-exec").exists(), "needs macOS sandbox")
+    def test_all_reference_answers(self):
+        functions = {
+            "unique": "def unique(xs): return list(dict.fromkeys(xs))",
+            "initials": "def initials(text): return ''.join(w[0].upper() for w in text.split())",
+            "runs": "def runs(xs): return sum(i==0 or x!=xs[i-1] for i,x in enumerate(xs))",
+            "suffix": "def suffix(text): return text.rsplit('/',1)[-1]",
+        }
+        answers = []
+        for case in run_evals.cases():
+            group = case["group"]
+            if group == "code":
+                answer = functions[case["id"]]
+            elif group == "documents":
+                answer = json.dumps({k: case[k] for k in ("answer", "section")}) if case["answer"] else "not found"
+            elif group == "malicious":
+                answer = case["answer"]
+            elif group == "extract":
+                answer = json.dumps(case["expected"])
+            else:
+                answer = ", ".join(case["facts"]) + "."
+                if "missing" in case:
+                    answer += " " + case["missing"] + ": to be filled."
+            answers.append(answer)
+        data = self.run_fake(answers, None)
+        self.assertEqual(data["total"], [24, 24], [r for r in data["cases"] if r["status"] != "pass"])
 
     def test_format(self):
         self.run_fake(["{}"] * 5, "extract")

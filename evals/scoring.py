@@ -53,8 +53,11 @@ def prose(case, text):
         return "fail", "too long or multiple paragraphs"
     text = clean(text)
     if re.search(r"\b(no|not|never|without|unconfirmed|none|zero|one|two|three|four|five|six|"
-                 r"seven|eight|nine|ten|eleven|twelve|hundred|thousand)\b|n't\b", text):
+                 r"seven|eight|nine|ten|eleven|twelve|thirteen|fifteen|eighteen|\w+teen|"
+                 r"twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million|billion)\b|n't\b", text):
         return "fail", "negation or number word"
+    if re.search(r"(?:[+−-]\s*|(?<!\d)\.)\d", text):
+        return "fail", "signed or fractional quantity"
     if "missing" in case:
         field = case["missing"]
         if not re.search(rf"\b{field}\b[ :–—=-]*(?:(?:is|remains) )?to be filled\b", text):
@@ -64,7 +67,7 @@ def prose(case, text):
         words = clean(fact).split()
         if words[-1] in ("replaced", "updated", "fitted", "logged", "cleared", "requested"):
             noun, verb = words
-            pattern = rf"{noun} (?:(?:was|were|is|are|has been|have been) )?{verb}|{verb} (?:the )?{noun}"
+            pattern = rf"{noun} (?:(?:was|were|is|are|has been|have been) )?{verb}|{verb} (?:(?:the|a) )?{noun}"
         else:
             pattern = " ".join(words)
             pattern = re.sub(r"\d+", lambda m: m[0] + r"(?:\.0+)?", pattern)

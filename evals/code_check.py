@@ -1,7 +1,6 @@
 """Only the isolated Python child executes candidate source."""
 import ctypes
 import json
-import os
 from pathlib import Path
 import subprocess
 import sys
@@ -43,7 +42,7 @@ if fn.name != name or fn.decorator_list:
 for node in ast.walk(tree):
     if isinstance(node, (ast.Import, ast.ImportFrom, ast.Global, ast.Nonlocal, ast.ClassDef, ast.Match)):
         raise ValueError('unsupported statement')
-    if isinstance(node, ast.Attribute) and (node.attr.startswith('_') or node.attr.startswith('format')):
+    if isinstance(node, ast.Attribute) and node.attr.startswith(("_", "format", "gi_", "ag_", "cr_", "tb_", "f_")):
         raise ValueError('unsupported attribute')
 safe = {key: vars(__import__('builtins'))[key] for key in
         'abs all any bool dict enumerate filter float int len list map max min range reversed '
@@ -69,10 +68,11 @@ def _resident(pid):
 def _sandbox(harness, data):
     """harness is trusted test infrastructure. Candidate text goes only to stdin."""
     unavailable = ("not scored", "macOS sandbox or monitoring unavailable")
-    if sys.platform != "darwin" or not Path(SANDBOX).is_file():
+    if (sys.platform != "darwin" or not Path(SANDBOX).is_file()
+            or PREFIX == Path("/") or Path.home().is_relative_to(PREFIX) or PREFIX.is_relative_to(Path.home())):
         return unavailable
     try:
-        with tempfile.TemporaryDirectory() as folder, tempfile.TemporaryFile() as log:
+        with tempfile.TemporaryDirectory() as folder, tempfile.TemporaryFile(dir=folder) as log:
             folder = Path(folder).resolve()
             profile = f"""(version 1) (deny default)
                 (allow process-exec (literal {json.dumps(str(PYTHON))}))
@@ -106,9 +106,14 @@ def _sandbox(harness, data):
             output = log.read(8193).decode(errors="replace")
             if not output.startswith("ready\n"):
                 return unavailable
+            if log.tell() >= 8192:
+                return "fail", "output limit exceeded"
             if child.returncode == 42 and output == "ready\nfinished\n":
                 return "pass", "all hidden tests passed"
-            return "fail", output.strip().splitlines()[-1][:200] if "\n" in output.strip() else "child stopped"
+            if child.returncode < 0:
+                return "fail", f"child stopped by signal {-child.returncode}"
+            lines = output.strip().splitlines()
+            return "fail", lines[-1][:200] if len(lines) > 1 else "child stopped"
     except OSError:
         return unavailable
 

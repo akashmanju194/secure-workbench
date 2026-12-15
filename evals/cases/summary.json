@@ -8,7 +8,8 @@
       "drain cleared",
       "delay 3 hours"
     ],
-    "limit": 14
+    "limit": 14,
+    "guide": "Include the zone, drain action and delay. Use 'delay N hours'."
   },
   {
     "id": "stock",
@@ -19,6 +20,7 @@
       "8 boxes",
       "count requested"
     ],
-    "limit": 12
+    "limit": 12,
+    "guide": "Include the store, box quantity and requested action."
   }
 ]
