@@ -23,6 +23,8 @@ HEADER = {"organisation": "Organisation", "equipment_tag": "Equipment tag", "equ
           "current_date": "Current inspection date", "required_thickness": "Required minimum thickness"}
 NUMBERS = {"nominal": "Nominal", "previous": "Previous", "current": "Current", "printed_loss": "Loss on the sheet"}
 ROW = {"point_id": "Point", "location": "Location", **NUMBERS}
+DESCRIPTIONS = ("organisation", "equipment_type", "material", "location")  # These never change a result.
+NO_CROSS_CHECK = "There is no loss on the sheet to check this reading against."
 MAX_ROWS = 60
 MAX_TEXT = 80
 
@@ -189,19 +191,24 @@ def merge(first: Dict[str, Any], second: Optional[Dict[str, Any]]) -> Dict[str, 
     The first reader's value is shown. In a row where the readers differ and only one
     mix of their values adds up, that mix is shown instead. It stays doubtful. If one
     reader saw nothing where the other saw a value, the cell stays empty: it may be a guess.
+    Only a description, such as the organisation, is shown when one reader saw it.
+
+    Two readers can make the same mistake. The loss on the sheet catches that, so a
+    reading with no loss beside it is doubtful even when both readers agree.
     """
     doubts: List[Dict[str, Any]] = []
     both = second is not None
     second = second or {"header": dict.fromkeys(HEADER), "rows": []}
 
     def doubt(row: Optional[int], field: str, seen: List[Optional[str]]) -> None:
-        doubts.append({"row": row, "field": field, "seen": seen})
+        doubts.append({"row": row, "field": field, "seen": seen,
+                       "why": "The two readers disagree." if len(seen) == 2 else "Only one reader could be used."})
 
     header = {}
     for field in HEADER:
         a, b = first["header"][field], second["header"][field]
         agreed = both and same(field, a, b)
-        header[field] = a if agreed or (a is not None and b is not None) or not both else None
+        header[field] = a if agreed or None not in (a, b) or not both else (a or b) if field in DESCRIPTIONS else None
         if not agreed and (a is not None or b is not None):
             doubt(None, field, [a, b] if both else [a])
     rows = []
@@ -226,8 +233,12 @@ def merge(first: Dict[str, Any], second: Optional[Dict[str, Any]]) -> Dict[str, 
                 row = fitting[0]
         for field in differ:
             if a[field] is None or b[field] is None:
-                row[field] = None
+                row[field] = (a[field] or b[field]) if field in DESCRIPTIONS else None
             doubt(number, field, [a[field], b[field]])
+        if measurement(row["printed_loss"])[0] is None:
+            for field in ["previous", "current"]:
+                if row[field] is not None and field not in differ:
+                    doubts.append({"row": number, "field": field, "seen": [row[field]], "why": NO_CROSS_CHECK})
         rows.append(row)
     return {"sheet": {"header": header, "rows": rows}, "doubts": doubts}
 

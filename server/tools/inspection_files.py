@@ -196,7 +196,7 @@ def make_log(path: Path, job, view, words, extras, approved, made: List[Path]) -
             for doubt in details["doubts"]:
                 place = "heading" if doubt["row"] is None else f"row {doubt['row'] + 1}"
                 names = {**HEADER, **ROW}
-                lines.append(f"      Doubtful, {place}, {names[doubt['field']]}: the readers saw " + " and ".join(show(v) for v in doubt["seen"]))
+                lines.append(f"      Doubtful, {place}, {names[doubt['field']]}: {doubt['why']} Seen: " + " and ".join(show(v) for v in doubt["seen"]))
         if step["name"] == "confirm":
             answer = json.loads(step["input"])
             for change in answer["changes"]:

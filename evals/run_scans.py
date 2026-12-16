@@ -91,7 +91,7 @@ def score(report, sheets):
         line, scores = f"{sheet['id']:16}", {}
         for kind, read in reads.items():
             scores[kind] = wrong_values(sheet["sheet"], read or {"header": dict.fromkeys(HEADER), "rows": []})
-        both = merge(reads["text"], reads["form"]) if all(reads.values()) else merge(reads["text"] or reads["form"], None)
+        both = merge(reads["form"], reads["text"]) if all(reads.values()) else merge(reads["form"] or reads["text"], None)
         scores["both"] = wrong_values(sheet["sheet"], both["sheet"])
         rows = both["sheet"]["rows"]
         flagged = {(rows[d["row"]]["point_id"] if d["row"] is not None else None, d["field"]) for d in both["doubts"]}

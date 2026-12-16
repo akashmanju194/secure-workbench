@@ -131,7 +131,8 @@ class InspectionTests(unittest.TestCase):
         self.assertIsNone(again["results"])
         self.assertEqual("approve", self.confirm(again, checked=["doubtful:0:nominal"])["phase"])
         other = self.upload()
-        other["sheet"]["rows"][0]["nominal"] = "12.6"
+        self.assertEqual("12.6", other["sheet"]["rows"][0]["nominal"])  # Gemma's value is the one shown.
+        other["sheet"]["rows"][0]["nominal"] = "12.0"
         self.assertEqual("approve", self.confirm(other)["phase"])
 
     def test_old_and_new_values_are_recorded(self):

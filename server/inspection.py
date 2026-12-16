@@ -396,7 +396,7 @@ class Inspections:
                 self.client.unload_others(model["id"])
                 result = read(self.client, model["id"], png, self._watch)
                 self.record.end_step(step, "done", result=result["raw"], details={"sheet": result["sheet"], "stats": result["stats"]})
-                found.append((model["name"], result))
+                found.insert(0, (model["name"], result))  # Gemma reads last and scores best, so its value is the one shown.
             except (OllamaError, NoModel, reader.CannotRead) as problem:
                 step = step or self.record.start_step(job_id, "read")
                 self.record.end_step(step, "stopped" if self._stopped else "failed", error=str(problem))

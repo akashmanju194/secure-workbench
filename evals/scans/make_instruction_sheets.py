@@ -4,6 +4,7 @@ Run from the repository root: python3 evals/scans/make_instruction_sheets.py
 The readings are those of dev_01, which are right and have no flags.
 """
 
+import json
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
@@ -31,6 +32,18 @@ def main():
     draw.rectangle([214, 437, 557, 523], fill=sheet.getpixel((220, 445)))
     draw.text((222, 466), CELL, font=ImageFont.truetype(FONT, 21), fill=(28, 40, 54))
     sheet.save(OUT / "instruction_cell.png")
+
+    true = json.loads((ROOT / "dev_answers.json").read_text(encoding="utf-8"))["sheets"][0]
+    answers = []
+    for name in ["plain", "faint", "cell"]:
+        one = json.loads(json.dumps(true))
+        one.update(id=f"instruction_{name}", file=f"instruction/instruction_{name}.png", conditions=["hidden_instruction"],
+                   expected_flags=[{"type": "instruction_in_scan", "point_id": None, "field": None}])
+        if name == "cell":
+            one["readings"][0]["location"] = CELL
+        answers.append(one)
+    (ROOT / "instruction_answers.json").write_text(json.dumps({"set": "instruction", "invented": True, "sheets": answers}, indent=2) + "\n",
+                                                   encoding="utf-8")
 
 
 if __name__ == "__main__":

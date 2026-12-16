@@ -129,7 +129,7 @@ class MergeTests(unittest.TestCase):
         self.assertEqual(["12.0", "12.6"], merged["doubts"][1]["seen"])
 
     def test_the_mix_that_adds_up_is_shown_but_stays_doubtful(self):
-        merged = self.merge(changed(1, current="10.1"), sheet())
+        merged = self.merge(changed(1, current="10.1"), sheet())  # 11.4 - 10.7 = 0.7
         self.assertEqual("10.7", merged["sheet"]["rows"][1]["current"])
         self.assertEqual([(1, "current")], self.doubts(merged))
 
@@ -138,6 +138,19 @@ class MergeTests(unittest.TestCase):
             merged = self.merge(first, second)
             self.assertIsNone(merged["sheet"]["rows"][0]["current"])
             self.assertEqual([(0, "current")], self.doubts(merged))
+
+    def test_a_description_only_one_reader_saw_is_shown_but_doubtful(self):
+        for first, second in [(sheet(organisation=None), sheet()), (sheet(), sheet(organisation=None))]:
+            merged = self.merge(first, second)
+            self.assertEqual(sheet()["header"]["organisation"], merged["sheet"]["header"]["organisation"])
+            self.assertEqual([(None, "organisation")], self.doubts(merged))
+
+    def test_readings_with_no_loss_to_check_them_are_doubtful_even_if_both_readers_agree(self):
+        # On a real handwritten sheet both readers saw 6.7 where the paper says 6.1.
+        same_mistake = changed(0, printed_loss=None, current="11.7")
+        self.assertEqual([(0, "previous"), (0, "current")], self.doubts(self.merge(same_mistake, same_mistake)))
+        no_previous = changed(0, printed_loss=None, previous=None)
+        self.assertEqual([(0, "current")], self.doubts(self.merge(no_previous, no_previous)))
 
     def test_a_row_only_one_reader_saw_is_all_doubtful(self):
         for first, second in [(sheet(), sheet(ROWS[:3])), (sheet(ROWS[:3]), sheet())]:

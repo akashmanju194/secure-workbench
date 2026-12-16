@@ -261,14 +261,14 @@ function question(cell, open) {
   const name = cell.row === null ? HEADING[cell.field] || 'This sheet' : `${job.sheet.rows[cell.row].point_id || `Row ${cell.row + 1}`}: ${COLUMNS[cell.field]}`;
   box.append(element('strong', '', name));
   if (cell.doubt) {
-    const [first, second] = cell.doubt.seen;
-    box.append(element('p', 'warn', cell.doubt.seen.length === 2 ? `The two readers disagree: ${first || 'nothing there'} or ${second || 'nothing there'}.` : 'Only one reader saw this.'));
+    const seen = cell.doubt.seen.length === 2 ? ` They saw ${cell.doubt.seen.map((value) => value || 'nothing').join(' and ')}.` : '';
+    box.append(element('p', 'warn', cell.doubt.why + seen));
   }
   for (const flag of cell.flags) box.append(element('p', 'warn', flag.text));
   if (single && !(cell.field === 'previous' && cell.row === null)) {
     const line = element('div', 'answer');
     line.append(valueBox(cell.row, cell.field, name));
-    for (const seen of new Set((cell.doubt ? cell.doubt.seen : []).filter(Boolean))) {
+    for (const seen of new Set((cell.doubt && cell.doubt.seen.length === 2 ? cell.doubt.seen : []).filter(Boolean))) {
       line.append(button(`Use ${seen}`, () => { setValue(cell.row, cell.field, seen); }));
     }
     box.append(line);
