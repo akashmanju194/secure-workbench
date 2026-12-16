@@ -100,6 +100,10 @@ sends. GLM-OCR read about 6,900 tokens of text, not scans. The embedding model r
 passages of about 500 tokens at a time. All readings are in `evals/measurements.json`
 and `evals/measurements_low_power.json`.
 
+Gemma and GLM-OCR were measured once more the same morning on battery, with Low Power
+Mode off. The speeds were the same within 2%: Gemma wrote 9.8 and read 64 tokens a
+second, GLM-OCR wrote 79.8 and read 968. See `evals/measurements_battery.json`.
+
 24 cases are too few to separate close scores. In 16 extra questions, half of them
 with no answer in the passage, Gemma 4 12B scored 16 and Qwen3.5-9B scored 12. Qwen
 gave a wrong value twice where there was none; Gemma never did. In two of the three

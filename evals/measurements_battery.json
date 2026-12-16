@@ -1,0 +1,61 @@
+{
+  "power": "battery, 78 to 80 percent, Low Power Mode off",
+  "models": {
+    "gemma4:12b": {
+      "date": "2026-12-16T02:29:34+00:00",
+      "ollama": "0.40.22",
+      "computer": "arm64, 16 GB, macOS 26.6.2",
+      "low_power_mode": false,
+      "digest": "c7597fc90b86aff6965317f37dd5465402284e26382d9b4bf2dfe3ef1491f4b6",
+      "disk_gb": 7.71,
+      "context": 8192,
+      "first_load_s": 4.53,
+      "first_word_after_load_s": 5.76,
+      "reload_s": 4.03,
+      "first_word_when_loaded_s": 0.53,
+      "write_per_s": 9.8,
+      "long_text": {
+        "read_tokens": 6384,
+        "read_per_s": 63.5,
+        "first_word_s": 100.83,
+        "write_per_s": 8.4
+      },
+      "memory": {
+        "footprint_gb": 11.15,
+        "resident_gb": 4.93,
+        "system_gb": 10.05,
+        "available_before_gb": 11.26,
+        "lowest_available_gb": 1.21,
+        "swap_added_gb": 0.0
+      }
+    },
+    "glm-ocr:q8_0": {
+      "date": "2026-12-16T02:29:59+00:00",
+      "ollama": "0.40.22",
+      "computer": "arm64, 16 GB, macOS 26.6.2",
+      "low_power_mode": false,
+      "digest": "6e5935a916fc8d6878a67c60c2b99648f54e10b4a4af4cbbfb2c308953000e5f",
+      "disk_gb": 1.82,
+      "context": 8192,
+      "first_load_s": 1.8,
+      "first_word_after_load_s": 1.87,
+      "reload_s": 0.79,
+      "first_word_when_loaded_s": 0.02,
+      "write_per_s": 79.8,
+      "long_text": {
+        "read_tokens": 6863,
+        "read_per_s": 967.6,
+        "first_word_s": 7.1,
+        "write_per_s": 55.0
+      },
+      "memory": {
+        "footprint_gb": 1.63,
+        "resident_gb": 2.39,
+        "system_gb": 3.52,
+        "available_before_gb": 10.78,
+        "lowest_available_gb": 7.27,
+        "swap_added_gb": 0.0
+      }
+    }
+  }
+}
