@@ -107,7 +107,31 @@ class TidyTests(unittest.TestCase):
         self.assertTrue(loss_fits(row("11.64", "11.20", "0.4")))
         self.assertFalse(loss_fits(row("11.64", "11.20", "0.5")))
         self.assertFalse(loss_fits(row("11.6", "11.2", "0.45")))
+        for wrong in [("12", "11.60", "0.8"), ("12", "11.6", "-0.1"), ("12.00", "11.60", "1"), ("12", "11", "1.4")]:
+            self.assertFalse(loss_fits(row(*wrong)), wrong)
         self.assertIsNone(loss_fits(row("11.6", None, "0.4")))
+
+    def test_marks_beside_a_number_never_become_digits(self):
+        self.assertEqual((None, None), measurement(tidy("1\u00b2")))
+        self.assertEqual((None, None), measurement(tidy("11.2\u00bd")))
+        self.assertEqual(("0.5", "in"), measurement(tidy("0.5\u2033")))
+        self.assertEqual(("11.2", None), measurement(tidy("\uff11\uff11.\uff12")))
+
+    def test_a_unit_the_app_cannot_use_stays_beside_its_number(self):
+        made = clean(changed(0, current="1.12 cm") | {"header": {**sheet()["header"], "unit": "cm"}})
+        made["header"]["unit"] = "mm"
+        self.assertEqual([("mixed_units", "P1", "current")], flags(made))
+
+    def test_empty_rows_keep_their_place_when_asked(self):
+        rows = [dict(row) for row in sheet()["rows"]]
+        rows[1] = dict.fromkeys(rows[1])
+        self.assertEqual(3, len(clean({"header": {}, "rows": rows})["rows"]))
+        self.assertEqual([None, "P3"], [r["point_id"] for r in clean({"header": {}, "rows": rows}, keep=4)["rows"]][1:3])
+
+    def test_the_key_of_a_flag_changes_with_its_values(self):
+        key = lambda **values: [f["key"] for f in check(clean(changed(0, **values)), limits(), TODAY)]
+        self.assertEqual(key(current="8.0", printed_loss="3.6"), key(current="8.0", printed_loss="3.6"))
+        self.assertNotEqual(key(current="8.0", printed_loss="3.6"), key(current="7.9", printed_loss="3.7"))
 
 
 class MergeTests(unittest.TestCase):
@@ -164,9 +188,12 @@ class MergeTests(unittest.TestCase):
     def test_swapped_rows_are_matched_by_point(self):
         self.assertEqual([], self.merge(sheet(), sheet(ROWS[::-1]))["doubts"])
 
-    def test_letter_o_in_a_point_name_is_a_zero(self):
+    def test_letter_o_and_zero_in_a_point_name_match_the_row_but_stay_doubtful(self):
         merged = self.merge(sheet([["L01", *ROWS[0][1:]]]), sheet([["LO1", *ROWS[0][1:]]]))
-        self.assertEqual(([], "L01"), (merged["doubts"], merged["sheet"]["rows"][0]["point_id"]))
+        self.assertEqual((1, [(0, "point_id")], "L01"), (len(merged["sheet"]["rows"]), self.doubts(merged), merged["sheet"]["rows"][0]["point_id"]))
+
+    def test_a_broken_number_never_equals_a_whole_one(self):
+        self.assertEqual([(0, "nominal")], self.doubts(self.merge(changed(0, nominal="1 2"), changed(0, nominal="12"))))
 
 
 class InstructionTests(unittest.TestCase):

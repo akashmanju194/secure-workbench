@@ -134,7 +134,8 @@ class GeneratorTests(unittest.TestCase):
                       {"thickness_centimetres": 1}, {"thickness (\u2033)": 0.25}, {"wall thickness unit": "in"},
                       {"t-min": -1}, {"corrosion rate (mpy)": 5}, {"wall thickness": "6 mm/yr"},
                       {"wall thickness (mm/yr)": 6}, {"corrosion rate": "0.1 mm"}, {"thickness_0.5in": 1},
-                      {"thickness (\u339b)": 6000}, {"thickness (ft)": 1}, {"thickness (microns)": 6000}]:
+                      {"thickness (\u339b)": 6000}, {"thickness (ft)": 1}, {"thickness (microns)": 6000},
+                      {"thickness in.": 0.3}, {"corrosion rate m/yr": 0.006}, {"t.min": "0.4 in"}]:
             with self.subTest(facts), self.assertRaisesRegex(ValueError, "job's unit"):
                 self.make_sheet(ROW, design_parameters=facts)
         # A pipe size in inches is normal on a metric job, and "in" is also a word.

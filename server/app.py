@@ -46,10 +46,16 @@ class Readings(BaseModel):
     left_out: Dict[str, Optional[str]] = {}
     accepted: Dict[str, Optional[str]] = {}
     checked: List[str] = []
+    version: int  # Of the job as the page showed it. An answer to an earlier state is refused.
+
+
+class Again(BaseModel):
+    version: int
 
 
 class Words(BaseModel):
     words: Dict[str, str]
+    version: int
 
 
 class Decision(BaseModel):
@@ -57,6 +63,7 @@ class Decision(BaseModel):
     words: Dict[str, str] = {}
     extras: Dict[str, str] = {}
     reason: str = Field(default="", max_length=500)
+    version: int
 
 
 def create_app(database: Path = ROOT / "workspace" / "jobs.db", client: Optional[OllamaClient] = None) -> FastAPI:
@@ -220,16 +227,16 @@ def create_app(database: Path = ROOT / "workspace" / "jobs.db", client: Optional
         return inspections.confirm(job_id, body.model_dump())
 
     @app.post("/api/inspections/{job_id}/again")
-    def again(job_id: str):
-        return inspections.again(job_id)
+    def again(job_id: str, body: Again):
+        return inspections.again(job_id, body.version)
 
     @app.post("/api/inspections/{job_id}/words")
     def save_words(job_id: str, body: Words):
-        return inspections.save_words(job_id, body.words)
+        return inspections.save_words(job_id, body.words, body.version)
 
     @app.post("/api/inspections/{job_id}/decision")
     def decide(job_id: str, body: Decision):
-        return inspections.decide(job_id, body.decision, body.words, body.extras, body.reason)
+        return inspections.decide(job_id, body.decision, body.words, body.extras, body.reason, body.version)
 
     @app.post("/api/inspections/{job_id}/stop")
     def stop_inspection(job_id: str):

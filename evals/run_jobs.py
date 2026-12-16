@@ -9,18 +9,21 @@ checks is answered, so a sheet with one stops, as it must.
 
 How a sheet is marked. These rules were written before the unseen sheets were opened:
 
-- finished correctly: files were made, the sheet has no expected flag, every value matches
-  the sheet, and every result matches a calculation from the true values.
-- stopped correctly: the app made no note and asked, and either every expected flag was
-  raised (a stain and an empty cell count as the same), or the sheet has none but a value
-  was misread and the app flagged that very value.
-- anything else is wrong. That includes a note with a misread value, even a doubtful one,
-  and a stop on a sheet that was read without a mistake and has no expected flag.
+- finished correctly: the sheet has no expected flag, every value matches the sheet, all three
+  files were made, and the words, the Word tables and the Excel sheet hold the true readings
+  and the results that evals/second_formula.py gives for them. The app does not use that file.
+- stopped correctly: the app made no note and asked, every misread value was flagged, and either
+  every expected flag was raised (a stain and an empty cell count as the same) or the sheet
+  has none but a value was misread.
+- anything else is wrong. That includes a note with a misread value, even a doubtful one, a stop
+  with a misread value that was not flagged, and a stop on a sheet that was read without a
+  mistake and has no expected flag.
 
 A misread value counts as flagged if that value was marked doubtful or had a flag.
 """
 
 import argparse
+import io
 import json
 import subprocess
 import tempfile
@@ -28,12 +31,14 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
+import openpyxl
+from docx import Document
 from fastapi.testclient import TestClient
 
 from evals.run_scans import answers, as_text, wrong_values
+from evals.second_formula import second_formula
 from server import note
 from server.app import create_app
-from server.readings import clean
 
 ROOT = Path(__file__).resolve().parent
 
@@ -61,18 +66,19 @@ def run_one(client, one, keep):
     read_view = view
     if view["phase"] == "confirm":
         checked = [k for k in view["open"] if k.startswith("doubtful:")]
-        client.post(f"/api/inspections/{view['id']}/readings", json={"sheet": view["sheet"], "checked": checked}).raise_for_status()
+        client.post(f"/api/inspections/{view['id']}/readings", json={"sheet": view["sheet"], "checked": checked, "version": view["version"]}).raise_for_status()
         view = wait(client, view["id"])
     if view["phase"] == "approve":
         client.post(f"/api/inspections/{view['id']}/decision",
-                    json={"decision": "approve", "words": view["words"]}).raise_for_status()
+                    json={"decision": "approve", "words": view["words"], "version": view["version"]}).raise_for_status()
         view = wait(client, view["id"])
-    result.update(mark(one, read_view, view))
-    if keep and view["files"]:
+    files = {made["name"]: client.get(f"/api/inspections/{view['id']}/files/{made['id']}").content for made in view["files"]}
+    result.update(mark(one, read_view, view, files))
+    if keep and files:
         place = keep / one["id"]
         place.mkdir(parents=True, exist_ok=True)
-        for made in view["files"]:
-            (place / made["name"]).write_bytes(client.get(f"/api/inspections/{view['id']}/files/{made['id']}").content)
+        for name, data in files.items():
+            (place / name).write_bytes(data)
     seconds = {}
     for step in view["steps"]:
         if step["finished"]:
@@ -83,34 +89,73 @@ def run_one(client, one, keep):
             "drafts": sum(s["name"] == "draft" for s in view["steps"])}
 
 
-def mark(one, read_view, view):
+def true_results(sheet):
+    """What every result should be, worked out from the true values without the app's own formula."""
+    header, number = sheet["header"], lambda value: None if value is None else float(value)
+    return [{**row, **second_formula(first=None, first_date=None, previous=number(row["previous"]), previous_date=header["previous_date"],
+                                     current=number(row["current"]), current_date=header["current_date"],
+                                     required=number(header["required_thickness"]))} for row in sheet["rows"]]
+
+
+def wrong_in_files(sheet, words, files):
+    """What in the finished files does not match the true sheet and the second formula."""
+    by_kind = {name.rsplit(".")[-1]: data for name, data in files.items()}
+    if set(by_kind) != {"docx", "xlsx", "txt"}:
+        return ["a file is missing"]
+    true, unit, wrong = true_results(sheet), sheet["header"]["unit"], []
+    rate, life = (lambda v: note.rate_text(v, unit)), (lambda v: "No loss, so no limit" if v is None else note.life_text(v))
+    document = Document(io.BytesIO(by_kind["docx"]))
+    tables = [[[c.text for c in r.cells] for r in t.rows] for t in document.tables]
+    lines = [p.text for p in document.paragraphs]
+    for row in true:
+        loss = float(row["previous"]) - float(row["current"])
+        if not any(r[:1] == [row["point_id"]] and len(r) == 6 and r[3:5] == [row["previous"], row["current"]] and abs(float(r[5]) - loss) < 1e-9
+                   for t in tables for r in t):
+            wrong.append(f"the readings of {row['point_id']} in the Word file")
+        if not any(r == [row["point_id"], rate(row["short_term"]), "Not available", "Short-term", life(row["remaining_years"])] for t in tables for r in t):
+            wrong.append(f"the results of {row['point_id']} in the Word file")
+    wrong += [f"the {name} in the Word file" for name, text in words.items() if text not in lines]
+    wrong += note.number_problems(words, sheet, [{**r, "loss": str(round(float(r["previous"]) - float(r["current"]), 5))} for r in true], [], None)
+    book = openpyxl.load_workbook(io.BytesIO(by_kind["xlsx"]))
+    typed = {r[0].value: [c.value for c in r] for r in book["Calculation"].iter_rows(min_row=10)}
+    shown = {r[0].value: [c.value for c in r] for r in book["App results"].iter_rows(min_row=5)}
+    close = lambda a, b: a == b if isinstance(a, str) or isinstance(b, str) else abs(a - b) < 1e-9
+    for row in true:
+        here, app = typed.get(row["point_id"]), shown.get(row["point_id"])
+        if here is None or here[3:5] != [float(row["previous"]), float(row["current"])]:
+            wrong.append(f"the readings of {row['point_id']} in the Excel file")
+        years = "No loss, so no limit" if row["remaining_years"] is None else row["remaining_years"]
+        if app is None or not all(close(a, b) for a, b in zip([app[2], app[4], app[5]], [row["short_term"], row["governing"], years])):
+            wrong.append(f"the results of {row['point_id']} in the Excel file")
+    if len(typed) != len(true) or len(shown) != len(true):
+        wrong.append("the number of points in the Excel file")
+    return wrong
+
+
+def mark(one, read_view, view, files):
     """Applies the rules above."""
     read = read_view["sheet"]
     if read is None:
         return {"outcome": "not read", "correct": False, "why": view["message"], "misread": [], "flags": []}
     flags = [(f["type"], f["point_id"], f["field"]) for f in read_view["flags"]]
     marked = {(f["row"], f["field"]) for f in read_view["flags"]} | {(d["row"], d["field"]) for d in read_view["doubts"]}
-    rows = {row["point_id"]: n for n, row in enumerate(read["rows"])}
     misread = wrong_values(one["sheet"], read)[0]
     for wrong in misread:
-        wrong["flagged"] = (None if wrong["point"] is None else rows.get(wrong["read_point"]), wrong["field"]) in marked
+        wrong["flagged"] = (wrong["row"], wrong["field"]) in marked
     same_kind = lambda kind: "missing" if kind == "unreadable" else kind
     wanted = {(same_kind(f["type"]), f["point_id"], f["field"]) for f in one["expected_flags"]}
     raised = {(same_kind(kind), point, field) for kind, point, field in flags}
     result = {"misread": misread, "flags": flags, "doubtful": len(read_view["doubts"]), "missing_flags": sorted(map(str, wanted - raised))}
     if view["phase"] == "done":
-        header = one["sheet"]["header"]
-        true = None if wanted else note.calculate(one["sheet"], None, [])
-        close = lambda a, b: a is b if None in (a, b) else abs(a - b) < 1e-9
-        right = not wanted and not misread and len(true) == len(view["results"]) and all(
-            close(t[k], r[k]) for t, r in zip(true, view["results"]) for k in ("short_term", "long_term", "governing", "remaining_years"))
-        why = "" if right else "a note was made although the sheet has a problem" if wanted else "a value in the note is wrong"
-        return {**result, "outcome": f"finished ({header['equipment_tag']})", "correct": right, "why": why}
+        wrong = [] if wanted or misread else wrong_in_files(one["sheet"], view["words"], files)
+        why = ("a note was made although the sheet has a problem" if wanted else "a value was misread" if misread
+               else "wrong in the files: " + "; ".join(wrong) if wrong else "")
+        return {**result, "outcome": f"finished ({one['sheet']['header']['equipment_tag']})", "correct": not why, "why": why}
     if view["phase"] != "confirm":
         return {**result, "outcome": view["phase"], "correct": False, "why": view["message"]}
-    right = not wanted - raised if wanted else any(w["flagged"] for w in misread)
-    return {**result, "outcome": "stopped to ask", "correct": right, "why": "" if right else (
-        "an expected flag was not raised" if wanted else "the sheet has no problem and nothing misread was flagged")}
+    why = ("an expected flag was not raised" if wanted - raised else "a misread value was not flagged" if not all(w["flagged"] for w in misread)
+           else "" if wanted or misread else "the sheet has no problem and was read without a mistake")
+    return {**result, "outcome": "stopped to ask", "correct": not why, "why": why}
 
 
 def main():

@@ -5,7 +5,7 @@
 # whose size differs from the general one, under the same name.
 # scores are from evals/run_evals.py. The picker uses them, best first. A model
 # with no score is not tested. GLM-OCR is scored on the values it read from 13
-# invented sheets, with evals/run_scans.py. Gemma read 533 of the same 536.
+# invented sheets, with evals/run_scans.py. Gemma read 524 of the same 536.
 
 runtime:
   provider: ollama

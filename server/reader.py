@@ -17,7 +17,7 @@ from html.parser import HTMLParser
 from typing import Any, Dict, List, Optional
 
 from server.ollama import ChatStream, OllamaClient, OllamaError
-from server.readings import HEADER, MAX_ROWS, ROW, clean, tidy
+from server.readings import HEADER, MAX_ROWS, NUMBERS, ROW, clean, tidy
 
 OPTIONS = {"temperature": 0, "seed": 42, "num_ctx": 8192, "num_predict": 4096}
 
@@ -173,14 +173,18 @@ def rows_in(text: str) -> List[Dict[str, str]]:
     """The readings, with each column named by its heading. A column whose heading is not known is left out."""
     table = table_in(text)
     for start, heading in enumerate(table):
-        fields = [HEADINGS.get(letters(re.sub(r"\(.*?\)|\[.*?\]", "", cell))) for cell in heading]
+        # "Current (in)" is the current column, and its unit belongs to every number below it.
+        split = [re.fullmatch(r"(.*?)[\s,]*(?:[(\[]\s*([^)\]]*)\s*[)\]]|\b(mm|cm|in|inch|inches)\.?)?\s*", cell.strip(), re.I | re.S) for cell in heading]
+        fields = [HEADINGS.get(letters(found[1])) for found in split]
+        units = [(found[2] or found[3] or "").strip(" .") for found in split]
         known = [f for f in fields if f]
         if "current" in known and len(known) >= 3 and len(set(known)) == len(known):
             rows = []
             for cells in table[start + 1:]:
                 if len(cells) != len(fields):
                     cells = cells + [UNSURE] * (len(fields) - len(cells)) if len(cells) < len(fields) else cells[:len(fields)]
-                rows.append({field: cell for field, cell in zip(fields, cells) if field})
+                rows.append({field: f"{cell} {unit}" if unit and field in NUMBERS and re.fullmatch(r"[-+.\d\s]*\d", cell) else cell
+                             for field, cell, unit in zip(fields, cells, units) if field})
             return rows
     return []
 

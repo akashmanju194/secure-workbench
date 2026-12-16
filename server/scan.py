@@ -8,7 +8,7 @@ from typing import Any, Dict
 from PIL import Image, ImageOps
 
 MAX_BYTES = 20 * 1024 * 1024
-MAX_PIXELS = 60_000_000
+MAX_PIXELS = 50_000_000
 LONGEST_SIDE = 2000  # Larger pictures take longer to read and gain nothing.
 KINDS = {b"\x89PNG\r\n\x1a\n": "png", b"\xff\xd8\xff": "jpg", b"%PDF-": "pdf"}
 
@@ -39,6 +39,8 @@ def picture_of(data: bytes) -> Dict[str, Any]:
             picture = Image.open(io.BytesIO(data), formats=["PNG", "JPEG"])
             if picture.width * picture.height > MAX_PIXELS:
                 raise BadScan(f"The picture has more than {MAX_PIXELS // 1_000_000} million dots.")
+            if kind == "png" and getattr(picture, "n_frames", 1) > 1:
+                raise BadScan("This PNG holds more than one picture. Save the page as a single picture.")
             picture.load()
         except BadScan:
             raise

@@ -22,7 +22,12 @@ class TextReaderTests(unittest.TestCase):
     def test_columns_are_found_by_heading_in_any_order(self):
         rows = rows_in("<table><tr><th>Test area</th><th>ID</th><th>Now (mm)</th><th>Prior</th><th>Nom.</th><th>Remarks</th></tr>"
                        "<tr><td>Elbow</td><td>L01</td><td>9.69</td><td></td><td>10.00</td><td>ok</td></tr></table>")
-        self.assertEqual([{"location": "Elbow", "point_id": "L01", "current": "9.69", "previous": "", "nominal": "10.00"}], rows)
+        self.assertEqual([{"location": "Elbow", "point_id": "L01", "current": "9.69 mm", "previous": "", "nominal": "10.00"}], rows)
+
+    def test_a_unit_in_a_heading_stays_with_its_numbers(self):
+        for heading in ["Current (in)", "Current [in]", "Current in", "Current, in."]:
+            rows = rows_in(f"<table><tr><th>Point</th><th>Previous (mm)</th><th>{heading}</th></tr><tr><td>A1</td><td>9.7</td><td>0.37</td></tr></table>")
+            self.assertEqual([("9.7 mm", "0.37 in")], [(r["previous"], r["current"].rstrip(".")) for r in rows], heading)
 
     def test_pipe_table(self):
         rows = rows_in("Sheet 2\n| Point | Previous | Current | Loss |\n| :--- | --- | --- | --- |\n| A1 | 9.7 | 9.4 | |\n")

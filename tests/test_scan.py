@@ -70,6 +70,10 @@ class ScanTests(unittest.TestCase):
             with self.subTest(reason), self.assertRaisesRegex(BadScan, reason):
                 picture_of(data)
 
+    def test_png_with_several_pictures_is_refused(self):
+        with self.assertRaisesRegex(BadScan, "more than one picture"):
+            picture_of(saved(corner_picture(), "PNG", save_all=True, append_images=[Image.new("RGB", (600, 400), "red")]))
+
     def test_huge_picture_is_refused_before_it_is_opened(self):
         data = saved(Image.new("1", (9000, 9000)), "PNG")
         with self.assertRaisesRegex(BadScan, "million dots"):

@@ -8,7 +8,9 @@ let running = null;     // The reply being written in the open chat, as {id}. Em
 let sending = null;     // The message on its way, until its reply begins. Only its own send() may clear it.
 let opening = 0;        // Goes up each time a chat is asked for, so only the last one opens.
 let view = 0;           // Goes up when another chat is opened, so late events are ignored.
-const drafts = new Map();  // Text typed but not sent in the chats that are not open, by chat. A new chat is null.
+const drafts = new Map();  // Text typed but not sent in the chats that are not open, by slot.
+let newSlot = {};       // The slot of a new chat. Once its message is on the way, the next new chat gets another.
+let slot = newSlot;     // The slot of the chat on screen: its id, or an object for a new one.
 
 function element(tag, className, text) {
   const item = document.createElement(tag);
@@ -120,10 +122,11 @@ function updateSend() {
 
 // Puts another chat on screen, with no messages yet. Each chat keeps its own unsent text.
 function showChat(id, title) {
-  drafts.set(chatId, $('prompt').value);
+  drafts.set(slot, $('prompt').value);
   chatId = id;
-  $('prompt').value = drafts.get(id) || '';
-  drafts.delete(id);
+  slot = id || newSlot;
+  $('prompt').value = drafts.get(slot) || '';
+  drafts.delete(slot);
   view += 1;
   opening += 1;
   setRunning(null);
@@ -186,7 +189,8 @@ async function send(event) {
   const message = $('prompt').value.trim();
   if (!message || running || sending) return;
   const thisView = view;
-  const thisChat = chatId;
+  const thisSlot = slot;
+  if (slot === newSlot) newSlot = {};
   opening += 1;  // The message belongs to the chat on screen, so do not switch away now.
   const mine = {};
   sending = mine;
@@ -218,6 +222,12 @@ async function send(event) {
         const part = JSON.parse(line);
         if (part.type === 'start') {
           started = true;
+          // Text typed since in this new chat stays with it, now that it has an id.
+          if (slot === thisSlot) slot = part.chat_id;
+          else if (thisSlot !== part.chat_id && drafts.has(thisSlot)) {
+            drafts.set(part.chat_id, drafts.get(thisSlot));
+            drafts.delete(thisSlot);
+          }
           settle();
           loadChats();
         }
@@ -248,12 +258,18 @@ async function send(event) {
     if (!started) {
       // A message that was not sent goes back in its own chat's box, above anything typed there since.
       const joined = (later) => (later ? `${message}\n\n${later}` : message);
-      if (thisChat === chatId) {
+      if (slot === thisSlot) {
+        if (!chatId) slot = newSlot;
         $('prompt').value = joined($('prompt').value);
         showProblem(`${error.message} Your message was not sent and is back in the box.`);
       } else {
-        drafts.set(thisChat, joined(drafts.get(thisChat)));
-        showProblem(`${error.message} Your message in another chat was not sent. It is back in that chat's box: "${message}"`);
+        // A new chat that never began has no row in the list, so its text goes to the next new chat.
+        const place = typeof thisSlot === 'string' ? thisSlot : newSlot;
+        const typed = [joined(drafts.get(thisSlot)), place === thisSlot ? '' : place === slot ? $('prompt').value : drafts.get(place)].filter(Boolean).join('\n\n');
+        if (place !== thisSlot) drafts.delete(thisSlot);
+        if (place === slot) $('prompt').value = typed;
+        else drafts.set(place, typed);
+        showProblem(`${error.message} A message in another chat was not sent. It is back in ${typeof thisSlot === 'string' ? "that chat's" : "the new chat's"} box.`);
       }
     } else if (thisView === view && step && step.state === 'running') {
       // A fault after the reply ended is harmless, and must not touch a newer reply.

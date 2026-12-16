@@ -9,8 +9,6 @@ import json
 import os
 import shutil
 import threading
-import time
-from datetime import date
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional
 
@@ -19,7 +17,7 @@ from server.chat import Busy
 from server.corrosion import CannotCalculate, day
 from server.jobs import JobRecord, NotFound
 from server.ollama import OllamaClient, OllamaError
-from server.readings import HEADER, MAX_TEXT, NUMBERS, ROW, check, clean, instructions_in, limits, merge, same, tidy
+from server.readings import EARLIEST, HEADER, MAX_TEXT, ROW, check, clean, instructions_in, limits, make_flag, merge, tidy
 from server.router import NoModel, choose
 from server.scan import picture_of
 from server.tools.inspection_files import make_files
@@ -36,10 +34,6 @@ class Refused(Exception):
     def __init__(self, message: str, problems: Optional[List[str]] = None):
         super().__init__(message)
         self.problems = problems or []
-
-
-def key(flag: Dict[str, Any]) -> str:
-    return f"{flag['type']}:{'' if flag['row'] is None else flag['row']}:{flag['field']}"
 
 
 def doubt_key(doubt: Dict[str, Any]) -> str:
@@ -59,12 +53,12 @@ class Inspections:
 
     def create(self, data: bytes, name: str) -> str:
         """Keeps the original file unchanged and begins to read it. Raises BadScan if it cannot be used."""
-        picture = picture_of(data)
         name = (tidy(Path(name.replace("\\", "/")).name) or "scan")[:MAX_TEXT]
-        with self._lock:
-            self._take_turn()
-            job_id = None
-            try:
+        self._take_turn()
+        job_id = None
+        try:
+            picture = picture_of(data)  # Inside the turn, because a large picture needs a lot of memory.
+            with self._lock:
                 job_id = self.record.add_job("inspection", name)
                 step = self.record.start_step(job_id, "upload", input=name)
                 place = self.folder / job_id
@@ -76,67 +70,72 @@ class Inspections:
                 self.record.add_file(step, "input", original)
                 self.record.end_step(step, "done", details={"width": picture["width"], "height": picture["height"]})
                 self._start(job_id, self._read)
-            except BaseException:
-                self._give_turn()
-                if job_id:
-                    self.record.delete_job(job_id)
-                    self._remove_folder(job_id)
-                raise
+        except BaseException:
+            self._give_turn()
+            if job_id:
+                self.record.delete_job(job_id)
+                self._remove_folder(job_id)
+            raise
         return job_id
 
     def confirm(self, job_id: str, answer: Dict[str, Any]) -> Dict[str, Any]:
         """Records a person's corrections and answers. Goes on only when nothing is left open.
 
-        answer holds the whole sheet, start_date, left_out {row: reason}, accepted {flag: reason}
-        and checked [doubtful values compared with the scan].
+        answer holds the whole sheet, start_date, left_out {row: reason}, accepted {key of a flag: reason},
+        checked [keys of doubtful values compared with the scan] and the version of the job that was on screen.
         """
         with self._lock:
-            now = self.view(job_id)
+            now = self._current(job_id, answer.get("version"))
             if now["phase"] not in ("confirm", "approve", "ask", "rejected"):
                 raise Refused("The readings cannot be changed at this step.")
-            before, sheet = now["sheet"], clean(self._sheet_from(answer))
-            if len(sheet["rows"]) < len(before["rows"]):
+            before, sent = now["sheet"], self._sheet_from(answer)
+            rows = list(sent["rows"])
+            while len(rows) > len(before["rows"]) and not any(tidy(v) for v in rows[-1].values()):
+                rows.pop()  # An empty row added at the end and never filled in.
+            sheet = clean({"header": sent["header"], "rows": rows}, keep=len(rows))
+            if len(rows) < len(before["rows"]):
                 raise Refused("A row cannot be removed. Leave the point out instead, with a reason.")
             start = tidy(answer.get("start_date"))
-            rows = range(len(sheet["rows"]))
             left_out = {str(n): tidy(reason) or "" for n, reason in (answer.get("left_out") or {}).items()}
-            if any(n not in map(str, rows) for n in left_out):
+            if any(n not in map(str, range(len(rows))) for n in left_out):
                 raise Refused("That point does not exist.")
-            accepted = {str(k): tidy(v) or "" for k, v in (answer.get("accepted") or {}).items()}
-            checked = [str(k) for k in answer.get("checked") or []]
+            limit = limits()
+            flags = self._flags(now, sheet, start, left_out, limit)
+            # An answer counts only for a flag that is raised now, with these same values.
+            keys, doubtful = {f["key"] for f in flags}, {doubt_key(d) for d in now["doubts"]}
+            accepted = {k: (tidy(v) or "")[:300] for k, v in (answer.get("accepted") or {}).items() if k in keys}
+            checked = [k for k in dict.fromkeys(answer.get("checked") or []) if k in doubtful]
+            still = self._open_questions(now, sheet, flags, left_out, accepted, checked)
             changes = self._changes(before, sheet, start, now["start_date"])
-            state = self._open_questions(now, sheet, start, left_out, accepted, checked)
             self._take_turn()
+            working = False
             try:
                 step = self.record.start_step(job_id, "confirm", input=json.dumps(
                     {"changes": changes, "left_out": left_out, "accepted": accepted, "checked": checked}, ensure_ascii=False))
-                details = {"sheet": sheet, "start_date": start, "left_out": left_out, "accepted": accepted,
-                           "checked": checked, "flags": state["flags"], "open": state["open"]}
-                if state["open"]:
-                    left = len(state["open"])
-                    self.record.end_step(step, "stopped", details=details, error=(
-                        "One thing still needs an answer." if left == 1 else f"{left} things still need an answer."))
+                self.record.end_step(step, "stopped" if still else "done", details={
+                    "sheet": sheet, "start_date": start, "left_out": left_out, "accepted": accepted, "checked": checked,
+                    "flags": flags, "open": still, "limits": limit},
+                    error=None if not still else "One thing still needs an answer." if len(still) == 1
+                    else f"{len(still)} things still need an answer.")
+                if not still:
+                    step = self.record.start_step(job_id, "calculate")
+                    try:
+                        results = note.calculate(sheet, start, [int(n) for n in left_out])
+                    except CannotCalculate as problem:
+                        self.record.end_step(step, "failed", error=str(problem))
+                    else:
+                        self.record.end_step(step, "done", details={"results": results})
+                        self._start(job_id, self._draft)
+                        working = True
+            finally:
+                if not working:
                     self._give_turn()
-                    return self.view(job_id)
-                self.record.end_step(step, "done", details=details)
-                step = self.record.start_step(job_id, "calculate")
-                try:
-                    results = note.calculate(sheet, start, [int(n) for n in left_out])
-                except CannotCalculate as problem:
-                    self.record.end_step(step, "failed", error=str(problem))
-                    self._give_turn()
-                    return self.view(job_id)
-                self.record.end_step(step, "done", details={"results": results})
-                self._start(job_id, self._draft)
-            except BaseException:
-                self._give_turn()
-                raise
         return self.view(job_id)
 
-    def again(self, job_id: str) -> Dict[str, Any]:
+    def again(self, job_id: str, version: Optional[int]) -> Dict[str, Any]:
         """Repeats the step that failed: the reading, or the draft."""
         with self._lock:
-            now = self.view(job_id)
+            now = self._current(job_id, version)
             work = {"read_failed": self._read, "ask": self._draft, "rejected": self._draft}.get(now["phase"])
             if not work:
                 raise Refused("There is nothing to try again at this step.")
@@ -148,19 +147,20 @@ class Inspections:
                 raise
         return self.view(job_id)
 
-    def save_words(self, job_id: str, words: Dict[str, str]) -> Dict[str, Any]:
+    def save_words(self, job_id: str, words: Dict[str, str], version: Optional[int]) -> Dict[str, Any]:
         """Records a person's own words and checks every number in them."""
         with self._lock:
-            now = self.view(job_id)
+            now = self._current(job_id, version)
             if now["phase"] not in ("approve", "ask"):
                 raise Refused("The note cannot be edited at this step.")
             self._record_words(job_id, now, words)
         return self.view(job_id)
 
-    def decide(self, job_id: str, decision: str, words: Dict[str, str], extras: Dict[str, str], reason: str = "") -> Dict[str, Any]:
+    def decide(self, job_id: str, decision: str, words: Dict[str, str], extras: Dict[str, str], reason: str,
+               version: Optional[int]) -> Dict[str, Any]:
         """Approves or rejects the note. Only an approval makes files."""
         with self._lock:
-            now = self.view(job_id)
+            now = self._current(job_id, version)
             if now["phase"] != "approve" and not (now["phase"] == "ask" and decision == "approve"):
                 raise Refused("There is no note waiting for a decision.")
             if decision == "reject":
@@ -172,16 +172,21 @@ class Inspections:
             extras = {name: (tidy(extras.get(name)) or "")[:300] for name in EXTRAS}
             # The check runs again on exactly the words being approved, edited or not.
             words, problems = self._record_words(job_id, now, words)
+            problems += [f"{EXTRAS[name]}: \"{claim.group()}\" refers to a standard or code. None is loaded, so none may be cited."
+                         for name, value in extras.items() if (claim := note.STANDARDS.search(value))]
             if problems:
                 raise Refused("The note was not approved, because some of it cannot be traced.", problems)
             step = self.record.start_step(job_id, "approve", input=json.dumps(extras, ensure_ascii=False))
             self.record.end_step(step, "done", details={"words": words, "extras": extras})
             step = self.record.start_step(job_id, "files")
+            there = set((self.folder / job_id).iterdir())
             try:
                 for path in make_files(self.folder / job_id, self.record.job(job_id), self.view(job_id), words, extras, step):
                     self.record.add_file(step, "output", path)
                 self.record.end_step(step, "done")
             except Exception as problem:
+                for path in set((self.folder / job_id).iterdir()) - there:
+                    path.unlink()  # No half-finished set of approved files is left behind.
                 self.record.end_step(step, "failed", error=f"The files could not be made: {problem}")
         return self.view(job_id)
 
@@ -225,14 +230,22 @@ class Inspections:
             raise NotFound("That job does not exist.")
         return job
 
+    def _current(self, job_id: str, version: Optional[int]) -> Dict[str, Any]:
+        """The job as it stands. Refused if the person's page showed an earlier state of it."""
+        now = self.view(job_id)
+        if version != now["version"]:
+            raise Refused("This job has changed since your page showed it, perhaps in another tab. Open the job again and look at it first.")
+        return now
+
     def view(self, job_id: str) -> Dict[str, Any]:
         """Everything the page needs, worked out from the recorded steps."""
         with self._lock:
             job, busy = self._job(job_id), self._active == job_id
             now: Dict[str, Any] = {
-                "id": job_id, "title": job["title"], "busy": busy, "phase": "read_failed", "message": None, "sheet": None,
+                "id": job_id, "title": job["title"], "busy": busy, "version": job["steps"][-1]["id"] if job["steps"] else 0, "phase": "read_failed", "message": None, "sheet": None,
                 "doubts": [], "flags": [], "open": [], "notes": [], "start_date": None, "left_out": {}, "accepted": {},
-                "checked": [], "results": None, "words": None, "problems": [], "extras": {}, "files": []}
+                "checked": [], "results": None, "words": None, "problems": [], "extras": {}, "files": [],
+                "read_sheet": None, "limits": None}
             for step in job["steps"]:
                 done, details = step["state"] == "done", step["details"]
                 name = step["name"]
@@ -241,13 +254,14 @@ class Inspections:
                 elif name == "check":
                     now.update(phase="confirm" if done else "read_failed", message=step["error"])
                     if done:
-                        now.update({k: details[k] for k in ("sheet", "doubts", "flags", "notes")}, start_date=None, left_out={},
-                                   accepted={}, checked=[])
-                        now["open"] = [key(f) for f in details["flags"]] + [doubt_key(d) for d in details["doubts"]]
+                        now.update({k: details[k] for k in ("sheet", "doubts", "flags", "notes", "limits")}, start_date=None, left_out={},
+                                   accepted={}, checked=[], results=None, words=None, read_sheet=details["sheet"])
+                        now["open"] = [f["key"] for f in details["flags"]] + [doubt_key(d) for d in details["doubts"]]
                 elif name == "confirm":
-                    now.update(phase="ask" if done else "confirm", message=step["error"], results=None, words=None, problems=[])
+                    now.update(phase="confirm", message=step["error"] or "The app stopped before it could calculate. Confirm the readings again.",
+                               results=None, words=None, problems=[])
                     if "sheet" in details:
-                        now.update({k: details[k] for k in ("sheet", "start_date", "left_out", "accepted", "checked", "flags", "open")})
+                        now.update({k: details[k] for k in ("sheet", "start_date", "left_out", "accepted", "checked", "flags", "open", "limits")})
                 elif name == "calculate":
                     now.update(phase="ask" if done else "confirm", message=step["error"], results=details.get("results"))
                 elif name == "draft":
@@ -298,49 +312,47 @@ class Inspections:
             changes.append({"row": None, "point": None, "field": "start_date", "old": old_start, "new": start})
         return changes
 
-    def _open_questions(self, now, sheet, start, left_out, accepted, checked) -> Dict[str, Any]:
-        """The flags on this sheet, and which of them and of the doubtful values a person has not answered."""
+    @staticmethod
+    def _flags(now, sheet, start, left_out, limit) -> List[Dict[str, Any]]:
+        """Every flag on the sheet as a person sent it."""
         skip = {int(n) for n in left_out}
-        flags = check(sheet, limits(), left_out=skip)
-        flags += [f for f in now["flags"] if f["type"] == "instruction_in_scan"]
+        flags = [f for f in now["flags"] if f["type"] == "instruction_in_scan"] + check(sheet, limit, left_out=skip)
         for n, reason in left_out.items():
             if len(reason) < 3:
-                flags.append({"type": "reason_missing", "row": int(n), "point_id": sheet["rows"][int(n)]["point_id"], "field": "point_id",
-                              "text": "Say why this point is left out.", "fix": True})
+                flags.append(make_flag("reason_missing", int(n), sheet["rows"][int(n)]["point_id"], "point_id", "Say why this point is left out.", True))
         if len(skip) == len(sheet["rows"]):
-            flags.append({"type": "no_readings", "row": None, "point_id": None, "field": "point_id",
-                          "text": "Every point is left out, so there is nothing to calculate.", "fix": True})
+            flags.append(make_flag("no_readings", None, None, "point_id", "Every point is left out, so there is nothing to calculate.", True))
         if start is not None:
             try:
-                first, previous = day(start, "first date"), sheet["header"]["previous_date"]
-                wrong = first >= day(previous, "previous date") or first.year < 1900
+                right = EARLIEST <= day(start, "first date") < day(sheet["header"]["previous_date"], "previous date")
             except CannotCalculate:
-                wrong = True
-            if wrong:
-                flags.append({"type": "wrong_date", "row": None, "point_id": None, "field": "start_date",
-                              "text": "The date of the nominal thickness must be a real date, YYYY-MM-DD, before the previous inspection.",
-                              "fix": True})
+                right = False
+            if not right:
+                flags.append(make_flag("wrong_date", None, None, "start_date", "The date of the nominal thickness must be a real date, YYYY-MM-DD, "
+                                       f"from {EARLIEST.year} on and before the previous inspection.", True))
+        return flags
+
+    @staticmethod
+    def _open_questions(now, sheet, flags, left_out, accepted, checked) -> List[str]:
+        """The flags and doubtful values that a person has not answered."""
         still = []
         for flag in flags:
-            reason = accepted.get(key(flag))
+            reason = accepted.get(flag["key"])
             # An empty cell only needs a tick. Anything stranger needs a reason in words.
             answered = not flag["fix"] and reason is not None and (flag["type"] == "missing" or len(reason) >= 3)
             if not answered:
-                still.append(key(flag))
+                still.append(flag["key"])
         for doubt in now["doubts"]:
             row, field = doubt["row"], doubt["field"]
-            if row in skip or doubt_key(doubt) in checked:
+            if str(row) in left_out or doubt_key(doubt) in checked:
                 continue
-            shown = now["sheet"]["header"][field] if row is None else now["sheet"]["rows"][row][field]
-            value = sheet["header"][field] if row is None else sheet["rows"][row][field]
-            if shown == value:
+            at = lambda place: place["header"][field] if row is None else place["rows"][row][field]
+            if at(sheet) == at(now["read_sheet"]):  # Otherwise a person typed this value, so it is theirs.
                 still.append(doubt_key(doubt))
-            else:
-                checked.append(doubt_key(doubt))  # A person typed this value, so it is theirs.
-        return {"flags": flags, "open": still}
+        return still
 
     def _record_words(self, job_id, now, words):
-        words = {name: " ".join(str(words.get(name) or "").split()) for name in note.SECTIONS}
+        words = {name: tidy(words.get(name)) or "" for name in note.SECTIONS}
         problems = note.number_problems(words, now["sheet"], now["results"], [int(n) for n in now["left_out"]], now["start_date"])
         step = self.record.start_step(job_id, "edit", input=json.dumps({"old": now["words"], "new": words}, ensure_ascii=False))
         self.record.end_step(step, "failed" if problems else "done", details={"words": words, "problems": problems,
@@ -412,15 +424,15 @@ class Inspections:
         step = self.record.start_step(job_id, "check")
         try:
             both = merge(found[0][1]["sheet"], found[1][1]["sheet"] if len(found) == 2 else None)
-            flags = check(both["sheet"], limits())
+            limit = limits()
+            flags = check(both["sheet"], limit)
             text = "\n".join([result["other_text"] for _, result in found] + [result["raw"] for _, result in found]
                              + [v for _, result in found for place in [result["sheet"]["header"], *result["sheet"]["rows"]]
                                 for v in place.values() if v])
             if orders := list(dict.fromkeys(instructions_in(text))):
-                flags.insert(0, {"type": "instruction_in_scan", "row": None, "point_id": None, "field": None, "fix": False,
-                                 "text": "The scan holds text that looks like an instruction to the app. It was not followed. "
-                                         "Compare every value with the scan. The text: " + " / ".join(orders)[:600]})
-            self.record.end_step(step, "done", details={**both, "flags": flags, "notes": notes, "readers": [name for name, _ in found]})
+                flags.insert(0, make_flag("instruction_in_scan", None, None, None, "The scan holds text that looks like an instruction to the app. "
+                                          "It was not followed. Compare every value with the scan. The text: " + " / ".join(orders)[:600], False))
+            self.record.end_step(step, "done", details={**both, "flags": flags, "notes": notes, "limits": limit, "readers": [name for name, _ in found]})
         except Exception:
             self.record.end_step(step, "failed", error="The app had an unexpected problem while checking the readings.")
             raise
@@ -453,12 +465,14 @@ class Inspections:
             draft = note.parse(reply["text"])
             problems = note.draft_problems(draft, found)
             words = None if problems else note.fill(draft, found)
-            if words:
-                problems = note.number_problems(words, now["sheet"], now["results"], left_out, now["start_date"])
-            if not problems:
+            shown = problems
+            if words and (shown := note.number_problems(words, now["sheet"], now["results"], left_out, now["start_date"])):
+                # These reasons may quote names from the scan, so the model is told only that the check failed.
+                problems = [note.FAILED_NUMBERS]
+            if not shown:
                 self.record.end_step(step, "done", details={"words": words, "problems": [], "attempt": attempt})
                 return
-            self.record.end_step(step, "failed", details={"problems": problems, "attempt": attempt}, error=(
+            self.record.end_step(step, "failed", details={"problems": shown, "attempt": attempt}, error=(
                 f"The draft failed its check {ATTEMPTS} times, so the app stopped. Try again, or write the note yourself."
                 if attempt == ATTEMPTS else "The draft failed its check and was sent back."))
 

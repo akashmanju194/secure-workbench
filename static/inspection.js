@@ -11,9 +11,9 @@ let job = null;       // The open job, as the server last sent it.
 let form = null;      // What the person has typed on the confirm screen.
 let jobView = 0;      // Goes up when another job is opened, so late answers are ignored.
 let sendingJob = false;
+const typedExtras = new Map();  // What a person typed under "Not on the sheet", by job, until the files are made.
 
 const cellKey = (row, field) => `${row === null ? '' : row}:${field}`;
-const flagKey = (flag) => `${flag.type}:${flag.row === null ? '' : flag.row}:${flag.field}`;
 const doubtKey = (doubt) => `doubtful:${cellKey(doubt.row, doubt.field)}`;
 
 function jobProblem(text, list) {
@@ -29,7 +29,7 @@ function jobProblem(text, list) {
 
 async function ask(path, body) {
   const response = await fetch(`/api/inspections/${job.id}/${path}`, {
-    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}),
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...body, version: job.version }),
   }).catch(() => { throw new Error('The app is not answering. Check that it is still running.'); });
   const answer = await response.json().catch(() => ({}));
   if (!response.ok) {
@@ -251,7 +251,7 @@ function questionList() {
   for (const doubt of job.doubts) if (!(doubt.row !== null && String(doubt.row) in job.left_out)) at(doubt.row, doubt.field).doubt = doubt;
   for (const flag of job.flags) at(flag.row, flag.field).flags.push(flag);
   const open = new Set(job.open);
-  const isOpen = (cell) => cell.flags.some((f) => open.has(flagKey(f))) || (cell.doubt && open.has(doubtKey(cell.doubt)));
+  const isOpen = (cell) => cell.flags.some((f) => open.has(f.key)) || (cell.doubt && open.has(doubtKey(cell.doubt)));
   return [...cells.values()].sort((a, b) => isOpen(b) - isOpen(a)).map((cell) => question(cell, isOpen(cell)));
 }
 
@@ -276,10 +276,10 @@ function question(cell, open) {
   if (cell.doubt) box.append(tick('I compared this value with the scan', form.checked.has(doubtKey(cell.doubt)), (on) => form.checked[on ? 'add' : 'delete'](doubtKey(cell.doubt))));
   if (cell.flags.some((flag) => flag.fix)) box.append(element('p', 'note', cell.row === null ? 'Fill in or correct the value.' : 'Correct the value, or leave the point out below.'));
   for (const flag of cell.flags.filter((f) => !f.fix && f.type === 'missing')) {
-    const id = flagKey(flag);
+    const id = flag.key;
     box.append(tick('It is empty on the sheet', id in form.accepted, (on) => { if (on) form.accepted[id] = ''; else delete form.accepted[id]; }));
   }
-  const odd = cell.flags.filter((f) => !f.fix && f.type !== 'missing').map(flagKey);
+  const odd = cell.flags.filter((f) => !f.fix && f.type !== 'missing').map((f) => f.key);
   if (odd.length) {
     const label = element('label', 'reason', single ? 'If the value is right, say why you accept it' : 'Say what you did about it');
     const reason = element('input');
@@ -388,6 +388,8 @@ function resultTable() {
 function noteEditor() {
   const boxes = {};
   const extras = {};
+  if (!typedExtras.has(job.id)) typedExtras.set(job.id, {});
+  const typed = typedExtras.get(job.id);
   const parts = [element('h3', '', 'The note')];
   for (const [name, title] of Object.entries(WORDS)) {
     const label = element('label', 'reason', title);
@@ -405,8 +407,9 @@ function noteEditor() {
   for (const [name, title] of Object.entries(EXTRAS)) {
     const label = element('label', '', title);
     const input = element('input');
-    input.value = job.extras[name] || '';
+    input.value = typed[name] ?? job.extras[name] ?? '';
     input.maxLength = 300;
+    input.addEventListener('input', () => { typed[name] = input.value; });
     extras[name] = input;
     label.append(input);
     fields.append(label);
@@ -430,6 +433,7 @@ function askScreen() {
 }
 
 function doneScreen() {
+  typedExtras.delete(job.id);
   const list = element('ul', 'rows');
   for (const file of job.files) {
     const item = element('li');
@@ -455,6 +459,7 @@ async function removeJob(one) {
   if (!window.confirm(`Delete "${one.title}", its scan and its files? This cannot be undone.`)) return;
   try {
     await api(`/api/inspections/${one.id}`, { method: 'DELETE' });
+    typedExtras.delete(one.id);
     if (job && job.id === one.id) newJob();
   } catch (error) {
     jobProblem(error.message);

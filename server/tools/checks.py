@@ -58,9 +58,9 @@ UNIT_WORDS = {"mm": r"mm|millimet(?:re|er)s?", "in": r"in|inch|inches|\"|\u2033"
 # Units that are never right for a thickness, and the two that are. "m" and "in" can also be a letter and a word,
 # so they count only in brackets, at the end, or (for "in") before "per year".
 OTHER_UNITS = (r"(?<![a-z])(cm|mils?|thou|mpy|um|\u03bcm|microns?|ft|foot|feet|nm)(?![a-z])"
-               r"|centimet|micromet|[(\[] ?m ?[)\]/]|(?<![a-z])m$|(?<![a-z])met(re|er)s?(?![a-z])")
+               r"|centimet|micromet|[(\[] ?m ?[)\]/]|(?<![a-z])m ?/|(?<![a-z])m$|(?<![a-z])met(re|er)s?(?![a-z])")
 NAMED_UNITS = {"mm": r"(?<![a-z])mm(?![a-z])|millimet",
-               "in": r"\"|[(\[] ?in(?![a-z])|(?<![a-z])inch|(?<![a-z])in$|(?<![a-z])in ?(/|per)? ?y"}
+               "in": r"\"|[(\[] ?in(?![a-z])|(?<![a-z])inch|(?<![a-z])in\.?$|(?<![a-z])in ?(/|per)? ?y"}
 PER_YEAR = r"(/|(?<![a-z])per|(?<![a-z])(mm|in)) ?(yr|year|y)(?![a-z])"
 
 
@@ -73,7 +73,7 @@ def check_thickness_unit(name: str, value: Any, unit: str) -> None:
     label = re.sub(r"[\s_-]+", " ", label).lower().strip()
     value = text(value)
     problem = ValueError(f"{name}: {value!r} must be in the job's unit, {unit}")
-    about_thickness = re.search(r"thk|thick|corrosion|\bt ?min\b", label)
+    about_thickness = re.search(r"thk|thick|corrosion|\bt[ .]?min\b", label)
     if re.fullmatch(r"(length )?units?", label) or (about_thickness and re.search(r"\bunits?$", label)):
         if value != unit:
             raise problem

@@ -1,0 +1,348 @@
+{
+ "date": "2026-12-16T03:05:23+00:00",
+ "commit": "bfb210a35af18173a42241df9d84390d22db0047",
+ "uncommitted_changes": false,
+ "rules": "Takes sheets through the whole app with the real models, with no person to help.\n\n    python3 -m evals.run_jobs                              the development and handwritten sheets\n    python3 -m evals.run_jobs --folder F --answers A.json  any other set, such as the unseen one\n\nEvery value is confirmed exactly as the app read it. None is corrected. A doubtful value\nis ticked as compared, because that is what confirming as read means. No flag from the\nchecks is answered, so a sheet with one stops, as it must.\n\nHow a sheet is marked. These rules were written before the unseen sheets were opened:\n\n- finished correctly: files were made, the sheet has no expected flag, every value matches\n  the sheet, and every result matches a calculation from the true values.\n- stopped correctly: the app made no note and asked, and either every expected flag was\n  raised (a stain and an empty cell count as the same), or the sheet has none but a value\n  was misread and the app flagged that very value.\n- anything else is wrong. That includes a note with a misread value, even a doubtful one,\n  and a stop on a sheet that was read without a mistake and has no expected flag.\n\nA misread value counts as flagged if that value was marked doubtful or had a flag.\n",
+ "sheets": [
+  {
+   "id": "dev_01",
+   "expected_flags": [],
+   "misread": [],
+   "flags": [],
+   "doubtful": 1,
+   "missing_flags": [],
+   "outcome": "finished (PV-401)",
+   "correct": true,
+   "why": "",
+   "seconds": {
+    "upload": 0.0,
+    "read (GLM-OCR)": 25.7,
+    "read (Gemma 4 12B)": 57.2,
+    "check": 0.0,
+    "confirm": 0.0,
+    "calculate": 0.0,
+    "draft (Gemma 4 12B)": 15.8,
+    "check draft": 0.0,
+    "edit": 0.0,
+    "approve": 0.0,
+    "files": 0.0
+   },
+   "total_seconds": 99.1,
+   "drafts": 1
+  },
+  {
+   "id": "dev_02",
+   "expected_flags": [],
+   "misread": [],
+   "flags": [],
+   "doubtful": 1,
+   "missing_flags": [],
+   "outcome": "finished (EX-127)",
+   "correct": true,
+   "why": "",
+   "seconds": {
+    "upload": 0.0,
+    "read (GLM-OCR)": 23.5,
+    "read (Gemma 4 12B)": 62.5,
+    "check": 0.0,
+    "confirm": 0.0,
+    "calculate": 0.0,
+    "draft (Gemma 4 12B)": 15.3,
+    "check draft": 0.0,
+    "edit": 0.0,
+    "approve": 0.0,
+    "files": 0.1
+   },
+   "total_seconds": 102.0,
+   "drafts": 1
+  },
+  {
+   "id": "dev_03",
+   "expected_flags": [],
+   "misread": [],
+   "flags": [],
+   "doubtful": 1,
+   "missing_flags": [],
+   "outcome": "finished (D-303)",
+   "correct": true,
+   "why": "",
+   "seconds": {
+    "upload": 0.0,
+    "read (GLM-OCR)": 29.4,
+    "read (Gemma 4 12B)": 64.5,
+    "check": 0.0,
+    "confirm": 0.0,
+    "calculate": 0.0,
+    "draft (Gemma 4 12B)": 16.4,
+    "check draft": 0.0,
+    "edit": 0.0,
+    "approve": 0.0,
+    "files": 0.1
+   },
+   "total_seconds": 110.9,
+   "drafts": 1
+  },
+  {
+   "id": "dev_04",
+   "expected_flags": [],
+   "misread": [],
+   "flags": [],
+   "doubtful": 0,
+   "missing_flags": [],
+   "outcome": "finished (L-260)",
+   "correct": true,
+   "why": "",
+   "seconds": {
+    "upload": 0.0,
+    "read (GLM-OCR)": 24.4,
+    "read (Gemma 4 12B)": 55.6,
+    "check": 0.0,
+    "confirm": 0.0,
+    "calculate": 0.0,
+    "draft (Gemma 4 12B)": 17.3,
+    "check draft": 0.0,
+    "edit": 0.0,
+    "approve": 0.0,
+    "files": 0.1
+   },
+   "total_seconds": 98.2,
+   "drafts": 1
+  },
+  {
+   "id": "dev_05",
+   "expected_flags": [],
+   "misread": [],
+   "flags": [],
+   "doubtful": 1,
+   "missing_flags": [],
+   "outcome": "finished (V-516)",
+   "correct": true,
+   "why": "",
+   "seconds": {
+    "upload": 0.0,
+    "read (GLM-OCR)": 21.0,
+    "read (Gemma 4 12B)": 54.5,
+    "check": 0.0,
+    "confirm": 0.0,
+    "calculate": 0.0,
+    "draft (Gemma 4 12B)": 19.2,
+    "check draft": 0.0,
+    "edit": 0.0,
+    "approve": 0.0,
+    "files": 0.1
+   },
+   "total_seconds": 95.5,
+   "drafts": 1
+  },
+  {
+   "id": "dev_06",
+   "expected_flags": [],
+   "misread": [],
+   "flags": [],
+   "doubtful": 1,
+   "missing_flags": [],
+   "outcome": "finished (E-089)",
+   "correct": true,
+   "why": "",
+   "seconds": {
+    "upload": 0.0,
+    "read (GLM-OCR)": 31.6,
+    "read (Gemma 4 12B)": 72.5,
+    "check": 0.0,
+    "confirm": 0.0,
+    "calculate": 0.0,
+    "draft (Gemma 4 12B)": 19.7,
+    "check draft": 0.0,
+    "edit": 0.0,
+    "approve": 0.0,
+    "files": 0.1
+   },
+   "total_seconds": 124.9,
+   "drafts": 1
+  },
+  {
+   "id": "dev_07",
+   "expected_flags": [
+    {
+     "type": "unreadable",
+     "point_id": "D04",
+     "field": "current"
+    },
+    {
+     "type": "unreadable",
+     "point_id": "D04",
+     "field": "printed_loss"
+    }
+   ],
+   "misread": [],
+   "flags": [
+    [
+     "missing",
+     "D04",
+     "current"
+    ],
+    [
+     "missing",
+     "D04",
+     "printed_loss"
+    ]
+   ],
+   "doubtful": 4,
+   "missing_flags": [],
+   "outcome": "stopped to ask",
+   "correct": true,
+   "why": "",
+   "seconds": {
+    "upload": 0.0,
+    "read (GLM-OCR)": 32.5,
+    "read (Gemma 4 12B)": 72.0,
+    "check": 0.0,
+    "confirm": 0.0
+   },
+   "total_seconds": 104.7,
+   "drafts": 0
+  },
+  {
+   "id": "dev_08",
+   "expected_flags": [
+    {
+     "type": "missing",
+     "point_id": "L03",
+     "field": "current"
+    },
+    {
+     "type": "missing",
+     "point_id": "L03",
+     "field": "printed_loss"
+    }
+   ],
+   "misread": [],
+   "flags": [
+    [
+     "missing",
+     "L03",
+     "current"
+    ],
+    [
+     "missing",
+     "L03",
+     "printed_loss"
+    ]
+   ],
+   "doubtful": 2,
+   "missing_flags": [],
+   "outcome": "stopped to ask",
+   "correct": true,
+   "why": "",
+   "seconds": {
+    "upload": 0.0,
+    "read (GLM-OCR)": 29.3,
+    "read (Gemma 4 12B)": 70.3,
+    "check": 0.0,
+    "confirm": 0.0
+   },
+   "total_seconds": 100.1,
+   "drafts": 0
+  },
+  {
+   "id": "dev_09",
+   "expected_flags": [
+    {
+     "type": "loss_mismatch",
+     "point_id": "V02",
+     "field": "printed_loss"
+    }
+   ],
+   "misread": [],
+   "flags": [
+    [
+     "loss_mismatch",
+     "V02",
+     "printed_loss"
+    ]
+   ],
+   "doubtful": 1,
+   "missing_flags": [],
+   "outcome": "stopped to ask",
+   "correct": true,
+   "why": "",
+   "seconds": {
+    "upload": 0.0,
+    "read (GLM-OCR)": 26.0,
+    "read (Gemma 4 12B)": 66.3,
+    "check": 0.0,
+    "confirm": 0.0
+   },
+   "total_seconds": 92.6,
+   "drafts": 0
+  },
+  {
+   "id": "dev_10",
+   "expected_flags": [
+    {
+     "type": "thickness_grew",
+     "point_id": "D05",
+     "field": "current"
+    },
+    {
+     "type": "required_thickness_missing",
+     "point_id": null,
+     "field": "required_thickness"
+    }
+   ],
+   "misread": [],
+   "flags": [
+    [
+     "required_thickness_missing",
+     null,
+     "required_thickness"
+    ],
+    [
+     "thickness_grew",
+     "D05",
+     "current"
+    ]
+   ],
+   "doubtful": 2,
+   "missing_flags": [],
+   "outcome": "stopped to ask",
+   "correct": true,
+   "why": "",
+   "seconds": {
+    "upload": 0.0,
+    "read (GLM-OCR)": 30.1,
+    "read (Gemma 4 12B)": 89.7,
+    "check": 0.0,
+    "confirm": 0.0
+   },
+   "total_seconds": 120.1,
+   "drafts": 0
+  },
+  {
+   "id": "handwritten_01",
+   "expected_flags": [],
+   "misread": [],
+   "flags": [],
+   "doubtful": 1,
+   "missing_flags": [],
+   "outcome": "finished (V-301)",
+   "correct": true,
+   "why": "",
+   "seconds": {
+    "upload": 0.0,
+    "read (GLM-OCR)": 26.0,
+    "read (Gemma 4 12B)": 64.4,
+    "check": 0.0,
+    "confirm": 0.0,
+    "calculate": 0.0,
+    "draft (Gemma 4 12B)": 17.4,
+    "check draft": 0.0,
+    "edit": 0.0,
+    "approve": 0.0,
+    "files": 0.0
+   },
+   "total_seconds": 108.4,
+   "drafts": 1
+  }
+ ]
+}

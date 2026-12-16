@@ -2,7 +2,7 @@
 
 import unittest
 
-from server.note import SECTIONS, calculate, draft_problems, fill, gaps, number_problems, prompt
+from server.note import SECTIONS, calculate, draft_problems, fill, gaps, number_problems, prompt, rate_text
 from server.readings import clean
 from tests.inspection_samples import DRAFT, sheet
 
@@ -62,6 +62,43 @@ class NumberTests(unittest.TestCase):
                      "It will last one year.", "Life is 1⁠ 9.5 years or 99 years.", "File X9 applies.", "See API RP 5.", ""]:
             with self.subTest(text):
                 self.assertTrue(self.check(text), text)
+
+    def test_a_number_must_belong_to_its_own_point_and_be_called_what_it_is(self):
+        for text in ["P1 is at 11.2 mm and P2 is at 10.7 mm.", "Both dates are fine.",
+                     "The lowest current reading is 10.4 mm at point P4.", "P4 has a current reading of 10.4 mm and a previous reading of 11.3 mm.",
+                     "P4, at 10.4 mm, is above the required minimum of 6.0 mm.", "The required minimum for the Separator drum V-301 is 6.0 mm.",
+                     "The short-term rate is 0.225 mm per year at point P4.", "P1 (Top head) went from 11.6 mm to 11.2 mm."]:
+            with self.subTest(text):
+                self.assertEqual([], self.check(text))
+        for text in ["P1 is at 10.7 mm and P2 is at 11.2 mm.", "P4 is at 10.4 ft.", "P4 is at 10.4.", "Required thickness is 11.2 mm.", "P1 and P4 are at 10.4 mm.",
+                     "The lowest current reading is 10.7 mm at point P2.", "The current reading at P4 is 11.3 mm.", "P4 is at 6.0 mm.",
+                     "The lowest reading is 10.4 mm.", "The reading is 4 at point P4.", "The fastest rate is 0.175 mm per year at point P2.",
+                     "The long-term rate is 0.225 mm per year at point P4.", "P4 is at 10.4 cm.", "P4 is at 1\u00b2 mm.", "Life at P4 is 19\u00bd years.",
+                     "The current reading is above the required minimum at 10.7 mm at point P4.", "asme applies.", "It follows iso 9001.", "see Code 5"]:
+            with self.subTest(text):
+                self.assertTrue(self.check(text), text)
+
+    def test_a_name_from_the_sheet_cannot_hide_a_number(self):
+        for place in ["999", "999 years", "has 999", "Course 2", "Head. Part 3", "10.4 mm"]:
+            made = sheet()
+            made["rows"][3]["location"] = place
+            made = clean(made)
+            job = {"sheet": made, "results": calculate(made, None, [])}
+            with self.subTest(place):
+                words = fill(DRAFT, gaps(made, job["results"], []))
+                self.assertEqual([], number_problems(words, made, job["results"], [], None))
+                for text in ["P4 has 999 years.", "P4 has 999 mm.", "P2 is at 10.4 mm.", "Course 2 has 3 years."]:
+                    self.assertTrue(self.check(text, **job), text)
+        for tag in ["999", "has 999"]:
+            made = clean(sheet(equipment_tag=tag))
+            job = {"sheet": made, "results": calculate(made, None, [])}
+            self.assertEqual([], number_problems(fill(DRAFT, gaps(made, job["results"], [])), made, job["results"], [], None))
+            self.assertTrue(self.check("P4 has 999 years.", **job))
+
+    def test_halves_round_up(self):
+        self.assertEqual("0.101", rate_text(0.1005, "mm"))
+        self.assertEqual("0.101", rate_text(0.10049999999999999, "mm"))
+        self.assertEqual("0.100", rate_text(0.1004999, "mm"))
 
     def test_points_named_with_a_bare_number(self):
         made = sheet()

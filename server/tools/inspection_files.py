@@ -6,6 +6,7 @@ results come from server/corrosion.py, and the words are the ones a person appro
 
 import hashlib
 import json
+import unicodedata
 from datetime import date, datetime
 from pathlib import Path
 from typing import Any, Dict, List
@@ -16,7 +17,7 @@ from openpyxl.utils import get_column_letter
 
 from server.corrosion import DAYS_IN_YEAR
 from server.note import BASIS, RATE_PLACES, SECTIONS, life_text, rate_text
-from server.readings import HEADER, ROW, limits
+from server.readings import HEADER, ROW
 from server.tools.checks import METHOD_LABEL, text
 from server.tools.docx_generator import DocxApprovalNoteGenerator
 from server.tools.excel_generator import put_text
@@ -42,7 +43,7 @@ def flag_answers(view) -> List[str]:
     """Each flag that a person answered, with the reason given."""
     lines = []
     for flag in view["flags"]:
-        answer = view["accepted"].get(f"{flag['type']}:{'' if flag['row'] is None else flag['row']}:{flag['field']}")
+        answer = view["accepted"].get(flag["key"])
         if answer is not None:
             place = f"{flag['point_id']}: " if flag["point_id"] else ""
             lines.append(f"{place}{flag['text']} Answer: {answer or 'confirmed that the sheet says this'}")
@@ -75,7 +76,8 @@ def make_note(folder, view, words, extras, approved) -> Path:
         organisation=header["organisation"], department=extras["department"], ref_no=extras["ref_no"],
         background=words["background"], findings_text=words["findings"], findings_table_data=readings,
         calculations_text=method, calculation_table_data=results,
-        references=f"Source of the readings: {view['title']}, SHA-256 {upload['sha256']}. The readings were confirmed by a person. {NO_STANDARD}",
+        references=f"Source of the readings: {view['title']}, SHA-256 {upload['sha256']}. The readings were confirmed by a person. {NO_STANDARD} "
+                   "The department, file number, cost and names, where given, were typed by a person and not checked by the app.",
         financial_implication=extras["cost"], recommendation=words["request"],
         approvers=[{"role": role, "name": extras[name]} for name, role in
                    [("prepared_by", "Prepared by"), ("reviewed_by", "Reviewed by"), ("approved_by", "Approved by")]],
@@ -129,7 +131,7 @@ def make_workbook(path: Path, view, approved) -> Path:
                 cell.number_format = "0." + "0" * max(1, len(result[name].partition(".")[2]))
         # If someone clears a cell or types an impossible value, the sheet says so and gives no result.
         good = (f"AND(COUNT($C$3:$C$4,$C$6:$C$7,D{r}:E{r})=6,$C$4>$C$3,$C$6>0,$C$7>0,D{r}>=E{r},E{r}>0,"
-                f"OR(NOT(ISNUMBER($C$5)),$C$5<$C$3))")
+                f"OR(C{r}=\"{NOT_ON_SHEET}\",AND(ISNUMBER(C{r}),C{r}>0)),OR($C$5=\"Not known\",AND(ISNUMBER($C$5),$C$5>0,$C$5<$C$3)))")
         long_term = f"IF(AND(ISNUMBER($C$5),ISNUMBER(C{r})),IF(C{r}>=E{r},(C{r}-E{r})/(($C$4-$C$5)/$C$7),\"Not available\"),\"Not available\")"
         for column, formula, look in [
                 (6, f"D{r}-E{r}", "0." + "0" * max(1, len(result["loss"].partition(".")[2]))),
@@ -203,7 +205,8 @@ def make_log(path: Path, job, view, words, extras, approved, made: List[Path]) -
                 name = {**HEADER, **ROW, "start_date": "Nominal thickness applies from"}[change["field"]]
                 lines.append(f"      Changed by a person: {change['point'] or 'heading'}, {name}: {show(change['old'])} -> {show(change['new'])}")
             lines += [f"      Left out by a person: row {int(n) + 1}. Reason: {show(reason)}" for n, reason in answer["left_out"].items()]
-            lines += [f"      Answered by a person: {flag}. {show(reason)}" for flag, reason in answer["accepted"].items()]
+            raised = {f["key"]: f"{(f['point_id'] + ': ') if f['point_id'] else ''}{f['text']}" for f in details.get("flags", [])}
+            lines += [f"      Answered by a person: {raised.get(flag, flag)} Answer: {show(reason)}" for flag, reason in answer["accepted"].items()]
             if answer["checked"]:
                 lines.append(f"      Compared with the scan by a person: {', '.join(answer['checked'])}")
         if step["name"] in ("check draft", "edit"):
@@ -220,11 +223,13 @@ def make_log(path: Path, job, view, words, extras, approved, made: List[Path]) -
                      f"remaining life {r['remaining_years']!r} years")
     if view["left_out"]:
         lines.append(f"  Left out: {left_out_text(view)}")
-    limit = limits()
-    lines += ["", "LIMITS FOR FLAGS", f"  {limit['label']}: sudden drop {limit['sudden_drop']:.0%}, nominal below {limit['nominal_below_current']:.0%} of current",
+    limit = view["limits"]
+    lines += ["", "LIMITS FOR FLAGS, AS USED FOR THIS JOB", f"  {limit['label']}: sudden drop {limit['sudden_drop']:.0%}, nominal below {limit['nominal_below_current']:.0%} of current",
               "", "APPROVED WORDS", *(f"  {title}: {words[name]}" for name, title in SECTIONS.items()),
               "  Every number in these words was traced by code to a confirmed reading or a calculated result.", "", "FILLED IN BY A PERSON",
               *(f"  {name.replace('_', ' ')}: {text(value)}" for name, value in extras.items()), "", "FILES MADE"]
     lines += [f"  {p.name}: SHA-256 {hashlib.sha256(p.read_bytes()).hexdigest()}" for p in made]
+    # One entry stays on one line, whatever is in it, so that no text can pass for another entry.
+    lines = ["".join(" " if unicodedata.category(c) in ("Cc", "Zl", "Zp", "Cf") else c for c in line) for line in lines]
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return path

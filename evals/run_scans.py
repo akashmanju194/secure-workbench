@@ -40,21 +40,25 @@ def answers():
 
 
 def wrong_values(truth, read):
-    """Every value that differs from the sheet, as {"point", "read_point", "field", "true", "read"}, and how many were compared."""
+    """Every value that differs from the sheet, as {"point", "row", "field", "true", "read"}, and how many were compared.
+
+    row is the place in read["rows"], or None for the heading. A row the reader missed has the row "missing".
+    """
     wrong, total = [], 0
 
-    def compare(point, field, true, value, read_point=None):
+    def compare(point, row, field, true, value):
         nonlocal total
         total += 1
         empty = true is None and value in (None, UNREADABLE)
         if not empty and not same(field, true, value):
-            wrong.append({"point": point, "read_point": read_point, "field": field, "true": true, "read": value})
+            wrong.append({"point": point, "row": row, "field": field, "true": true, "read": value})
 
     for field in HEADER:
-        compare(None, field, truth["header"][field], read["header"][field])
+        compare(None, None, field, truth["header"][field], read["header"][field])
     for true, row in pair_rows(truth["rows"], read["rows"]):
+        place = next((n for n, one in enumerate(read["rows"]) if one is row), "missing")
         for field in ROW:
-            compare((true or row)["point_id"], field, true and true[field], row and row[field], row and row["point_id"])
+            compare((true or row)["point_id"], place, field, true and true[field], row and row[field])
     return wrong, total
 
 
@@ -87,16 +91,15 @@ def score(report, sheets):
     totals = {}
     print(f"{'Sheet':16}{'GLM-OCR':>12}{'Gemma':>12}{'Both':>12}   doubtful  wrong and not flagged")
     for sheet in sheets:
+        nothing = {"header": dict.fromkeys(HEADER), "rows": []}
         reads = {kind: report["readers"][kind]["sheets"][sheet["id"]].get("sheet") for kind in ("text", "form")}
         line, scores = f"{sheet['id']:16}", {}
         for kind, read in reads.items():
-            scores[kind] = wrong_values(sheet["sheet"], read or {"header": dict.fromkeys(HEADER), "rows": []})
-        both = merge(reads["form"], reads["text"]) if all(reads.values()) else merge(reads["form"] or reads["text"], None)
+            scores[kind] = wrong_values(sheet["sheet"], read or nothing)
+        both = merge(reads["form"], reads["text"]) if all(reads.values()) else merge(reads["form"] or reads["text"] or nothing, None)
         scores["both"] = wrong_values(sheet["sheet"], both["sheet"])
-        rows = both["sheet"]["rows"]
-        flagged = {(rows[d["row"]]["point_id"] if d["row"] is not None else None, d["field"]) for d in both["doubts"]}
-        flagged |= {(f["point_id"], f["field"]) for f in check(both["sheet"], limits())}
-        missed = [w for w in scores["both"][0] if (w["read_point"], w["field"]) not in flagged]
+        flagged = {(f["row"], f["field"]) for f in both["doubts"] + check(both["sheet"], limits())}
+        missed = [w for w in scores["both"][0] if (w["row"], w["field"]) not in flagged]
         for kind, (wrong, total) in scores.items():
             right, count = totals.get(kind, (0, 0))
             totals[kind] = (right + total - len(wrong), count + total)

@@ -6,6 +6,7 @@ here corrects a value or fills a gap. Anything odd becomes a flag for a person.
 A sheet is {"header": {field: text or None}, "rows": [{field: text or None}]}.
 """
 
+import hashlib
 import itertools
 import re
 import unicodedata
@@ -34,7 +35,8 @@ UNREAD = re.compile(r"[\[(<]?\s*(?:unreadable|illegible|unclear|\?+)\s*[\])>]?",
 UNITS = {"mm": "mm", "millimetre": "mm", "millimetres": "mm", "millimeter": "mm", "millimeters": "mm",
          "in": "in", "inch": "in", "inches": "in", '"': "in", "″": "in", "”": "in"}
 OTHER_UNITS = ("cm", "m", "um", "µm", "mil", "mils", "thou", "ft")
-MEASUREMENT = re.compile(r"([+-]?\d{1,4}(?:\.\d{1,5})?|[+-]?\.\d{1,5})\s*([^\d\s.,;:+-]*)")
+MEASUREMENT = re.compile(r"([+-]?[0-9]{1,4}(?:\.[0-9]{1,5})?|[+-]?\.[0-9]{1,5})\s*([^\W\d_]*|[\"\u2033\u201d])")
+WIDE = {code: code - 0xFEE0 for code in range(0xFF01, 0xFF5F)}  # Full-width letters and digits.
 PLAIN_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9 ./_-]{0,15}")
 MONTHS = {name.lower(): number for number, names in enumerate(
     [("Jan", "January"), ("Feb", "February"), ("Mar", "March"), ("Apr", "April"), ("May",), ("Jun", "June"),
@@ -68,7 +70,8 @@ def tidy(value: Any) -> Optional[str]:
     """Text on one line with nothing hidden in it, or None for an empty cell."""
     if value is None:
         return None
-    text = unicodedata.normalize("NFKC", str(value))
+    # Only full-width characters become plain ones. A raised 2 stays as it is, or 1\u00b2 would turn into 12.
+    text = unicodedata.normalize("NFC", str(value)).translate(WIDE)
     text = "".join(" " if unicodedata.category(c) in ("Zs", "Zl", "Zp", "Cc") else c for c in text
                    if unicodedata.category(c) not in ("Cf", "Cs", "Co", "Cn"))
     text = " ".join(text.split())
@@ -115,17 +118,21 @@ def iso_date(text: Optional[str]) -> Optional[str]:
         return None
 
 
-def clean(sheet: Dict[str, Any]) -> Dict[str, Any]:
-    """The sheet with every field present and tidied. A value that makes no sense is kept as it is, to be flagged."""
+def clean(sheet: Dict[str, Any], keep: int = 0) -> Dict[str, Any]:
+    """The sheet with every field present and tidied. A value that makes no sense is kept as it is, to be flagged.
+
+    Empty rows are dropped, except among the first keep rows, whose numbers must not change.
+    """
     header = {field: tidy((sheet.get("header") or {}).get(field)) for field in HEADER}
     header["unit"] = unit_of(header["unit"]) or header["unit"]
     for field in ["previous_date", "current_date"]:
         header[field] = iso_date(header[field]) or header[field]
     rows = [{field: tidy(row.get(field)) for field in ROW} for row in sheet.get("rows") or []]
-    rows = [row for row in rows if any(row.values())]
+    rows = [row for n, row in enumerate(rows) if n < keep or any(row.values())]
     for place, field in [(header, "required_thickness"), *((row, field) for row in rows for field in NUMBERS)]:
         number, unit = measurement(place[field])
-        if number is not None and unit in (None, header["unit"]):
+        # A unit the app cannot use stays beside its number, so that a change of unit cannot hide it.
+        if number is not None and (unit is None or (unit == header["unit"] and unit in ("mm", "in"))):
             place[field] = number
     return {"header": header, "rows": rows}
 
@@ -135,12 +142,11 @@ def clean(sheet: Dict[str, Any]) -> Dict[str, Any]:
 def same(field: str, a: Optional[str], b: Optional[str]) -> bool:
     if a is None or b is None:
         return a is b
-    first, second = measurement(a), measurement(b)
     if field in NUMBERS or field == "required_thickness":
-        if None not in (first[0], second[0]):
-            return Decimal(first[0]) == Decimal(second[0]) and first[1] == second[1]
-    if field == "point_id":
-        return point_key(a) == point_key(b)
+        first, second = measurement(a), measurement(b)
+        if None in (first[0], second[0]):
+            return a == b
+        return Decimal(first[0]) == Decimal(second[0]) and first[1] == second[1]
     return plain(a) == plain(b)
 
 
@@ -179,10 +185,10 @@ def loss_fits(row: Dict[str, Optional[str]]) -> Optional[bool]:
     if None in values:
         return None
     previous, current, loss = map(Decimal, values)
-    places = min(-value.as_tuple().exponent for value in (previous, current, loss))
-    # A loss written with fewer decimals may be rounded, by at most half its last place.
-    exact = max(-previous.as_tuple().exponent, -current.as_tuple().exponent) <= -loss.as_tuple().exponent
-    return abs(previous - current - loss) <= (0 if exact else Decimal(5).scaleb(-places - 1))
+    places = lambda value: -value.as_tuple().exponent
+    # A loss written with fewer decimals than the readings may be rounded, by at most half its own last place.
+    exact = max(places(previous), places(current)) <= places(loss)
+    return abs(previous - current - loss) <= (0 if exact else Decimal(5).scaleb(-places(loss) - 1))
 
 
 def merge(first: Dict[str, Any], second: Optional[Dict[str, Any]]) -> Dict[str, Any]:
@@ -222,8 +228,8 @@ def merge(first: Dict[str, Any], second: Optional[Dict[str, Any]]) -> Dict[str, 
             continue
         differ = [field for field in ROW if not same(field, a[field], b[field])]
         row = {field: a[field] for field in ROW}
-        if "point_id" not in differ and plain(b["point_id"]) == point_key(b["point_id"]):
-            row["point_id"] = b["point_id"] if plain(a["point_id"]) != point_key(a["point_id"]) else a["point_id"]
+        if "point_id" in differ and point_key(a["point_id"]) == point_key(b["point_id"]) == plain(b["point_id"]):
+            row["point_id"] = b["point_id"]  # L01 is shown rather than LO1. It stays doubtful.
         sums = [field for field in differ if field in ("previous", "current", "printed_loss")
                 and a[field] is not None and b[field] is not None]
         if sums and loss_fits(row) is not True:
@@ -245,9 +251,15 @@ def merge(first: Dict[str, Any], second: Optional[Dict[str, Any]]) -> Dict[str, 
 
 # Checking
 
+def make_flag(kind: str, row: Optional[int], point: Optional[str], field: Optional[str], text: str, fix: bool) -> Dict[str, Any]:
+    """A flag with a key of its own. The key changes with the values, so an old answer never fits a new problem."""
+    key = f"{kind}:{'' if row is None else row}:{field or ''}:{hashlib.sha256(text.encode()).hexdigest()[:12]}"
+    return {"key": key, "type": kind, "row": row, "point_id": point, "field": field, "text": text, "fix": fix}
+
+
 def check(sheet: Dict[str, Any], limit: Dict[str, Any], today: Optional[date] = None,
           left_out: Iterable[int] = ()) -> List[Dict[str, Any]]:
-    """Every problem ordinary code can find. Each is {"type", "row", "point_id", "field", "text", "fix"}.
+    """Every problem ordinary code can find. Each is {"key", "type", "row", "point_id", "field", "text", "fix"}.
 
     fix is True when the calculation cannot go on until the value is corrected or the point is left out.
     Otherwise a person may say that the sheet really says this. Rows in left_out are not checked.
@@ -257,8 +269,7 @@ def check(sheet: Dict[str, Any], limit: Dict[str, Any], today: Optional[date] = 
     unit = header["unit"] if header["unit"] in ("mm", "in") else None
 
     def flag(kind: str, row: Optional[int], field: str, text: str, fix: bool = False) -> None:
-        flags.append({"type": kind, "row": row, "point_id": rows[row]["point_id"] if row is not None else None,
-                      "field": field, "text": text, "fix": fix})
+        flags.append(make_flag(kind, row, rows[row]["point_id"] if row is not None else None, field, text, fix))
 
     def number(row: Optional[int], field: str, text: Optional[str], name: str, must: bool) -> Optional[Decimal]:
         """The number in a cell, or None after flagging why there is none."""
@@ -312,7 +323,8 @@ def check(sheet: Dict[str, Any], limit: Dict[str, Any], today: Optional[date] = 
     if not rows:
         flag("no_readings", None, "point_id", "No readings were found.", True)
     if len(rows) > MAX_ROWS:
-        flag("too_many_rows", None, "point_id", f"There are more than {MAX_ROWS} rows.", True)
+        flag("too_many_rows", None, "point_id", f"There are more than {MAX_ROWS} rows, so some may have been missed. "
+             "Split the sheet into smaller scans.", True)
     seen: Dict[str, int] = {}
     used = [(n, row) for n, row in enumerate(rows) if n not in left_out]
     for n, row in used:
@@ -356,4 +368,5 @@ def check(sheet: Dict[str, Any], limit: Dict[str, Any], today: Optional[date] = 
 
 def instructions_in(text: str) -> List[str]:
     """Lines that look like an order to the app."""
-    return [line.strip()[:200] for line in re.split(r"[\n|]|</t[dh]>", text) if INSTRUCTION.search(line)]
+    lines = [tidy(line) or "" for line in re.split(r"[\r\n\v\f\x85\u2028\u2029|]|</t[dh]>", text)]
+    return [line[:200] for line in lines if INSTRUCTION.search(line)]
