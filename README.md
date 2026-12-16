@@ -81,21 +81,24 @@ commands below use the real models:
 
 ## Model results so far
 
-Measured on a 16 GB M1 Mac on 16 December 2026, with Low Power Mode on, so a Mac at
-full power should be faster. Speeds are in tokens a second; a token is about
-three quarters of a word. Peak memory is an estimate: the highest of three readings,
-which are the memory macOS charges to the model, what its process holds and the fall in
-the Mac's available memory. The chat models read a text of about 6,400 tokens, more than the app sends.
-GLM-OCR read about 6,900 tokens of text, not scans. The embedding model read 16 passages
-of about 500 tokens at a time.
+Measured on a 16 GB M1 Mac on 16 December 2026 at full power, plugged in. Speeds are in
+tokens a second; a token is about three quarters of a word. The figures in brackets are
+with Low Power Mode on, which takes about half the speed away.
 
 | Model | On disk | Peak memory | Load | Writes | Reads | Score |
 | --- | --- | --- | --- | --- | --- | --- |
-| Qwen3.5-9B | 7.6 GB | 12.3 GB | 4.4 s | 5.6 | 54 | 17 of 24 |
-| Gemma 4 12B | 7.7 GB | 12.3 GB | 4.2 s | 4.6 | 35 | 18 of 24 |
-| Qwen3.5-4B | 4.0 GB | 8.5 GB | 2.0 s | 9.7 | 109 | 14 of 24 |
-| GLM-OCR | 1.8 GB | 3.5 GB | 2.1 s | 46.2 | 429 | Not tested yet |
-| Qwen3-Embedding-0.6B | 0.6 GB | 1.5 GB | 1.1 s | Does not write | Not measured | Not tested yet |
+| Gemma 4 12B (main) | 7.7 GB | 12.3 GB | 5.1 s | 9.7 (4.6) | 64 (35) | 18 of 24 |
+| Qwen3.5-9B (backup) | 7.6 GB | 12.4 GB | 3.4 s | 11.1 (5.6) | 101 (54) | 17 of 24 |
+| Qwen3.5-4B | 4.0 GB | 8.5 GB | 1.8 s | 16.1 (9.7) | 196 (109) | 14 of 24 |
+| GLM-OCR | 1.8 GB | 3.7 GB | 1.8 s | 80.6 (46.2) | 973 (429) | Not tested yet |
+| Qwen3-Embedding-0.6B | 0.6 GB | 1.6 GB | 0.8 s | Does not write | Not measured | Not tested yet |
+
+Peak memory is an estimate: the highest of three readings in either run, which are the
+memory macOS charges to the model, what its process holds and the fall in the Mac's
+available memory. The chat models read a text of about 6,400 tokens, more than the app
+sends. GLM-OCR read about 6,900 tokens of text, not scans. The embedding model read 16
+passages of about 500 tokens at a time. All readings are in `evals/measurements.json`
+and `evals/measurements_low_power.json`.
 
 24 cases are too few to separate close scores. In 16 extra questions, half of them
 with no answer in the passage, Gemma 4 12B scored 16 and Qwen3.5-9B scored 12. Qwen

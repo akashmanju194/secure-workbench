@@ -1,7 +1,7 @@
 # Models for Secure Workbench.
 # exact_version is the fingerprint Ollama reports. disk_gb and peak_memory_gb were
 # measured on the demo computer, a 16 GB M1 Mac, on 16 December 2026; see
-# evals/measurements.json. On a Mac, qwen3.5 and gemma4 install in an Apple format
+# evals/measurements.json; peak memory is the highest of two runs. On a Mac, qwen3.5 and gemma4 install in an Apple format
 # whose size differs from the general one, under the same name.
 # scores are from evals/run_evals.py. The picker uses them, best first. A model
 # with no score is not tested.
@@ -32,7 +32,7 @@ models:
     source: https://huggingface.co/Qwen/Qwen3.5-9B
     licence: Apache 2.0
     disk_gb: 7.64
-    peak_memory_gb: 12.3
+    peak_memory_gb: 12.4
     exact_version: d63f830f28d515fefea546f213fca7a75e9dd5176ef51a6deabc952d1c99a911
     tested: true
     scores: {passed: 17, total: 24, run: run-20261215T210204-475577Z.json}
@@ -58,7 +58,7 @@ models:
     source: https://huggingface.co/zai-org/GLM-OCR
     licence: MIT
     disk_gb: 1.82
-    peak_memory_gb: 3.5
+    peak_memory_gb: 3.7
     exact_version: 6e5935a916fc8d6878a67c60c2b99648f54e10b4a4af4cbbfb2c308953000e5f
     tested: false
     scores: null
@@ -71,7 +71,7 @@ models:
     source: https://huggingface.co/Qwen/Qwen3-Embedding-0.6B
     licence: Apache 2.0
     disk_gb: 0.64
-    peak_memory_gb: 1.5
+    peak_memory_gb: 1.6
     exact_version: ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d
     tested: false
     scores: null
