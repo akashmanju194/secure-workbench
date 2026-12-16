@@ -4,6 +4,7 @@ import json
 import unittest
 from pathlib import Path
 
+from evals.run_scans import answers, wrong_values
 from server.router import NoModel, choose, list_models
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -69,7 +70,7 @@ class RouterTests(unittest.TestCase):
 
     def test_real_model_list_covers_every_need(self):
         models = list_models()
-        for need in ["chat", "write", "code", "summary", "read_scans", "search"]:
+        for need in ["chat", "write", "code", "summary", "read_scans", "read_forms", "search"]:
             self.assertTrue([m for m in models if need in m["can"]], need)
         for model in models:
             self.assertTrue(model["licence"], model["name"])
@@ -77,6 +78,13 @@ class RouterTests(unittest.TestCase):
             if model["scores"]:
                 # A score must come from a saved, complete run of this exact version.
                 run = json.loads((ROOT / "evals/results" / model["scores"]["run"]).read_text())
+                if "readers" in run:  # A run over scans. The score is worked out again from what was read.
+                    saved = run["readers"]["text"]
+                    self.assertEqual((model["id"], model["exact_version"]), (saved["model"], saved["digest"]))
+                    scores = [wrong_values(one["sheet"], saved["sheets"][one["id"]]["sheet"]) for one in answers()]
+                    self.assertEqual((model["scores"]["passed"], model["scores"]["total"]),
+                                     (sum(total - len(wrong) for wrong, total in scores), sum(total for _, total in scores)))
+                    continue
                 self.assertEqual((model["id"], model["exact_version"], True), (run["model"], run["digest"], run["complete"]))
                 self.assertEqual([model["scores"]["passed"], model["scores"]["total"]], run["total"])
         self.assertEqual(["scan_reader"], [m["role"] for m in models if "read_scans" in m["can"]])
