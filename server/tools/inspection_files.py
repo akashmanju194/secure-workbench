@@ -1,0 +1,230 @@
+"""The files an approved inspection makes: a Word note, an Excel sheet and an evidence log.
+
+Nothing here works anything out by itself. The readings are the confirmed ones, the
+results come from server/corrosion.py, and the words are the ones a person approved.
+"""
+
+import hashlib
+import json
+from datetime import date, datetime
+from pathlib import Path
+from typing import Any, Dict, List
+
+import openpyxl
+from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
+from openpyxl.utils import get_column_letter
+
+from server.corrosion import DAYS_IN_YEAR
+from server.note import BASIS, RATE_PLACES, SECTIONS, life_text, rate_text
+from server.readings import HEADER, ROW, limits
+from server.tools.checks import METHOD_LABEL, text
+from server.tools.docx_generator import DocxApprovalNoteGenerator
+from server.tools.excel_generator import put_text
+
+NOT_ON_SHEET = "Not on the sheet"
+NO_LIMIT = "No loss, so no limit"
+NO_STANDARD = "No standards are loaded in this app, so none are cited."
+
+
+def make_files(folder: Path, job: Dict[str, Any], view: Dict[str, Any], words: Dict[str, str],
+               extras: Dict[str, str], step_id: int) -> List[Path]:
+    approved = datetime.now().astimezone()
+    made = [make_note(folder, view, words, extras, approved), make_workbook(folder / f"calculation_{step_id}.xlsx", view, approved)]
+    return made + [make_log(folder / f"evidence_log_{step_id}.txt", job, view, words, extras, approved, made)]
+
+
+def left_out_text(view) -> str:
+    rows = view["sheet"]["rows"]
+    return "; ".join(f"{rows[int(n)]['point_id'] or 'a point with no name'}: {reason}" for n, reason in view["left_out"].items())
+
+
+def flag_answers(view) -> List[str]:
+    """Each flag that a person answered, with the reason given."""
+    lines = []
+    for flag in view["flags"]:
+        answer = view["accepted"].get(f"{flag['type']}:{'' if flag['row'] is None else flag['row']}:{flag['field']}")
+        if answer is not None:
+            place = f"{flag['point_id']}: " if flag["point_id"] else ""
+            lines.append(f"{place}{flag['text']} Answer: {answer or 'confirmed that the sheet says this'}")
+    return lines
+
+
+# Word
+
+def make_note(folder, view, words, extras, approved) -> Path:
+    header, unit = view["sheet"]["header"], view["sheet"]["header"]["unit"]
+    readings = [{"Point": r["point_id"], "Location": r["location"] or NOT_ON_SHEET,
+                 f"Nominal ({unit})": r["nominal"] or NOT_ON_SHEET, f"Previous ({unit})": r["previous"],
+                 f"Current ({unit})": r["current"], f"Loss ({unit})": r["loss"]} for r in view["results"]]
+    results = [{"Point": r["point_id"], f"Short-term rate ({unit}/yr)": rate_text(r["short_term"], unit),
+                f"Long-term rate ({unit}/yr)": rate_text(r["long_term"], unit) or "Not available",
+                "Rate used": BASIS[r["basis"]].capitalize(),
+                "Remaining life (years)": life_text(r["remaining_years"]) or NO_LIMIT} for r in view["results"]]
+    long_term = (f"The long-term rate compares the nominal thickness, taken to apply from {view['start_date']}, with the current reading."
+                 if view["start_date"] else "No long-term rate could be calculated, because the date of the first thickness is not known.")
+    method = (f"Corrosion rate = thickness lost / years between the readings. Remaining life = (current reading - required minimum) / "
+              f"the faster rate. Required minimum: {header['required_thickness']} {unit}. A year is {DAYS_IN_YEAR} days. "
+              f"{long_term} Rates are shown to {RATE_PLACES[unit]} decimals and life to 1, but are not rounded before use.")
+    if view["left_out"]:
+        method += f" Points left out by a person: {left_out_text(view)}."
+    if answers := flag_answers(view):
+        method += " Flags answered by a person: " + " ".join(answers)
+    upload = view["upload"]
+    result = DocxApprovalNoteGenerator(str(folder)).generate_note(
+        subject=f"Thickness inspection of {' '.join(filter(None, [header['equipment_type'], header['equipment_tag']]))}",
+        organisation=header["organisation"], department=extras["department"], ref_no=extras["ref_no"],
+        background=words["background"], findings_text=words["findings"], findings_table_data=readings,
+        calculations_text=method, calculation_table_data=results,
+        references=f"Source of the readings: {view['title']}, SHA-256 {upload['sha256']}. The readings were confirmed by a person. {NO_STANDARD}",
+        financial_implication=extras["cost"], recommendation=words["request"],
+        approvers=[{"role": role, "name": extras[name]} for name, role in
+                   [("prepared_by", "Prepared by"), ("reviewed_by", "Reviewed by"), ("approved_by", "Approved by")]],
+        banner=f"APPROVED IN SECURE WORKBENCH ON {approved:%Y-%m-%d %H:%M} - NOT SIGNED")
+    return Path(result["file_path"])
+
+
+# Excel
+
+def make_workbook(path: Path, view, approved) -> Path:
+    header, results = view["sheet"]["header"], view["results"]
+    unit, places = header["unit"], RATE_PLACES[header["unit"]]
+    bold, title = Font(name="Calibri", size=10, bold=True), Font(name="Calibri", size=14, bold=True)
+    red, white = Font(name="Calibri", size=10, bold=True, color="9B2C2C"), Font(name="Calibri", size=10, bold=True, color="FFFFFF")
+    fill, side = PatternFill(start_color="1A365D", end_color="1A365D", fill_type="solid"), Side(style="thin", color="CBD5E0")
+    border, middle = Border(left=side, right=side, top=side, bottom=side), Alignment(horizontal="center", vertical="center", wrap_text=True)
+    book = openpyxl.Workbook()
+
+    def headings(sheet, row, names):
+        for column, name in enumerate(names, 1):
+            cell = put_text(sheet.cell(row, column), name)
+            cell.font, cell.fill, cell.alignment, cell.border = white, fill, middle, border
+            sheet.column_dimensions[get_column_letter(column)].width = 16 if column != 2 else 26
+
+    calc = book.active
+    calc.title = "Calculation"
+    put_text(calc["A1"], f"Corrosion rate and remaining life: {header['equipment_tag']}").font = title
+    put_text(calc["A2"], METHOD_LABEL).font = red
+    for row, (name, value) in enumerate([
+            ("Previous inspection", date.fromisoformat(header["previous_date"])),
+            ("Current inspection", date.fromisoformat(header["current_date"])),
+            ("Nominal thickness applies from", date.fromisoformat(view["start_date"]) if view["start_date"] else None),
+            (f"Required minimum ({unit})", float(header["required_thickness"])), ("Days in a year", DAYS_IN_YEAR)], 3):
+        put_text(calc.cell(row, 1), name).font = bold
+        if value is None:
+            put_text(calc.cell(row, 3), "Not known")
+        else:
+            calc.cell(row, 3, value).alignment = Alignment(horizontal="right")
+        if isinstance(value, date):
+            calc.cell(row, 3).number_format = "yyyy-mm-dd"
+    headings(calc, 9, ["Point", "Location", f"Nominal ({unit})", f"Previous ({unit})", f"Current ({unit})", f"Loss ({unit})",
+                       f"Short-term rate ({unit}/yr)", f"Long-term rate ({unit}/yr)", f"Rate used ({unit}/yr)", "Remaining life (years)"])
+    for r, result in enumerate(results, 10):
+        put_text(calc.cell(r, 1), result["point_id"])
+        put_text(calc.cell(r, 2), result["location"] or NOT_ON_SHEET)
+        for column, name in enumerate(["nominal", "previous", "current"], 3):
+            if result[name] is None:
+                put_text(calc.cell(r, column), NOT_ON_SHEET)
+            else:
+                cell = calc.cell(r, column, float(result[name]))
+                cell.number_format = "0." + "0" * max(1, len(result[name].partition(".")[2]))
+        # If someone clears a cell or types an impossible value, the sheet says so and gives no result.
+        good = (f"AND(COUNT($C$3:$C$4,$C$6:$C$7,D{r}:E{r})=6,$C$4>$C$3,$C$6>0,$C$7>0,D{r}>=E{r},E{r}>0,"
+                f"OR(NOT(ISNUMBER($C$5)),$C$5<$C$3))")
+        long_term = f"IF(AND(ISNUMBER($C$5),ISNUMBER(C{r})),IF(C{r}>=E{r},(C{r}-E{r})/(($C$4-$C$5)/$C$7),\"Not available\"),\"Not available\")"
+        for column, formula, look in [
+                (6, f"D{r}-E{r}", "0." + "0" * max(1, len(result["loss"].partition(".")[2]))),
+                (7, f"(D{r}-E{r})/(($C$4-$C$3)/$C$7)", "0." + "0" * places), (8, long_term, "0." + "0" * places),
+                (9, f"MAX(G{r}:H{r})", "0." + "0" * places),
+                (10, f"IF(E{r}<=$C$6,0,IF(I{r}=0,\"{NO_LIMIT}\",(E{r}-$C$6)/I{r}))", "0.0")]:
+            calc.cell(r, column, f"=IF({good},{formula},\"Check inputs\")").number_format = look
+        for column in range(1, 11):
+            calc.cell(r, column).border = border
+    calc.freeze_panes = "A10"
+
+    app = book.create_sheet("App results")
+    put_text(app["A1"], "The same results as worked out by the app. These are plain values, for comparison with the formulas.").font = bold
+    put_text(app["A2"], METHOD_LABEL).font = red
+    headings(app, 4, ["Point", "Location", f"Short-term rate ({unit}/yr)", f"Long-term rate ({unit}/yr)", f"Rate used ({unit}/yr)",
+                      "Remaining life (years)"])
+    for r, result in enumerate(results, 5):
+        put_text(app.cell(r, 1), result["point_id"])
+        put_text(app.cell(r, 2), result["location"] or NOT_ON_SHEET)
+        for column, name, empty in [(3, "short_term", ""), (4, "long_term", "Not available"), (5, "governing", ""), (6, "remaining_years", NO_LIMIT)]:
+            if result[name] is None:
+                put_text(app.cell(r, column), empty)
+            else:
+                app.cell(r, column, result[name]).number_format = "0.0" if column == 6 else "0." + "0" * places
+        for column in range(1, 7):
+            app.cell(r, column).border = border
+
+    about = book.create_sheet("About")
+    put_text(about["A1"], METHOD_LABEL).font = red
+    facts = [*((name, header[field]) for field, name in HEADER.items()), ("Nominal thickness applies from", view["start_date"]),
+             ("Points left out by a person", left_out_text(view) or "None"), ("Flags answered by a person", "\n".join(flag_answers(view)) or "None"),
+             ("Source file", view["title"]), ("Source SHA-256", view["upload"]["sha256"]),
+             ("Approved in the app", f"{approved:%Y-%m-%d %H:%M}"), ("Standards", NO_STANDARD)]
+    for r, (name, value) in enumerate(facts, 3):
+        put_text(about.cell(r, 1), name).font = bold
+        put_text(about.cell(r, 2), value).alignment = Alignment(wrap_text=True, vertical="top")
+    about.column_dimensions["A"].width, about.column_dimensions["B"].width = 34, 80
+    book.save(path)
+    return path
+
+
+# Evidence log
+
+def make_log(path: Path, job, view, words, extras, approved, made: List[Path]) -> Path:
+    """Everything that led to the note, in plain text."""
+    show = lambda value: "(empty)" if value in (None, "") else str(value)
+    lines = ["EVIDENCE LOG", "", f"Job: {job['title']} ({job['id']})", f"Approved in the app: {approved.isoformat(timespec='seconds')}",
+             METHOD_LABEL + ".", NO_STANDARD, "Network traffic was not measured by this app.", ""]
+    upload = view["upload"]
+    lines += ["SOURCE", f"  File kept unchanged: {upload['name']}, {upload['size']} bytes", f"  SHA-256: {upload['sha256']}", "", "STEPS"]
+    for step in job["steps"]:
+        took = ""
+        if step["finished"]:
+            took = f", {(datetime.fromisoformat(step['finished']) - datetime.fromisoformat(step['started'])).total_seconds():.1f} s"
+        state = "in progress, this log is part of it" if step["state"] == "running" else step["state"]
+        lines.append(f"  {step['started']}  {step['name']}: {state}{took}")
+        if step["model_name"]:
+            lines.append(f"      Model: {step['model_name']} ({step['model_id']}), version {step['model_digest']}, {step['runtime_version']}")
+        if step["error"]:
+            lines.append(f"      {step['error']}")
+        details = step["details"]
+        if step["name"] == "check" and step["state"] == "done":
+            lines += [f"      Flag: {(f['point_id'] + ': ') if f['point_id'] else ''}{f['text']}" for f in details["flags"]]
+            for doubt in details["doubts"]:
+                place = "heading" if doubt["row"] is None else f"row {doubt['row'] + 1}"
+                names = {**HEADER, **ROW}
+                lines.append(f"      Doubtful, {place}, {names[doubt['field']]}: the readers saw " + " and ".join(show(v) for v in doubt["seen"]))
+        if step["name"] == "confirm":
+            answer = json.loads(step["input"])
+            for change in answer["changes"]:
+                name = {**HEADER, **ROW, "start_date": "Nominal thickness applies from"}[change["field"]]
+                lines.append(f"      Changed by a person: {change['point'] or 'heading'}, {name}: {show(change['old'])} -> {show(change['new'])}")
+            lines += [f"      Left out by a person: row {int(n) + 1}. Reason: {show(reason)}" for n, reason in answer["left_out"].items()]
+            lines += [f"      Answered by a person: {flag}. {show(reason)}" for flag, reason in answer["accepted"].items()]
+            if answer["checked"]:
+                lines.append(f"      Compared with the scan by a person: {len(answer['checked'])} doubtful values")
+        if step["name"] in ("check draft", "edit"):
+            lines += [f"      Problem: {p}" for p in details.get("problems", [])]
+            if step["name"] == "edit" and details.get("changed"):
+                lines.append("      A person changed the words.")
+    header = view["sheet"]["header"]
+    lines += ["", "CONFIRMED FACTS", *(f"  {name}: {show(header[field])}" for field, name in HEADER.items()),
+              f"  Nominal thickness applies from: {view['start_date'] or 'not known'}", "", "CONFIRMED READINGS AND RESULTS (not rounded)"]
+    for r in view["results"]:
+        lines.append(f"  {r['point_id']}, {show(r['location'])}: nominal {show(r['nominal'])}, previous {r['previous']}, current {r['current']}, "
+                     f"loss {r['loss']} {header['unit']}")
+        lines.append(f"      short-term {r['short_term']!r}, long-term {r['long_term']!r}, used {r['governing']!r} {header['unit']}/yr, "
+                     f"remaining life {r['remaining_years']!r} years")
+    if view["left_out"]:
+        lines.append(f"  Left out: {left_out_text(view)}")
+    limit = limits()
+    lines += ["", "LIMITS FOR FLAGS", f"  {limit['label']}: sudden drop {limit['sudden_drop']:.0%}, nominal below {limit['nominal_below_current']:.0%} of current",
+              "", "APPROVED WORDS", *(f"  {title}: {words[name]}" for name, title in SECTIONS.items()),
+              "  Every number in these words was traced by code to a confirmed reading or a calculated result.", "", "FILLED IN BY A PERSON",
+              *(f"  {name.replace('_', ' ')}: {text(value)}" for name, value in extras.items()), "", "FILES MADE"]
+    lines += [f"  {p.name}: SHA-256 {hashlib.sha256(p.read_bytes()).hexdigest()}" for p in made]
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return path

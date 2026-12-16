@@ -4,7 +4,7 @@ import queue
 import threading
 from typing import Any, Callable, Dict, Iterator, List, Optional
 
-from server.jobs import JobRecord
+from server.jobs import JobRecord, NotFound
 from server.ollama import OllamaClient, OllamaError
 from server.router import choose
 
@@ -56,8 +56,10 @@ def history(steps: List[Dict[str, Any]], message: str) -> Dict[str, Any]:
 class Chat:
     """Writes one reply at a time, because only one large model fits in memory."""
 
-    def __init__(self, client: OllamaClient, record: JobRecord, models: Callable[[], List[Dict[str, Any]]]):
+    def __init__(self, client: OllamaClient, record: JobRecord, models: Callable[[], List[Dict[str, Any]]],
+                 turn: Optional[threading.Lock] = None):
         self.client, self.record, self.models = client, record, models
+        self.turn = turn or threading.Lock()  # Held by whatever is using a model: a reply here, or an inspection.
         self._lock = threading.Lock()
         self._active: Optional[Dict[str, Any]] = None
 
@@ -69,41 +71,50 @@ class Chat:
         with self._lock:
             if self._active:
                 raise Busy("The app is still writing another reply. Wait for it to finish, or stop it.")
-            if chat_id:
-                chat = self._open(chat_id)
-                title, earlier = chat["title"], chat["steps"]
+            if not self.turn.acquire(blocking=False):
+                raise Busy("The app is working on an inspection. Wait for that step to finish, or stop it.")
+            try:
+                return self._begin(message, chat_id, wanted)
+            except BaseException:
+                self.turn.release()
+                raise
+
+    def _begin(self, message: str, chat_id: Optional[str], wanted: Optional[str]) -> "queue.Queue":
+        if chat_id:
+            chat = self._open(chat_id)
+            title, earlier = chat["title"], chat["steps"]
+        else:
+            title, earlier = " ".join(message.split()), []
+            title = title if len(title) <= 60 else title[:57] + "..."
+        choice = choose("chat", self.models(), self.client.installed(), wanted)
+        model = {"name": choice["model"]["name"], "id": choice["model"]["id"], "digest": choice["digest"],
+                 "reason": choice["reason"], "runtime_version": f"Ollama {self.client.version()}"}
+        talk = history(earlier, message)
+        new_id = None if chat_id else self.record.add_job("chat", title)
+        chat_id = chat_id or new_id
+        try:
+            step_id = self.record.start_step(chat_id, "reply", input=message, model=model,
+                                             details={"options": OPTIONS, "left_out": talk["left_out"]})
+            first = self._step(chat_id, step_id)
+        except Exception:
+            if new_id:
+                self.record.delete_job(new_id)  # Leave no empty chat behind.
+            raise
+        stream = self.client.chat(model["id"], talk["messages"], options=OPTIONS)
+        events: "queue.Queue" = queue.Queue()
+        events.put({"type": "start", "chat_id": chat_id, "title": title, "step": first})
+        worker = threading.Thread(target=self._write, args=(first, model["id"], stream, events),
+                                  daemon=True)
+        self._active = {"chat_id": chat_id, "step_id": step_id, "stream": stream, "ended": False}
+        try:
+            worker.start()
+        except Exception:
+            self._active = None
+            if new_id:
+                self.record.delete_job(new_id)
             else:
-                title, earlier = " ".join(message.split()), []
-                title = title if len(title) <= 60 else title[:57] + "..."
-            choice = choose("chat", self.models(), self.client.installed(), wanted)
-            model = {"name": choice["model"]["name"], "id": choice["model"]["id"], "digest": choice["digest"],
-                     "reason": choice["reason"], "runtime_version": f"Ollama {self.client.version()}"}
-            talk = history(earlier, message)
-            new_id = None if chat_id else self.record.add_job("chat", title)
-            chat_id = chat_id or new_id
-            try:
-                step_id = self.record.start_step(chat_id, "reply", input=message, model=model,
-                                                 details={"options": OPTIONS, "left_out": talk["left_out"]})
-                first = self._step(chat_id, step_id)
-            except Exception:
-                if new_id:
-                    self.record.delete_job(new_id)  # Leave no empty chat behind.
-                raise
-            stream = self.client.chat(model["id"], talk["messages"], options=OPTIONS)
-            events: "queue.Queue" = queue.Queue()
-            events.put({"type": "start", "chat_id": chat_id, "title": title, "step": first})
-            worker = threading.Thread(target=self._write, args=(first, model["id"], stream, events),
-                                      daemon=True)
-            self._active = {"chat_id": chat_id, "step_id": step_id, "stream": stream, "ended": False}
-            try:
-                worker.start()
-            except Exception:
-                self._active = None
-                if new_id:
-                    self.record.delete_job(new_id)
-                else:
-                    self.record.end_step(step_id, "failed", error=NOT_BEGUN)
-                raise
+                self.record.end_step(step_id, "failed", error=NOT_BEGUN)
+            raise
         return events
 
     def stop(self, step_id: int) -> bool:
@@ -121,6 +132,8 @@ class Chat:
     def _open(self, chat_id: str) -> Dict[str, Any]:
         """The chat as recorded. A reply whose end could not be saved is marked as failed."""
         chat = self.record.job(chat_id)
+        if chat["kind"] != "chat":
+            raise NotFound("That chat does not exist.")
         for step in chat["steps"]:
             if step["state"] == "running" and not (self._active and self._active["step_id"] == step["id"]):
                 self.record.end_step(step["id"], "failed", error=NOT_SAVED)
@@ -132,6 +145,8 @@ class Chat:
         with self._lock:
             if self._active and self._active["chat_id"] == chat_id:
                 raise Busy("Stop the reply before deleting this chat.")
+            if self.record.job(chat_id)["kind"] != "chat":
+                raise NotFound("That chat does not exist.")
             self.record.delete_job(chat_id)
 
     def _step(self, chat_id: str, step_id: int) -> Dict[str, Any]:
@@ -169,6 +184,7 @@ class Chat:
                 # Another reply may begin only after this one is saved, and before the page hears that it ended.
                 with self._lock:
                     self._active = None
+                    self.turn.release()
                 events.put({"type": "end", "step": end})
 
 

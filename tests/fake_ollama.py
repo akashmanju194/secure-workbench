@@ -6,7 +6,8 @@ import time
 from http.server import BaseHTTPRequestHandler
 from socketserver import ThreadingTCPServer
 
-INSTALLED = {"qwen3.5:9b": "digest-9b", "gemma4:12b": "digest-12b", "qwen3.5:4b": "digest-4b"}
+INSTALLED = {"qwen3.5:9b": "digest-9b", "gemma4:12b": "digest-12b", "qwen3.5:4b": "digest-4b",
+             "glm-ocr:q8_0": "digest-ocr"}
 
 
 class FakeOllama:
@@ -18,6 +19,7 @@ class FakeOllama:
         self.reply = [{"message": {"content": "Test "}}, {"message": {"content": "reply."}},
                       {"done": True, "done_reason": "stop", "eval_count": 2, "eval_duration": 10**9,
                        "total_duration": 2 * 10**9}]
+        self.answer = None      # A function from the request to the whole reply, used in place of reply.
         self.status = 200
         self.pause = 0.0        # Seconds between pieces of a reply.
         self.hung_up = threading.Event()  # Set when the app closes the connection early.
@@ -51,7 +53,11 @@ class FakeOllama:
                 self.send_response(200)
                 self.end_headers()
                 try:
-                    for part in fake.reply:
+                    reply = fake.reply
+                    if fake.answer:
+                        fake.loaded = [body["model"]]
+                        reply = [{"message": {"content": fake.answer(body)}}, {"done": True, "done_reason": "stop"}]
+                    for part in reply:
                         self.wfile.write(part if isinstance(part, bytes) else json.dumps(part).encode() + b"\n")
                         self.wfile.flush()
                         time.sleep(fake.pause)

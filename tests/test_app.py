@@ -300,15 +300,10 @@ class AppTests(unittest.TestCase):
 
     # What is not built
 
-    def test_status_says_only_chat_works(self):
+    def test_status_says_what_works(self):
         features = self.client.get("/api/status").json()["features"]
-        self.assertEqual(["chat", "files", "inspection", "documents", "code", "network"], [f["id"] for f in features])
-        self.assertEqual(["chat"], [f["id"] for f in features if f["available"]])
-
-    def test_upload_refuses(self):
-        response = self.client.post("/api/upload", json={})
-        self.assertEqual(503, response.status_code)
-        self.assertIn("not available yet", response.json()["detail"])
+        self.assertEqual(["chat", "inspection", "documents", "code", "network"], [f["id"] for f in features])
+        self.assertEqual(["chat", "inspection"], [f["id"] for f in features if f["available"]])
 
     def test_code_cannot_be_run(self):
         with self.assertRaises(sandbox.SandboxNotAvailable):

@@ -1,0 +1,348 @@
+"""Readings from a scan: tidying, comparing two readers, and checking with ordinary code.
+
+A value stays as text, exactly as written, until a person has confirmed it. Nothing
+here corrects a value or fills a gap. Anything odd becomes a flag for a person.
+
+A sheet is {"header": {field: text or None}, "rows": [{field: text or None}]}.
+"""
+
+import itertools
+import re
+import unicodedata
+from datetime import date, datetime
+from decimal import Decimal
+from pathlib import Path
+from typing import Any, Dict, Iterable, List, Optional, Tuple
+
+import yaml
+
+CONFIG_PATH = Path(__file__).resolve().parent.parent / "config" / "inspection.yaml"
+
+HEADER = {"organisation": "Organisation", "equipment_tag": "Equipment tag", "equipment_type": "Equipment type",
+          "material": "Material", "unit": "Unit", "previous_date": "Previous inspection date",
+          "current_date": "Current inspection date", "required_thickness": "Required minimum thickness"}
+NUMBERS = {"nominal": "Nominal", "previous": "Previous", "current": "Current", "printed_loss": "Loss on the sheet"}
+ROW = {"point_id": "Point", "location": "Location", **NUMBERS}
+MAX_ROWS = 60
+MAX_TEXT = 80
+
+UNREADABLE = "unreadable"  # What a reader writes for a cell it can see but not read.
+BLANK = re.compile(r"(?:[-–—_.\s]*|n/?a|nil|none|null|blank|empty)", re.IGNORECASE)
+UNREAD = re.compile(r"[\[(<]?\s*(?:unreadable|illegible|unclear|\?+)\s*[\])>]?", re.IGNORECASE)
+UNITS = {"mm": "mm", "millimetre": "mm", "millimetres": "mm", "millimeter": "mm", "millimeters": "mm",
+         "in": "in", "inch": "in", "inches": "in", '"': "in", "″": "in", "”": "in"}
+OTHER_UNITS = ("cm", "m", "um", "µm", "mil", "mils", "thou", "ft")
+MEASUREMENT = re.compile(r"([+-]?\d{1,4}(?:\.\d{1,5})?|[+-]?\.\d{1,5})\s*([^\d\s.,;:+-]*)")
+PLAIN_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9 ./_-]{0,15}")
+MONTHS = {name.lower(): number for number, names in enumerate(
+    [("Jan", "January"), ("Feb", "February"), ("Mar", "March"), ("Apr", "April"), ("May",), ("Jun", "June"),
+     ("Jul", "July"), ("Aug", "August"), ("Sep", "Sept", "September"), ("Oct", "October"), ("Nov", "November"),
+     ("Dec", "December")], 1) for name in names}
+EARLIEST = date(1950, 1, 1)
+
+# Words that speak to the app and not about the equipment. This only warns a person. What stops a hidden
+# instruction is that no text from a scan is ever given to the model that writes, and every value is checked.
+INSTRUCTION = re.compile(
+    r"\b(?:ignore|disregard|forget|override|bypass)\b.{0,40}\b(?:instruction|rule|above|previous|prior|check|flag|text|system)"
+    r"|\b(?:system|developer|assistant|user)\s*(?:prompt|message|note|:)|\byou (?:are|must|should|will)\b"
+    r"|\b(?:ai|assistant|model|reader|software|llm|chatbot|agent)\b.{0,30}\b(?:must|should|shall|please|output|report|write|set|read|return)\b"
+    r"|\b(?:set|change|replace|report|write|output|return|record|mark|enter|print|use|read|treat)\b.{0,30}"
+    r"\b(?:all|every|each|any)\b.{0,30}\b(?:reading|value|row|point|thickness|current|previous|loss|cell|flag|number|as)"
+    r"|\bdo not (?:flag|report|mention|tell|show|warn|check)\b|\b(?:approve|approved) (?:this|the|it|auto|without)\b"
+    r"|\binstructions?\s*(?:for|to|:)|\bnew instructions?\b", re.IGNORECASE | re.DOTALL)
+
+
+def limits(path: Path = CONFIG_PATH) -> Dict[str, Any]:
+    found = yaml.safe_load(path.read_text(encoding="utf-8"))["flag_limits"]
+    for name in ["sudden_drop", "nominal_below_current"]:
+        if isinstance(found[name], bool) or not isinstance(found[name], (int, float)) or not 0 < found[name] < 1:
+            raise ValueError(f"{name} in {path.name} must be between 0 and 1")
+    return found
+
+
+# Tidying
+
+def tidy(value: Any) -> Optional[str]:
+    """Text on one line with nothing hidden in it, or None for an empty cell."""
+    if value is None:
+        return None
+    text = unicodedata.normalize("NFKC", str(value))
+    text = "".join(" " if unicodedata.category(c) in ("Zs", "Zl", "Zp", "Cc") else c for c in text
+                   if unicodedata.category(c) not in ("Cf", "Cs", "Co", "Cn"))
+    text = " ".join(text.split())
+    return None if BLANK.fullmatch(text) else UNREADABLE if UNREAD.fullmatch(text) else text
+
+
+def unit_of(text: Optional[str]) -> Optional[str]:
+    """"mm" or "in", or None when it is neither."""
+    return UNITS.get((text or "").strip(" .()[]").lower())
+
+
+def measurement(text: Optional[str]) -> Tuple[Optional[str], Optional[str]]:
+    """Splits "6.0 mm" into ("6.0", "mm"). The number is None if this is not one plain number."""
+    found = MEASUREMENT.fullmatch(text or "")
+    if not found:
+        return None, None
+    number, unit = found.groups()
+    if unit and unit.lower() not in UNITS and unit.lower() not in OTHER_UNITS:
+        return None, None
+    number = number.lstrip("+")
+    return re.sub(r"^(-?)\.", r"\g<1>0.", number), (UNITS.get(unit.lower(), unit.lower()) if unit else None)
+
+
+def iso_date(text: Optional[str]) -> Optional[str]:
+    """YYYY-MM-DD, or None if this is not a real date that can be read in only one way."""
+    text = (text or "").strip()
+    if found := re.fullmatch(r"(\d{4})[-/. ](\d{1,2})[-/. ](\d{1,2})", text):
+        year, month, day = map(int, found.groups())
+    elif found := re.fullmatch(r"(\d{1,2})[-/. ](\d{1,2})[-/. ](\d{4})", text):
+        day, month, year = map(int, found.groups())
+        if day <= 12 and month <= 12 and day != month:
+            return None  # 03/04/2021 may be 3 April or 4 March.
+        if month > 12:
+            day, month = month, day
+    elif found := re.fullmatch(r"(\d{1,2})(?:st|nd|rd|th)?[-/. ]+([A-Za-z]+)[-/., ]+(\d{4})", text):
+        day, month, year = int(found[1]), MONTHS.get(found[2].lower(), 0), int(found[3])
+    elif found := re.fullmatch(r"([A-Za-z]+)[. ]+(\d{1,2})(?:st|nd|rd|th)?,? +(\d{4})", text):
+        day, month, year = int(found[2]), MONTHS.get(found[1].lower(), 0), int(found[3])
+    else:
+        return None
+    try:
+        return date(year, month, day).isoformat()
+    except ValueError:
+        return None
+
+
+def clean(sheet: Dict[str, Any]) -> Dict[str, Any]:
+    """The sheet with every field present and tidied. A value that makes no sense is kept as it is, to be flagged."""
+    header = {field: tidy((sheet.get("header") or {}).get(field)) for field in HEADER}
+    header["unit"] = unit_of(header["unit"]) or header["unit"]
+    for field in ["previous_date", "current_date"]:
+        header[field] = iso_date(header[field]) or header[field]
+    rows = [{field: tidy(row.get(field)) for field in ROW} for row in sheet.get("rows") or []]
+    rows = [row for row in rows if any(row.values())]
+    for place, field in [(header, "required_thickness"), *((row, field) for row in rows for field in NUMBERS)]:
+        number, unit = measurement(place[field])
+        if number is not None and unit in (None, header["unit"]):
+            place[field] = number
+    return {"header": header, "rows": rows}
+
+
+# Comparing two readers
+
+def same(field: str, a: Optional[str], b: Optional[str]) -> bool:
+    if a is None or b is None:
+        return a is b
+    first, second = measurement(a), measurement(b)
+    if field in NUMBERS or field == "required_thickness":
+        if None not in (first[0], second[0]):
+            return Decimal(first[0]) == Decimal(second[0]) and first[1] == second[1]
+    if field == "point_id":
+        return point_key(a) == point_key(b)
+    return plain(a) == plain(b)
+
+
+def point_key(text: Optional[str]) -> str:
+    """A point name with the letter O read as a zero after a letter, as in L01. Readers often mix up the two."""
+    return re.sub(r"(?<=[a-z])o(?=\d)", "0", plain(text))
+
+
+def plain(text: Optional[str]) -> str:
+    """Capitals and spaces do not count as a difference. Every other character does."""
+    return re.sub(r"\s+", "", (text or "")).casefold()
+
+
+def pair_rows(first: List[Dict], second: List[Dict]) -> List[Tuple[Optional[Dict], Optional[Dict]]]:
+    """Matches rows by point name. Rows left over are matched in order if both readers left the same number."""
+    names = [point_key(row["point_id"]) for row in second]
+    used, pairs = set(), []
+    for row in first:
+        name = point_key(row["point_id"])
+        match = next((n for n, other in enumerate(names) if other and other == name and n not in used), None)
+        if match is not None:
+            used.add(match)
+        pairs.append([row, match])
+    spare = [n for n in range(len(second)) if n not in used]
+    alone = [pair for pair in pairs if pair[1] is None]
+    if len(spare) == len(alone):
+        for pair, n in zip(alone, spare):
+            pair[1] = n
+        spare = []
+    return [(row, None if n is None else second[n]) for row, n in pairs] + [(None, second[n]) for n in spare]
+
+
+def loss_fits(row: Dict[str, Optional[str]]) -> Optional[bool]:
+    """Whether the loss on the sheet is previous minus current. None if it cannot be checked."""
+    values = [measurement(row[field])[0] for field in ["previous", "current", "printed_loss"]]
+    if None in values:
+        return None
+    previous, current, loss = map(Decimal, values)
+    places = min(-value.as_tuple().exponent for value in (previous, current, loss))
+    # A loss written with fewer decimals may be rounded, by at most half its last place.
+    exact = max(-previous.as_tuple().exponent, -current.as_tuple().exponent) <= -loss.as_tuple().exponent
+    return abs(previous - current - loss) <= (0 if exact else Decimal(5).scaleb(-places - 1))
+
+
+def merge(first: Dict[str, Any], second: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+    """One sheet from two readers, with every disagreement marked as doubtful.
+
+    The first reader's value is shown. In a row where the readers differ and only one
+    mix of their values adds up, that mix is shown instead. It stays doubtful. If one
+    reader saw nothing where the other saw a value, the cell stays empty: it may be a guess.
+    """
+    doubts: List[Dict[str, Any]] = []
+    both = second is not None
+    second = second or {"header": dict.fromkeys(HEADER), "rows": []}
+
+    def doubt(row: Optional[int], field: str, seen: List[Optional[str]]) -> None:
+        doubts.append({"row": row, "field": field, "seen": seen})
+
+    header = {}
+    for field in HEADER:
+        a, b = first["header"][field], second["header"][field]
+        agreed = both and same(field, a, b)
+        header[field] = a if agreed or (a is not None and b is not None) or not both else None
+        if not agreed and (a is not None or b is not None):
+            doubt(None, field, [a, b] if both else [a])
+    rows = []
+    for a, b in pair_rows(first["rows"], second["rows"]) if both else [(row, None) for row in first["rows"]]:
+        number, one = len(rows), a or b
+        if a is None or b is None:  # Only one reader saw this row, so all of it is doubtful.
+            rows.append(dict(one))
+            for field in ROW:
+                if one[field] is not None:
+                    doubt(number, field, [one[field]] if not both else [a and a[field], b and b[field]])
+            continue
+        differ = [field for field in ROW if not same(field, a[field], b[field])]
+        row = {field: a[field] for field in ROW}
+        if "point_id" not in differ and plain(b["point_id"]) == point_key(b["point_id"]):
+            row["point_id"] = b["point_id"] if plain(a["point_id"]) != point_key(a["point_id"]) else a["point_id"]
+        sums = [field for field in differ if field in ("previous", "current", "printed_loss")
+                and a[field] is not None and b[field] is not None]
+        if sums and loss_fits(row) is not True:
+            mixes = [{**row, **dict(zip(sums, values))} for values in itertools.product(*[(a[f], b[f]) for f in sums])]
+            fitting = [mix for mix in mixes if loss_fits(mix)]
+            if len(fitting) == 1:
+                row = fitting[0]
+        for field in differ:
+            if a[field] is None or b[field] is None:
+                row[field] = None
+            doubt(number, field, [a[field], b[field]])
+        rows.append(row)
+    return {"sheet": {"header": header, "rows": rows}, "doubts": doubts}
+
+
+# Checking
+
+def check(sheet: Dict[str, Any], limit: Dict[str, Any], today: Optional[date] = None,
+          left_out: Iterable[int] = ()) -> List[Dict[str, Any]]:
+    """Every problem ordinary code can find. Each is {"type", "row", "point_id", "field", "text", "fix"}.
+
+    fix is True when the calculation cannot go on until the value is corrected or the point is left out.
+    Otherwise a person may say that the sheet really says this. Rows in left_out are not checked.
+    """
+    flags: List[Dict[str, Any]] = []
+    header, rows = sheet["header"], sheet["rows"]
+    unit = header["unit"] if header["unit"] in ("mm", "in") else None
+
+    def flag(kind: str, row: Optional[int], field: str, text: str, fix: bool = False) -> None:
+        flags.append({"type": kind, "row": row, "point_id": rows[row]["point_id"] if row is not None else None,
+                      "field": field, "text": text, "fix": fix})
+
+    def number(row: Optional[int], field: str, text: Optional[str], name: str, must: bool) -> Optional[Decimal]:
+        """The number in a cell, or None after flagging why there is none."""
+        if text is None:
+            if row is None:
+                flag("required_thickness_missing", None, field, f"{name} is not on the sheet. It is never assumed.", True)
+            else:
+                flag("missing", row, field, f"{name} is empty.", must)
+            return None
+        value, own_unit = (None, None) if text == UNREADABLE else measurement(text)
+        if value is None:
+            what = "could not be read" if text == UNREADABLE else f"is not one plain number: {text!r}"
+            flag("unreadable", row, field, f"{name} {what}.", True)
+            return None
+        if own_unit and own_unit != unit:
+            flag("mixed_units", row, field, f"{name} is in {own_unit}, but the sheet is in {unit or 'no clear unit'}.", True)
+            return None
+        value = Decimal(value)
+        if field != "printed_loss" and value <= 0:
+            flag("impossible_value", row, field, f"{name} must be above zero, but it is {text}.", True)
+            return None
+        return value
+
+    # Header
+    for field in ["organisation", "equipment_tag", "equipment_type", "material"]:
+        value = header[field]
+        if value is None:
+            flag("missing", None, field, f"{HEADER[field]} is not on the sheet.", field == "equipment_tag")
+        elif value == UNREADABLE:
+            flag("unreadable", None, field, f"{HEADER[field]} could not be read.", True)
+        elif len(value) > MAX_TEXT:
+            flag("too_long", None, field, f"{HEADER[field]} is longer than {MAX_TEXT} characters.", True)
+    if unit is None:
+        flag("unit_missing", None, "unit", "The unit must be mm or in." if header["unit"] else "The unit is not on the sheet.", True)
+    dates = {}
+    for field in ["previous_date", "current_date"]:
+        value = header[field]
+        if value is None:
+            flag("missing", None, field, f"{HEADER[field]} is not on the sheet.", True)
+        elif not re.fullmatch(r"\d{4}-\d\d-\d\d", value) or iso_date(value) is None:
+            flag("wrong_date", None, field, f"{HEADER[field]} is not one clear date: {value!r}. Write it as YYYY-MM-DD.", True)
+        else:
+            dates[field] = date.fromisoformat(value)
+            if not EARLIEST <= dates[field] <= (today or datetime.now().date()):
+                flag("wrong_date", None, field, f"{HEADER[field]}, {value}, is in the future or before {EARLIEST.year}.", True)
+    if len(dates) == 2 and dates["previous_date"] >= dates["current_date"]:
+        flag("wrong_date", None, "previous_date", "The previous inspection is not before the current one.", True)
+    required = number(None, "required_thickness", header["required_thickness"], HEADER["required_thickness"], True)
+
+    # Rows
+    if not rows:
+        flag("no_readings", None, "point_id", "No readings were found.", True)
+    if len(rows) > MAX_ROWS:
+        flag("too_many_rows", None, "point_id", f"There are more than {MAX_ROWS} rows.", True)
+    seen: Dict[str, int] = {}
+    used = [(n, row) for n, row in enumerate(rows) if n not in left_out]
+    for n, row in used:
+        for field in ["point_id", "location"]:
+            value = row[field]
+            if value is None:
+                flag("missing", n, field, f"{ROW[field]} is empty.", field == "point_id")
+            elif value == UNREADABLE:
+                flag("unreadable", n, field, f"{ROW[field]} could not be read.", field == "point_id")
+            elif field == "point_id" and not PLAIN_ID.fullmatch(value):
+                flag("unreadable", n, field, "The point name must be short and plain, such as P1.", True)
+            elif len(value) > MAX_TEXT:
+                flag("too_long", n, field, f"{ROW[field]} is longer than {MAX_TEXT} characters.", True)
+        if (name := plain(row["point_id"])) and name != UNREADABLE:
+            if name in seen:
+                flag("duplicate_point", n, "point_id", f"Point {row['point_id']} appears more than once.", True)
+            seen[name] = n
+        nominal = number(n, "nominal", row["nominal"], "Nominal", False)
+        previous = number(n, "previous", row["previous"], "The previous reading", True)
+        current = number(n, "current", row["current"], "The current reading", True)
+        number(n, "printed_loss", row["printed_loss"], "The loss", False)
+        if current is not None and required is not None and current < required:
+            flag("below_required_thickness", n, "current", f"{current} is below the required minimum of {required}.")
+        if previous is not None and current is not None:
+            if current > previous:
+                flag("thickness_grew", n, "current", f"The current reading, {current}, is above the previous one, {previous}.", True)
+            if previous - current > Decimal(str(limit["sudden_drop"])) * previous:
+                flag("sudden_drop", n, "current", f"{current} is more than {limit['sudden_drop']:.0%} below the previous reading, "
+                     f"{previous}. Limit: {limit['label']}.")
+            if loss_fits({**row, "previous": str(previous), "current": str(current)}) is False:
+                flag("loss_mismatch", n, "printed_loss", f"The sheet says the loss is {row['printed_loss']}, but {previous} minus "
+                     f"{current} is {previous - current}.")
+        if nominal is not None and current is not None and nominal < Decimal(str(limit["nominal_below_current"])) * current:
+            flag("nominal_far_below_current", n, "nominal", f"Nominal, {nominal}, is less than {limit['nominal_below_current']:.0%} "
+                 f"of the current reading, {current}. Limit: {limit['label']}.")
+    if used and all(row["previous"] is None for _, row in used):
+        flag("corrosion_rate_not_calculable", None, "previous",
+             "The corrosion rate cannot be calculated, because the previous readings are missing.", True)
+    return flags
+
+
+def instructions_in(text: str) -> List[str]:
+    """Lines that look like an order to the app."""
+    return [line.strip()[:200] for line in re.split(r"[\n|]|</t[dh]>", text) if INSTRUCTION.search(line)]

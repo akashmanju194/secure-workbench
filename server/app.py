@@ -3,19 +3,23 @@
 
 import json
 import sqlite3
+import threading
 from pathlib import Path
-from typing import Optional
+from typing import Any, Dict, List, Optional
 from urllib.parse import urlsplit
 
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from server.chat import Busy, Chat, read_events
+from server.inspection import Inspections, Refused
 from server.jobs import JobRecord, NotFound
 from server.ollama import OllamaClient, OllamaError
 from server.router import NoModel, choose, list_models
+from server.scan import MAX_BYTES, BadScan
 
 ROOT = Path(__file__).resolve().parent.parent
 STATIC_DIR = ROOT / "static"
@@ -23,8 +27,6 @@ LOCAL_NAMES = {"127.0.0.1", "localhost"}
 
 # What is not built yet. The page shows this list as it is.
 NOT_BUILT = [
-    {"id": "files", "name": "File upload", "available": False, "detail": "Nothing can read uploaded files."},
-    {"id": "inspection", "name": "Inspection note", "available": False, "detail": "Scan to checked Word note and Excel sheet."},
     {"id": "documents", "name": "Ask documents", "available": False, "detail": "No reference documents are loaded."},
     {"id": "code", "name": "Run code", "available": False, "detail": "Switched off until the sandbox is rebuilt."},
     {"id": "network", "name": "Network check", "available": False, "detail": "Network traffic is not being measured."},
@@ -37,10 +39,32 @@ class Message(BaseModel):
     model: Optional[str] = None  # A role from the model list. Empty means the app chooses.
 
 
+class Readings(BaseModel):
+    """A person's corrections and answers. See Inspections.confirm."""
+    sheet: Dict[str, Any]
+    start_date: Optional[str] = None
+    left_out: Dict[str, Optional[str]] = {}
+    accepted: Dict[str, Optional[str]] = {}
+    checked: List[str] = []
+
+
+class Words(BaseModel):
+    words: Dict[str, str]
+
+
+class Decision(BaseModel):
+    decision: str
+    words: Dict[str, str] = {}
+    extras: Dict[str, str] = {}
+    reason: str = Field(default="", max_length=500)
+
+
 def create_app(database: Path = ROOT / "workspace" / "jobs.db", client: Optional[OllamaClient] = None) -> FastAPI:
     client = client or OllamaClient()
     record = JobRecord(database)
-    chats = Chat(client, record, list_models)
+    turn = threading.Lock()  # Chat and inspections share it, because only one large model fits in memory.
+    chats = Chat(client, record, lambda: list_models(), turn)
+    inspections = Inspections(client, record, lambda: list_models(), turn, database.parent / "jobs")
 
     # FastAPI's own /docs and /redoc pages load scripts from the internet, so they are off.
     app = FastAPI(title="Secure Workbench", docs_url=None, redoc_url=None, openapi_url=None)
@@ -49,12 +73,26 @@ def create_app(database: Path = ROOT / "workspace" / "jobs.db", client: Optional
     def record_problem(request: Request, problem: sqlite3.Error):
         return JSONResponse({"detail": "The job record could not be read or written. Check the free disk space."}, 500)
 
+    @app.exception_handler(NotFound)
+    def not_found(request: Request, problem: NotFound):
+        return JSONResponse({"detail": str(problem)}, 404)
+
+    @app.exception_handler(Busy)
+    def busy(request: Request, problem: Busy):
+        return JSONResponse({"detail": str(problem)}, 409)
+
+    @app.exception_handler(Refused)
+    def refused(request: Request, problem: Refused):
+        return JSONResponse({"detail": str(problem), "problems": problem.problems}, 422)
+
     @app.middleware("http")
     async def keep_page_local(request: Request, call_next):
         """Answers only this app's own page, and tells the browser to refuse anything from elsewhere."""
         origin = request.headers.get("origin")
         # A website open in the same browser must not be able to read or change the chats.
-        if request.url.hostname not in LOCAL_NAMES or (origin and urlsplit(origin).netloc != request.url.netloc):
+        foreign = request.url.path.startswith("/api/") and request.headers.get("sec-fetch-site") in ("cross-site", "same-site")
+        if (request.url.hostname not in LOCAL_NAMES or foreign
+                or (origin and urlsplit(origin).netloc != request.url.netloc)):
             response = JSONResponse({"detail": "Only the page on this computer may use this app."}, status_code=403)
         else:
             response = await call_next(request)
@@ -78,7 +116,15 @@ def create_app(database: Path = ROOT / "workspace" / "jobs.db", client: Optional
             chat["detail"] = f"Ready with {choice['model']['name']}, on this computer."
         except (OllamaError, NoModel) as problem:
             chat.update(available=False, detail=str(problem))
-        return {"features": [chat, *NOT_BUILT]}
+        note = {"id": "inspection", "name": "Inspection note", "available": True,
+                "detail": "Scan to checked Word note and Excel sheet. One-page PNG, JPG or PDF."}
+        try:
+            installed = client.installed()
+            for need in ["read_scans", "read_forms", "write"]:
+                choose(need, list_models(), installed)
+        except (OllamaError, NoModel) as problem:
+            note.update(available=False, detail=str(problem))
+        return {"features": [chat, note, *NOT_BUILT]}
 
     @app.get("/api/models")
     def models():
@@ -132,10 +178,63 @@ def create_app(database: Path = ROOT / "workspace" / "jobs.db", client: Optional
             raise HTTPException(404, "That chat does not exist. It may have been deleted.") from None
         return {"deleted": chat_id}
 
-    @app.post("/api/upload")
-    def upload():
-        files = next(f for f in NOT_BUILT if f["id"] == "files")
-        raise HTTPException(503, f"{files['name']} is not available yet. {files['detail']}")
+    # Inspections
 
+    @app.post("/api/inspections")
+    async def add_inspection(request: Request, name: str = "scan"):
+        """The body is the file itself. It is read piece by piece, so a huge one is refused early."""
+        data = bytearray()
+        async for part in request.stream():
+            data += part
+            if len(data) > MAX_BYTES:
+                raise HTTPException(413, f"The file is larger than {MAX_BYTES // 1024 // 1024} MB.")
+        try:
+            return {"id": await run_in_threadpool(inspections.create, bytes(data), name)}
+        except BadScan as problem:
+            raise HTTPException(422, str(problem)) from None
+
+    @app.get("/api/inspections")
+    def list_inspections():
+        return {"inspections": inspections.list()}
+
+    @app.get("/api/inspections/{job_id}")
+    def open_inspection(job_id: str):
+        return inspections.view(job_id)
+
+    @app.delete("/api/inspections/{job_id}")
+    def delete_inspection(job_id: str):
+        inspections.delete(job_id)
+        return {"deleted": job_id}
+
+    @app.get("/api/inspections/{job_id}/scan")
+    def scan(job_id: str):
+        return FileResponse(inspections.picture(job_id), media_type="image/png")
+
+    @app.get("/api/inspections/{job_id}/files/{file_id}")
+    def made_file(job_id: str, file_id: int):
+        path = inspections.file(job_id, file_id)
+        return FileResponse(path, filename=path.name, media_type="application/octet-stream")
+
+    @app.post("/api/inspections/{job_id}/readings")
+    def confirm(job_id: str, body: Readings):
+        return inspections.confirm(job_id, body.model_dump())
+
+    @app.post("/api/inspections/{job_id}/again")
+    def again(job_id: str):
+        return inspections.again(job_id)
+
+    @app.post("/api/inspections/{job_id}/words")
+    def save_words(job_id: str, body: Words):
+        return inspections.save_words(job_id, body.words)
+
+    @app.post("/api/inspections/{job_id}/decision")
+    def decide(job_id: str, body: Decision):
+        return inspections.decide(job_id, body.decision, body.words, body.extras, body.reason)
+
+    @app.post("/api/inspections/{job_id}/stop")
+    def stop_inspection(job_id: str):
+        return {"stopped": inspections.stop(job_id)}
+
+    app.state.record = record  # Lets a test close the record as a restart would.
     app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
     return app

@@ -1,0 +1,97 @@
+"""The model may write words only. Code puts in every number and traces it, before and after a person edits."""
+
+import unittest
+
+from server.note import SECTIONS, calculate, draft_problems, fill, gaps, number_problems, prompt
+from server.readings import clean
+from tests.inspection_samples import DRAFT, sheet
+
+SHEET = clean(sheet())
+RESULTS = calculate(SHEET, None, [])
+FOUND = gaps(SHEET, RESULTS, [])
+WORDS = fill(DRAFT, FOUND)
+
+
+class DraftTests(unittest.TestCase):
+    def problems(self, **parts):
+        return draft_problems({**DRAFT, **parts}, FOUND)
+
+    def test_good_draft_passes_and_is_filled_with_confirmed_facts(self):
+        self.assertEqual([], self.problems())
+        self.assertIn("The lowest current reading is 10.4 mm at point P4 (Bottom head) and the required minimum is 6.0 mm. The fastest "
+                      "corrosion rate is 0.225 mm per year at point P4 (Bottom head). The shortest calculated remaining life is 19.5 years "
+                      "at point P4 (Bottom head).", WORDS["findings"])
+        self.assertEqual([], number_problems(WORDS, SHEET, RESULTS, [], None))
+
+    def test_the_model_is_never_given_a_value_or_text_from_the_scan(self):
+        asked = prompt(FOUND, ["Findings: it has a number in it."])
+        self.assertNotRegex(asked, r"\d")
+        for text in ["V-301", "Separator", "Example Works", "Bottom head", "Carbon"]:
+            self.assertNotIn(text, asked)
+
+    def test_bad_drafts_are_refused(self):
+        add = lambda text: DRAFT["request"] + " " + text
+        for text in ["It lost 0.9 mm.", "It is due in two years.", "It is ①.", "The vessel is safe.", "It is fit for service.",
+                     "This follows the API code.", "See the standard.", "{made_up} applies.", "It costs half as much.", "**Bold**",
+                     "The equipment needs repair.", "word " * 300]:
+            with self.subTest(text[:40]):
+                self.assertTrue(self.problems(request=add(text)))
+        self.assertTrue(self.problems(findings="All good."))
+        self.assertTrue(self.problems(request=""))
+        for wrong in [None, [], {}, {"background": 1}, "text"]:
+            self.assertTrue(draft_problems(wrong, FOUND))
+
+
+class NumberTests(unittest.TestCase):
+    def check(self, text, **more):
+        job = {"sheet": SHEET, "results": RESULTS, "left_out": [], "start_date": None, **more}
+        words = fill(DRAFT, gaps(job["sheet"], job["results"], job["left_out"]))
+        return number_problems({**words, "request": text}, **job)
+
+    def test_confirmed_and_calculated_numbers_pass(self):
+        for text in ["Point P2 went from 11.4 mm to 10.7 mm, a loss of 0.7 mm.", "The rate at P4 is 0.225 mm per year, or 19.5 years.",
+                     "V-301 was inspected on 2025-03-10.", "All 4 points were used.", "The minimum is 6.0 mm and P1 is at 11.20 mm."]:
+            with self.subTest(text):
+                self.assertEqual([], self.check(text))
+
+    def test_anything_else_is_caught(self):
+        for text in ["Remaining life is 25 years.", "The current reading is 10.5 mm.", "Remaining life is twenty years.", "Cost is 48 lakh.",
+                     "It was inspected on 2025-03-11.", "Point P2 is at 10.4 mm.", "Remaining life is 10.4 years.", "The rate is 0.225 mm.",
+                     "The rate is 0.225 in per year.", "P5 is at 10.4 mm.", "Vessel V-302 was inspected.", "Life is ١٩ years.",
+                     "Life is 19.5.1 years.", "The loss is -0.9 mm.", "About 4 months remain.", "It dropped by 6%.", "Reading 1e3 mm.",
+                     "It will last one year.", "Life is 1⁠ 9.5 years or 99 years.", "File X9 applies.", "See API RP 5.", ""]:
+            with self.subTest(text):
+                self.assertTrue(self.check(text), text)
+
+    def test_points_named_with_a_bare_number(self):
+        made = sheet()
+        for n, row in enumerate(made["rows"], 1):
+            row["point_id"] = str(n)
+        made = clean(made)
+        results = calculate(made, None, [])
+        job = {"sheet": made, "results": results}
+        self.assertEqual([], self.check("Point 4 is at 10.4 mm.", **job))
+        self.assertTrue(self.check("Point 4 is at 10.7 mm.", **job))
+        self.assertTrue(self.check("Life is 2 years.", **job))
+
+    def test_every_section_must_be_there(self):
+        self.assertEqual(len(SECTIONS), len(number_problems({}, SHEET, RESULTS, [], None)))
+
+
+class CalculationTests(unittest.TestCase):
+    def test_long_term_rate_only_with_a_start_date(self):
+        self.assertTrue(all(r["long_term"] is None for r in RESULTS))
+        with_date = calculate(SHEET, "2019-01-01", [1])
+        self.assertEqual(["P1", "P3", "P4"], [r["point_id"] for r in with_date])
+        self.assertTrue(all(r["long_term"] > 0 for r in with_date))
+        self.assertTrue(all(r["governing"] == max(r["long_term"], r["short_term"]) for r in with_date))
+
+    def test_no_loss_gives_no_life_and_no_gap_for_it(self):
+        still = clean(sheet([["P1", "Shell", "12.0", "11.5", "11.5", "0.0"]]))
+        results = calculate(still, None, [])
+        self.assertIsNone(results[0]["remaining_years"])
+        self.assertNotIn("shortest_life", gaps(still, results, []))
+
+
+if __name__ == "__main__":
+    unittest.main()

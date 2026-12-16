@@ -56,8 +56,12 @@ class DocxApprovalNoteGenerator:
         financial_implication: str = "",
         recommendation: str = "",
         approvers: Optional[List[Dict[str, str]]] = None,
-        filename_prefix: str = "approval_note"
+        filename_prefix: str = "approval_note",
+        banner: str = "DRAFT: NOT APPROVED",
+        findings_text: str = "",
+        calculation_table_data: Optional[List[Dict[str, Any]]] = None
     ) -> Dict[str, Any]:
+        """banner says whether a person has approved the note. It says "not approved" unless the caller knows better."""
         doc = Document()
         
         # Configure standard 1-inch margins
@@ -70,7 +74,7 @@ class DocxApprovalNoteGenerator:
         # 1. Draft banner
         banner_p = doc.add_paragraph()
         banner_p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-        banner_run = banner_p.add_run("DRAFT: NOT APPROVED")
+        banner_run = banner_p.add_run(text(banner))
         banner_run.font.name = "Arial"
         banner_run.font.size = Pt(8.5)
         banner_run.font.bold = True
@@ -135,43 +139,11 @@ class DocxApprovalNoteGenerator:
         r_c2.font.bold = True
         r_c2.font.size = Pt(11)
 
-        headers = columns(findings_table_data or [])
-        if headers:
-            table = doc.add_table(rows=len(findings_table_data) + 1, cols=len(headers))
-            table.alignment = WD_TABLE_ALIGNMENT.CENTER
-            table.autofit = True
-
-            # Header Row
-            hdr_cells = table.rows[0].cells
-            for idx, h_text in enumerate(headers):
-                cell = hdr_cells[idx]
-                cell.text = h_text.replace("_", " ")
-                set_cell_background(cell, "2D3748") # Dark slate
-                p = cell.paragraphs[0]
-                p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-                for run in p.runs:
-                    run.font.bold = True
-                    run.font.size = Pt(9.5)
-                    run.font.color.rgb = RGBColor(255, 255, 255)
-                set_cell_margins(cell, top=120, bottom=120, left=150, right=150)
-
-            # Data Rows
-            for row_idx, row_data in enumerate(findings_table_data):
-                row_cells = table.rows[row_idx + 1].cells
-                bg_color = "F7FAFC" if row_idx % 2 == 0 else "FFFFFF"
-                for col_idx, col_key in enumerate(headers):
-                    cell = row_cells[col_idx]
-                    val = text(row_data.get(col_key))
-                    cell.text = val
-                    set_cell_background(cell, bg_color)
-                    p = cell.paragraphs[0]
-                    p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-                    for run in p.runs:
-                        run.font.size = Pt(9.0)
-                    set_cell_margins(cell, top=100, bottom=100, left=150, right=150)
-
-            doc.add_paragraph() # Spacer
-        else:
+        if findings_text:
+            doc.add_paragraph(text(findings_text)).paragraph_format.line_spacing = 1.15
+        if findings_table_data:
+            self._add_table(doc, findings_table_data)
+        elif not findings_text:
             doc.add_paragraph(TO_BE_FILLED)
 
         # 7. Calculations, references and cost. A missing section is shown, not hidden.
@@ -185,6 +157,8 @@ class DocxApprovalNoteGenerator:
             run.font.size = Pt(11)
             doc.add_paragraph(text(body)).paragraph_format.line_spacing = 1.15
             if heading.startswith("3.0"):
+                if calculation_table_data:
+                    self._add_table(doc, calculation_table_data)
                 label = doc.add_paragraph().add_run(METHOD_LABEL)
                 label.font.bold = True
                 label.font.color.rgb = RGBColor(180, 20, 20)
@@ -236,6 +210,43 @@ class DocxApprovalNoteGenerator:
             "subject": subject,
             "ref_no": ref_no
         }
+
+    def _add_table(self, doc, rows: List[Dict[str, Any]]) -> None:
+        headers = columns(rows)
+        table = doc.add_table(rows=len(rows) + 1, cols=len(headers))
+        table.alignment = WD_TABLE_ALIGNMENT.CENTER
+        table.autofit = True
+
+        # Header Row
+        hdr_cells = table.rows[0].cells
+        for idx, h_text in enumerate(headers):
+            cell = hdr_cells[idx]
+            cell.text = h_text.replace("_", " ")
+            set_cell_background(cell, "2D3748") # Dark slate
+            p = cell.paragraphs[0]
+            p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+            for run in p.runs:
+                run.font.bold = True
+                run.font.size = Pt(9.5)
+                run.font.color.rgb = RGBColor(255, 255, 255)
+            set_cell_margins(cell, top=120, bottom=120, left=150, right=150)
+
+        # Data Rows
+        for row_idx, row_data in enumerate(rows):
+            row_cells = table.rows[row_idx + 1].cells
+            bg_color = "F7FAFC" if row_idx % 2 == 0 else "FFFFFF"
+            for col_idx, col_key in enumerate(headers):
+                cell = row_cells[col_idx]
+                val = text(row_data.get(col_key))
+                cell.text = val
+                set_cell_background(cell, bg_color)
+                p = cell.paragraphs[0]
+                p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+                for run in p.runs:
+                    run.font.size = Pt(9.0)
+                set_cell_margins(cell, top=100, bottom=100, left=150, right=150)
+
+        doc.add_paragraph() # Spacer
 
 # Global singleton generator
 docx_generator = DocxApprovalNoteGenerator()

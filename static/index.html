@@ -11,9 +11,26 @@
   <header class="top-bar">
     <h1>Secure Workbench</h1>
     <span class="tag">Early build</span>
+    <nav class="tabs" aria-label="Work">
+      <button type="button" id="tab-chat" aria-current="page">Chat</button>
+      <button type="button" id="tab-inspection">Inspection note</button>
+    </nav>
   </header>
 
-  <main class="layout">
+  <main class="layout inspection" id="inspection-page" hidden>
+    <nav class="card chats" aria-labelledby="jobs-title">
+      <h2 id="jobs-title">Inspections</h2>
+      <button type="button" id="new-job">New inspection</button>
+      <ul class="rows" id="jobs"><li>Loading…</li></ul>
+    </nav>
+    <section class="card job" aria-labelledby="job-title">
+      <h2 id="job-title">New inspection</h2>
+      <p class="problem" id="job-problem" role="alert" hidden></p>
+      <div id="job-body"></div>
+    </section>
+  </main>
+
+  <main class="layout" id="chat-page">
     <nav class="card chats" aria-labelledby="chats-title">
       <h2 id="chats-title">Saved chats</h2>
       <button type="button" id="new-chat">New chat</button>
@@ -52,5 +69,6 @@
   </main>
 
   <script src="/static/app.js"></script>
+  <script src="/static/inspection.js"></script>
 </body>
 </html>

@@ -15,7 +15,7 @@ models:
     name: Gemma 4 12B
     id: "gemma4:12b"
     job: Plan, write and code
-    can: [chat, write, code]
+    can: [chat, write, code, read_forms]
     source: https://huggingface.co/google/gemma-4-12B-it
     licence: Apache 2.0
     disk_gb: 7.71
