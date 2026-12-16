@@ -179,7 +179,7 @@ def make_log(path: Path, job, view, words, extras, approved, made: List[Path]) -
     lines = ["EVIDENCE LOG", "", f"Job: {job['title']} ({job['id']})", f"Approved in the app: {approved.isoformat(timespec='seconds')}",
              METHOD_LABEL + ".", NO_STANDARD, "Network traffic was not measured by this app.", ""]
     upload = view["upload"]
-    lines += ["SOURCE", f"  File kept unchanged: {upload['name']}, {upload['size']} bytes", f"  SHA-256: {upload['sha256']}", "", "STEPS"]
+    lines += ["SOURCE", f"  File kept unchanged: {upload['name']}, {upload['size']} bytes", f"  SHA-256: {upload['sha256']}", "", "STEPS (times are in UTC)"]
     for step in job["steps"]:
         took = ""
         if step["finished"]:
@@ -205,7 +205,7 @@ def make_log(path: Path, job, view, words, extras, approved, made: List[Path]) -
             lines += [f"      Left out by a person: row {int(n) + 1}. Reason: {show(reason)}" for n, reason in answer["left_out"].items()]
             lines += [f"      Answered by a person: {flag}. {show(reason)}" for flag, reason in answer["accepted"].items()]
             if answer["checked"]:
-                lines.append(f"      Compared with the scan by a person: {len(answer['checked'])} doubtful values")
+                lines.append(f"      Compared with the scan by a person: {', '.join(answer['checked'])}")
         if step["name"] in ("check draft", "edit"):
             lines += [f"      Problem: {p}" for p in details.get("problems", [])]
             if step["name"] == "edit" and details.get("changed"):

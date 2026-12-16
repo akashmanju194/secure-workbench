@@ -175,7 +175,7 @@ class InspectionTests(unittest.TestCase):
         self.readers.drafts = [{**DRAFT, "findings": DRAFT["findings"] + " A person left out {left_out}."}]
         view = self.post(view, "again")
         self.assertEqual("approve", view["phase"])
-        self.assertIn("A person left out P2.", view["words"]["findings"])
+        self.assertIn("A person left out point P2.", view["words"]["findings"])
         self.assertEqual(["P1", "P3", "P4"], [r["point_id"] for r in view["results"]])
         view = self.confirm(view, left_out={str(n): "Not measured" for n in range(4)})
         self.assertEqual("confirm", view["phase"])

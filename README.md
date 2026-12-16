@@ -6,21 +6,47 @@ problem statement 26117 (MRPL).
 
 ## What works today
 
-This is an early build. **Only chat works. The page marks everything else as not
-available yet.**
+This is an early build. **Chat and the inspection note work. The page marks everything
+else as not available yet.**
 
 | Feature | State |
 | --- | --- |
 | Chat with a local model, with a stop button and saved chats | Works |
-| Scanned inspection report to approval note | Not available yet |
+| Scanned inspection report to a checked Word note, Excel sheet and evidence log | Works, for one-page reports |
 | Questions answered from documents, with page references | Not available yet |
 | Writing and running code in a sandbox | Not available yet |
 | Network traffic measured from outside the app | Not available yet |
 
-The Word, Excel and PowerPoint generators exist in `server/tools/`, but the app
-does not use them yet. They take every name and number from the caller. The Word
-and PowerPoint files say "To be filled" where a fact is missing. The Excel sheet
-is not made at all if a reading is missing or impossible.
+### The inspection note
+
+Open the **Inspection note** tab and choose a PNG, JPG or one-page PDF.
+
+1. The original file is kept unchanged, and its fingerprint (SHA-256) goes into the job record.
+2. GLM-OCR and Gemma each read the scan, one after the other. Every value they disagree on
+   is marked doubtful. So is any reading with no printed loss beside it, because two readers
+   can make the same mistake.
+3. Ordinary code checks for missing and unreadable cells, mixed units, wrong dates, losses that
+   do not add up, thickness that grew, readings below the required minimum, sudden drops, and a
+   nominal thickness far below the current one. The last two limits are the project's own choice,
+   not an industry rule. They are in `config/inspection.yaml`.
+4. You see the scan beside the table, with doubtful values first. Both the old and the new value
+   are recorded. Nothing is calculated until every question has an answer.
+5. Ordinary code calculates the short-term corrosion rate, and the long-term rate if you give the
+   date from which the nominal thickness applies. Remaining life uses the faster rate.
+6. Gemma writes the note with gaps in place of values. It is never shown a number or any text from
+   the scan. Code fills the gaps and traces every number. A failed draft is sent back at most twice.
+7. You edit, approve or reject. The numbers are checked again after an edit. Only approval makes
+   the Word note, the Excel sheet with live formulas, and the evidence log.
+
+Missing facts, such as the cost, the approver or the file number, appear as "To be filled". No
+standards are loaded, so none are cited. Text inside a scan is data: text that looks like an
+instruction is flagged, and code never passes it to the model that writes.
+
+The number check proves that a number exists among the confirmed readings and results, with the
+right kind, unit and point. It does not prove that the words around it are right, so read the note
+before you approve it.
+
+PDF files open only on a Mac for now. The PowerPoint generator in `server/tools/` is not used yet.
 
 Chat answers come from the model's memory, so each one is marked as unverified.
 Each reply shows which model wrote it and why that model was picked. If a model is
@@ -30,6 +56,9 @@ wrote so far stays on the page, marked as not complete.
 Every reply is also a step in the job record, a local database in
 `workspace/jobs.db`. It holds the question, the answer, the model's exact version
 and the settings. Deleting a chat deletes its record. The file is not encrypted.
+
+An inspection is also a job in that database. Its scan and files are in
+`workspace/jobs/`, and deleting the inspection deletes them.
 
 By default Ollama also saves its own copy of each conversation on disk for up to a
 day. Our start script switches that off. If you start Ollama another way, those
@@ -47,8 +76,8 @@ student demonstration and must not be used for real equipment.
 ## Run it
 
 You need Python 3.11 or later and these packages: `fastapi`, `uvicorn`, `pyyaml`,
-`python-docx`, `openpyxl`, `python-pptx`. The tests also need `httpx`
-and `pillow`, and the measurements need `psutil`.
+`python-docx`, `openpyxl`, `pillow`, `python-pptx`. The tests also need `httpx`,
+and the measurements need `psutil`.
 
 ```bash
 ./run.sh
@@ -57,7 +86,8 @@ and `pillow`, and the measurements need `psutil`.
 Then open http://127.0.0.1:8080. The app listens only on this computer.
 
 Chat also needs [Ollama](https://ollama.com) and at least one model that can chat:
-`qwen3.5:9b`, `gemma4:12b` or `qwen3.5:4b`. The app never downloads a model itself. In a second terminal,
+`gemma4:12b`, `qwen3.5:9b` or `qwen3.5:4b`. The inspection note needs `glm-ocr:q8_0` and
+`gemma4:12b`. The app never downloads a model itself. In a second terminal,
 start the model server for this computer only, with its cloud features off:
 
 ```bash
@@ -77,6 +107,8 @@ commands below use the real models:
 | --- | --- |
 | `python3 -m scripts.check_models` | Checks that each model is whole and is the recorded version |
 | `python3 -m scripts.measure_models` | Measures load time, speed and peak memory |
+| `python3 -m evals.run_scans` | Scores how well 13 invented sheets are read, value by value |
+| `python3 -m evals.run_jobs` | Takes the sheets through the whole app and marks the result |
 | `python3 -m evals.run_evals --model qwen3.5:9b` | Scores a model on 24 invented cases, see [evals/README.md](evals/README.md) |
 
 ## Model results so far
@@ -90,7 +122,7 @@ with Low Power Mode on, which takes about half the speed away.
 | Gemma 4 12B (main) | 7.7 GB | 12.3 GB | 5.1 s | 9.7 (4.6) | 64 (35) | 18 of 24 |
 | Qwen3.5-9B (backup) | 7.6 GB | 12.4 GB | 3.4 s | 11.1 (5.6) | 101 (54) | 17 of 24 |
 | Qwen3.5-4B | 4.0 GB | 8.5 GB | 1.8 s | 16.1 (9.7) | 196 (109) | 14 of 24 |
-| GLM-OCR | 1.8 GB | 3.7 GB | 1.8 s | 80.6 (46.2) | 973 (429) | Not tested yet |
+| GLM-OCR | 1.8 GB | 3.7 GB | 1.8 s | 80.6 (46.2) | 973 (429) | 509 of 536 values read |
 | Qwen3-Embedding-0.6B | 0.6 GB | 1.6 GB | 0.8 s | Does not write | Not measured | Not tested yet |
 
 Peak memory is an estimate: the highest of three readings in either run, which are the

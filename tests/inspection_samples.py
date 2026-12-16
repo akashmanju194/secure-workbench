@@ -13,9 +13,8 @@ NAMES = ["point_id", "location", "nominal", "previous", "current", "printed_loss
 ROWS = [["P1", "Top head", "12.0", "11.6", "11.2", "0.4"], ["P2", "Shell north", "12.0", "11.4", "10.7", "0.7"],
         ["P3", "Shell south", "12.0", "11.5", "10.9", "0.6"], ["P4", "Bottom head", "12.0", "11.3", "10.4", "0.9"]]
 DRAFT = {"background": "The {equipment} was inspected on {current_date}. The readings are compared with those of {previous_date}.",
-         "findings": "The note uses {points}. The lowest current reading is {lowest_reading} and the required minimum is "
-                     "{required_thickness}. The fastest corrosion rate is {fastest_rate}. The shortest calculated remaining life is "
-                     "{shortest_life}.",
+         "findings": "The calculation used {points}. The {lowest_reading} is compared with the {required_thickness}. The {fastest_rate} "
+                     "and the {shortest_life} were calculated.",
          "request": "Approval is sought to accept the readings and the calculation for the {equipment} as a record. A qualified "
                     "engineer should review the calculation method before anyone relies on it."}
 

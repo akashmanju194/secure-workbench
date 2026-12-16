@@ -57,7 +57,10 @@ def life_text(value: Optional[float]) -> Optional[str]:
 # Facts
 
 def gaps(sheet: Dict[str, Any], results: List[Dict[str, Any]], left_out: List[int]) -> Dict[str, Tuple[str, str]]:
-    """Every gap the model may use: its name, what it stands for, and the words that code puts in."""
+    """Every gap the model may use: its name, how the words in it will look, and the words that code puts in.
+
+    Each gap says what its number is, so the model cannot give a number the wrong meaning.
+    """
     header, unit = sheet["header"], sheet["header"]["unit"]
 
     def at(result):
@@ -66,23 +69,23 @@ def gaps(sheet: Dict[str, Any], results: List[Dict[str, Any]], left_out: List[in
     lowest = min(results, key=lambda r: Decimal(r["current"]))
     fastest = max(results, key=lambda r: r["governing"])
     found = {
-        "equipment": ("the equipment that was inspected", " ".join(filter(None, [header["equipment_type"], header["equipment_tag"]]))),
-        "previous_date": ("the date of the previous inspection", header["previous_date"]),
-        "current_date": ("the date of the current inspection", header["current_date"]),
-        "points": ("how many points were used, with the word point or points", f"{len(results)} point" + "s" * (len(results) != 1)),
-        "required_thickness": ("the required minimum thickness, with its unit", f"{header['required_thickness']} {unit}"),
-        "lowest_reading": ("the lowest current reading, with its unit and the point where it is", f"{lowest['current']} {unit} {at(lowest)}"),
-        "fastest_rate": ("the fastest corrosion rate, with its unit and the point where it is",
-                         f"{rate_text(fastest['governing'], unit)} {unit} per year {at(fastest)}"),
+        "equipment": ("pump A", " ".join(filter(None, [header["equipment_type"], header["equipment_tag"]]))),
+        "previous_date": ("DATE (previous inspection)", f"{header['previous_date']} (previous inspection)"),
+        "current_date": ("DATE (current inspection)", f"{header['current_date']} (current inspection)"),
+        "points": ("N points", f"{len(results)} point" + "s" * (len(results) != 1)),
+        "required_thickness": ("required minimum thickness of VALUE", f"required minimum thickness of {header['required_thickness']} {unit}"),
+        "lowest_reading": ("lowest current reading of VALUE at point P", f"lowest current reading of {lowest['current']} {unit} {at(lowest)}"),
+        "fastest_rate": ("fastest corrosion rate of VALUE at point P",
+                         f"fastest corrosion rate of {rate_text(fastest['governing'], unit)} {unit} per year {at(fastest)}"),
     }
     limited = [r for r in results if r["remaining_years"] is not None]
     if limited:
         shortest = min(limited, key=lambda r: r["remaining_years"])
-        found["shortest_life"] = ("the shortest calculated remaining life, in years, and the point where it is",
-                                  f"{life_text(shortest['remaining_years'])} years {at(shortest)}")
+        found["shortest_life"] = ("shortest calculated remaining life of VALUE at point P",
+                                  f"shortest calculated remaining life of {life_text(shortest['remaining_years'])} years {at(shortest)}")
     if left_out:
-        found["left_out"] = ("the points that a person left out of the calculation",
-                             ", ".join(sheet["rows"][n]["point_id"] or "a point with no name" for n in left_out))
+        found["left_out"] = ("point P and point Q", " and ".join(f"point {name}" if (name := sheet["rows"][n]["point_id"]) else "a point with no name"
+                                                                   for n in left_out))
     return found
 
 
@@ -98,20 +101,20 @@ def prompt(found: Dict[str, Tuple[str, str]], problems: List[str]) -> str:
     needed = "\n".join(f"- {section}: " + " ".join(f"{{{g}}}" for g in NEEDED[section] if g in found) for section in SECTIONS)
     text = f"""Write three short parts of a formal note that asks for approval of a wall thickness inspection record.
 
-You are not given the values. Write each value as its gap name in curly brackets, and the app fills it in. The gaps are:
+You are not given the values. Write a gap name in curly brackets, and the app puts the words in. Each gap becomes words like these:
 {listed}
 
 Each part must use these gaps, each one once:
 {needed}
 
 What each part says, in one to three plain sentences:
-- background: that the equipment was inspected on the current date, and that the readings are compared with the previous date.
-- findings: how many points were used, the lowest current reading beside the required minimum, the fastest corrosion rate, and the shortest calculated remaining life{', and which points a person left out' if 'left_out' in found else ''}.
+- background: that the equipment was inspected on the current date, and that the readings are compared with those of the previous date.
+- findings: how many points the calculation used; the lowest reading compared with the required minimum; {'the fastest rate and the shortest life' if 'shortest_life' in found else 'the fastest rate, and that no remaining life could be calculated because no thickness was lost'}{'; which points a person left out of the calculation' if 'left_out' in found else ''}. Put the word "the" or "a" before a gap where the sentence needs it.
 - request: that approval is sought to accept the readings and the calculation for this equipment as a record, and that a qualified engineer should review the calculation method before anyone relies on it.
 
 Rules:
 - Write no digits and no numbers in words.
-- The gaps already hold their units and places. Do not add a unit, a point name or a place after a gap.
+- The gaps already say what each value is, with its unit and its point. Do not repeat that before or after a gap.
 - Do not say that anything is safe, fit, acceptable or within limits. Do not recommend repair or replacement.
 - Do not name any standard, code, cost, person, company or file number.
 - Add no facts of your own."""
@@ -164,8 +167,9 @@ def draft_problems(draft: Any, found: Dict[str, Tuple[str, str]]) -> List[str]:
 
 
 def fill(draft: Dict[str, str], found: Dict[str, Tuple[str, str]]) -> Dict[str, str]:
-    return {name: " ".join(GAP.sub(lambda gap: found[gap[1]][1], unicodedata.normalize("NFKC", draft[name])).split())
-            for name in SECTIONS}
+    words = {name: " ".join(GAP.sub(lambda gap: found[gap[1]][1], unicodedata.normalize("NFKC", draft[name])).split())
+             for name in SECTIONS}
+    return {name: re.sub(r"(?:^|(?<=[.!?] ))[a-z]", lambda first: first.group().upper(), text) for name, text in words.items()}
 
 
 def parse(text: str) -> Any:

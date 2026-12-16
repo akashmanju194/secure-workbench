@@ -4,7 +4,8 @@
 # evals/measurements.json; peak memory is the highest of two runs. On a Mac, qwen3.5 and gemma4 install in an Apple format
 # whose size differs from the general one, under the same name.
 # scores are from evals/run_evals.py. The picker uses them, best first. A model
-# with no score is not tested.
+# with no score is not tested. GLM-OCR is scored on the values it read from 13
+# invented sheets, with evals/run_scans.py. Gemma read 533 of the same 536.
 
 runtime:
   provider: ollama
@@ -60,8 +61,8 @@ models:
     disk_gb: 1.82
     peak_memory_gb: 3.7
     exact_version: 6e5935a916fc8d6878a67c60c2b99648f54e10b4a4af4cbbfb2c308953000e5f
-    tested: false
-    scores: null
+    tested: true
+    scores: {passed: 509, total: 536, run: scans-20261216T023731Z.json}
 
   search:
     name: Qwen3-Embedding-0.6B

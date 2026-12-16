@@ -18,9 +18,9 @@ class DraftTests(unittest.TestCase):
 
     def test_good_draft_passes_and_is_filled_with_confirmed_facts(self):
         self.assertEqual([], self.problems())
-        self.assertIn("The lowest current reading is 10.4 mm at point P4 (Bottom head) and the required minimum is 6.0 mm. The fastest "
-                      "corrosion rate is 0.225 mm per year at point P4 (Bottom head). The shortest calculated remaining life is 19.5 years "
-                      "at point P4 (Bottom head).", WORDS["findings"])
+        self.assertEqual("The calculation used 4 points. The lowest current reading of 10.4 mm at point P4 (Bottom head) is compared with the "
+                         "required minimum thickness of 6.0 mm. The fastest corrosion rate of 0.225 mm per year at point P4 (Bottom head) and "
+                         "the shortest calculated remaining life of 19.5 years at point P4 (Bottom head) were calculated.", WORDS["findings"])
         self.assertEqual([], number_problems(WORDS, SHEET, RESULTS, [], None))
 
     def test_the_model_is_never_given_a_value_or_text_from_the_scan(self):
