@@ -1,0 +1,8 @@
+# Settings for the inspection note. A change here takes effect for the next check.
+
+flag_limits:
+  label: "Project's own choice, not an industry rule"
+  # A sudden drop: the current reading is more than this part below the previous one.
+  sudden_drop: 0.25
+  # Nominal far below current: nominal is less than this part of the current reading.
+  nominal_below_current: 0.75
