@@ -243,3 +243,4 @@ a { color: var(--accent); }
 @media (max-width: 700px) {
   .layout.inspection { grid-template-columns: minmax(0, 1fr); }
 }
+#jobs .open { white-space: normal; overflow-wrap: anywhere; }

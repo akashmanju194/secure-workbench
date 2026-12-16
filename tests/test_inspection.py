@@ -18,6 +18,7 @@ from server.app import create_app
 from server.ollama import OllamaClient
 from server.tools.checks import METHOD_LABEL, TO_BE_FILLED
 from tests.fake_ollama import FakeOllama
+from tests.sheet_formulas import Sheet
 from tests.inspection_samples import DRAFT, ROWS, Readers, png, sheet
 
 
@@ -233,6 +234,29 @@ class InspectionTests(unittest.TestCase):
         book = openpyxl.load_workbook(io.BytesIO(self.made(view)["xlsx"]))
         formulas = {re.sub(r"\d", "", c.coordinate) for page in book for line in page for c in line if c.data_type == "f"}
         self.assertEqual({"F", "G", "H", "I", "J"}, formulas)
+
+    def test_live_formulas_give_the_same_results_as_the_app(self):
+        rows = [*ROWS, ["P5", "No loss", "12.0", "11.0", "11.0", "0.0"], ["P6", "Thin", "12.0", "6.4", "6.0", "0.4"],
+                ["P7", "Thick", "10.0", "11.0", "10.5", "0.5"], ["P8", "Fast at first", "16.0", "11.0", "10.9", "0.1"]]
+        for start in [None, "2017-06-01"]:
+            with self.subTest(start):
+                self.readers.text = self.readers.form = sheet(rows)
+                view = self.approve(self.confirm(self.upload(), start_date=start))
+                book = openpyxl.load_workbook(io.BytesIO(self.made(view)["xlsx"]))
+                calc = Sheet(book["Calculation"])
+                for n, result in enumerate(view["results"], 10):
+                    self.assertAlmostEqual(float(result["loss"]), calc.value(f"F{n}"))
+                    for column, name, empty in [("G", "short_term", None), ("H", "long_term", "Not available"), ("I", "governing", None),
+                                                ("J", "remaining_years", "No loss, so no limit")]:
+                        if result[name] is None:
+                            self.assertEqual(empty, calc.value(f"{column}{n}"))
+                        else:
+                            self.assertAlmostEqual(result[name], calc.value(f"{column}{n}"), places=9)
+                for cell, wrong in [("E10", None), ("E10", 99), ("C6", "x"), ("C4", None), ("C3", book["Calculation"]["C4"].value)]:
+                    old = book["Calculation"][cell].value
+                    book["Calculation"][cell].value = wrong
+                    self.assertEqual("Check inputs", calc.value("J10"), (cell, wrong))
+                    book["Calculation"][cell].value = old
 
     # Drafts
 

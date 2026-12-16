@@ -274,20 +274,21 @@ function question(cell, open) {
     box.append(line);
   }
   if (cell.doubt) box.append(tick('I compared this value with the scan', form.checked.has(doubtKey(cell.doubt)), (on) => form.checked[on ? 'add' : 'delete'](doubtKey(cell.doubt))));
-  for (const flag of cell.flags) {
+  if (cell.flags.some((flag) => flag.fix)) box.append(element('p', 'note', cell.row === null ? 'Fill in or correct the value.' : 'Correct the value, or leave the point out below.'));
+  for (const flag of cell.flags.filter((f) => !f.fix && f.type === 'missing')) {
     const id = flagKey(flag);
-    if (flag.fix) {
-      box.append(element('p', 'note', cell.row === null ? 'Fill in or correct the value.' : 'Correct the value, or leave the point out below.'));
-    } else if (flag.type === 'missing') {
-      box.append(tick('It is empty on the sheet', id in form.accepted, (on) => { if (on) form.accepted[id] = ''; else delete form.accepted[id]; }));
-    } else {
-      const label = element('label', 'reason', 'If the value is right, say why you accept it');
-      const reason = element('input');
-      reason.value = form.accepted[id] || '';
-      reason.addEventListener('input', () => { if (reason.value.trim()) form.accepted[id] = reason.value; else delete form.accepted[id]; });
-      label.append(reason);
-      box.append(label);
-    }
+    box.append(tick('It is empty on the sheet', id in form.accepted, (on) => { if (on) form.accepted[id] = ''; else delete form.accepted[id]; }));
+  }
+  const odd = cell.flags.filter((f) => !f.fix && f.type !== 'missing').map(flagKey);
+  if (odd.length) {
+    const label = element('label', 'reason', single ? 'If the value is right, say why you accept it' : 'Say what you did about it');
+    const reason = element('input');
+    reason.value = form.accepted[odd[0]] || '';
+    reason.addEventListener('input', () => {
+      for (const id of odd) if (reason.value.trim()) form.accepted[id] = reason.value; else delete form.accepted[id];
+    });
+    label.append(reason);
+    box.append(label);
   }
   return box;
 }
