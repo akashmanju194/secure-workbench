@@ -12,22 +12,9 @@ runtime:
 
 models:
   main:
-    name: Qwen3.5-9B
-    id: "qwen3.5:9b"
-    job: Plan, write and code
-    can: [chat, write, code]
-    source: https://huggingface.co/Qwen/Qwen3.5-9B
-    licence: Apache 2.0
-    disk_gb: 7.64
-    peak_memory_gb: 12.3
-    exact_version: d63f830f28d515fefea546f213fca7a75e9dd5176ef51a6deabc952d1c99a911
-    tested: true
-    scores: {passed: 17, total: 24, run: run-20261215T210204-475577Z.json}
-
-  main_backup:
     name: Gemma 4 12B
     id: "gemma4:12b"
-    job: Backup for plan, write and code
+    job: Plan, write and code
     can: [chat, write, code]
     source: https://huggingface.co/google/gemma-4-12B-it
     licence: Apache 2.0
@@ -36,6 +23,19 @@ models:
     exact_version: c7597fc90b86aff6965317f37dd5465402284e26382d9b4bf2dfe3ef1491f4b6
     tested: true
     scores: {passed: 18, total: 24, run: run-20261215T210403-911929Z.json}
+
+  main_backup:
+    name: Qwen3.5-9B
+    id: "qwen3.5:9b"
+    job: Backup for plan, write and code
+    can: [chat, write, code]
+    source: https://huggingface.co/Qwen/Qwen3.5-9B
+    licence: Apache 2.0
+    disk_gb: 7.64
+    peak_memory_gb: 12.3
+    exact_version: d63f830f28d515fefea546f213fca7a75e9dd5176ef51a6deabc952d1c99a911
+    tested: true
+    scores: {passed: 17, total: 24, run: run-20261215T210204-475577Z.json}
 
   small:
     name: Qwen3.5-4B

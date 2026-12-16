@@ -89,7 +89,7 @@ class AppTests(unittest.TestCase):
         self.assertEqual(["start", "text", "text", "end"], [e["type"] for e in events])
         step = events[-1]["step"]
         self.assertEqual(("done", "Test reply."), (step["state"], step["result"]))
-        self.assertEqual(("Qwen3.5-9B", "qwen3.5:9b", "digest-9b", "Ollama 0.0-fake"),
+        self.assertEqual(("Gemma 4 12B", "gemma4:12b", "digest-12b", "Ollama 0.0-fake"),
                          tuple(step[k] for k in ["model_name", "model_id", "model_digest", "runtime_version"]))
         self.assertTrue(events[0]["step"]["model_reason"])
         self.assertEqual(2, step["details"]["stats"]["eval_count"])
@@ -202,8 +202,8 @@ class AppTests(unittest.TestCase):
         with mock.patch.object(app_module, "list_models", lambda: models):
             app = create_app(self.database.with_name("other.db"), OllamaClient(self.fake.url))
             client = TestClient(app, base_url="http://127.0.0.1:8080")
-            self.assertIn("Gemma", client.get("/api/status").json()["features"][0]["detail"])
-            self.assertIn('"model_id": "gemma4:12b"', client.post("/api/chat", json={"message": "Hi"}).text)
+            self.assertIn("Qwen3.5-9B", client.get("/api/status").json()["features"][0]["detail"])
+            self.assertIn('"model_id": "qwen3.5:9b"', client.post("/api/chat", json={"message": "Hi"}).text)
 
     def test_missing_model_gives_an_error_and_no_answer(self):
         self.fake.models = []
@@ -282,11 +282,11 @@ class AppTests(unittest.TestCase):
 
     def test_a_person_can_choose_the_model(self):
         step = self.ask(model="main_backup")[-1]["step"]
-        self.assertEqual(("gemma4:12b", "You chose this model."), (step["model_id"], step["model_reason"]))
+        self.assertEqual(("qwen3.5:9b", "You chose this model."), (step["model_id"], step["model_reason"]))
         self.assertEqual(503, self.client.post("/api/chat", json={"message": "Hi", "model": "scan_reader"}).status_code)
 
     def test_one_model_is_in_memory_at_a_time(self):
-        self.fake.loaded = ["gemma4:12b"]
+        self.fake.loaded = ["qwen3.5:9b"]
         self.ask()
         self.assertEqual([], self.fake.loaded)
 
@@ -317,7 +317,7 @@ class AppTests(unittest.TestCase):
     def test_models_show_whether_they_are_installed(self):
         models = {m["role"]: m for m in self.client.get("/api/models").json()["models"]}
         self.assertEqual(5, len(models))
-        self.assertEqual((True, "digest-9b"), (models["main"]["installed"], models["main"]["installed_version"]))
+        self.assertEqual((True, "digest-12b"), (models["main"]["installed"], models["main"]["installed_version"]))
         self.assertEqual((False, None), (models["search"]["installed"], models["search"]["installed_version"]))
         for model in models.values():
             self.assertTrue(model["licence"], model["name"])
