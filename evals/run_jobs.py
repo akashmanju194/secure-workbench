@@ -7,22 +7,25 @@ Every value is confirmed exactly as the app read it. None is corrected. A doubtf
 is ticked as compared, because that is what confirming as read means. No flag from the
 checks is answered, so a sheet with one stops, as it must.
 
-How a sheet is marked. These rules were written before the unseen sheets were opened:
+How a sheet is marked. These rules were made stricter after the first unseen run and before the
+second set was made:
 
-- finished correctly: the sheet has no expected flag, every value matches the sheet, all three
-  files were made, and the words, both Word tables, the Excel inputs, its live formulas and its
-  plain results hold the true readings and the results that evals/second_formula.py gives for
-  them. The app does not use that file.
-- stopped correctly: the app made no note and asked, every misread value was flagged, and either
-  every expected flag was raised (a stain and an empty cell count as the same, and so do capital
-  and small letters in a point name) or the sheet has none but a value was misread.
-- anything else is wrong. That includes a note with a misread value, even a doubtful one, a stop
-  with a misread value that was not flagged, and a stop on a sheet that was read without a
-  mistake and has no expected flag.
+- A sheet with no real problem (no expected flag) is right only if it produces a right note: every
+  value matches the sheet, all three files were made, and the words, both Word tables, the Excel
+  inputs, its live formulas and its plain results hold the true readings and the results that
+  evals/second_formula.py gives for them. The app does not use that file. Stopping is wrong, also
+  when the app stopped because it misread the sheet and said so.
+- A sheet with a real problem is right only if the app made no note and asked, every expected flag
+  was raised on the right row, and every misread value was flagged. If two points have the same
+  name, the row decides. A stain and an empty cell count as the same.
+- Anything else is wrong.
 
 A misread value counts as flagged if that value was marked doubtful or had a flag. A sheet that
-breaks the app or runs past the time limit is wrong, and the run goes on with the next one. If
-two points have the same name, an expected flag on either of them counts.
+breaks the app or runs past the time limit is wrong, and the run goes on with the next one.
+
+    python3 -m evals.run_jobs --remark RESULT --folder F --answers A.json
+
+marks a saved run again with these rules, without any model, and leaves the saved file as it is.
 """
 
 import argparse
@@ -45,7 +48,7 @@ from evals.run_scans import answers, as_text, wrong_values
 from evals.second_formula import second_formula
 from server import note
 from server.app import create_app
-from server.readings import plain
+from server.readings import pair_rows, plain
 from server.tools.checks import METHOD_LABEL
 from tests.sheet_formulas import Sheet
 
@@ -199,11 +202,46 @@ def checked_files(sheet, words, files):
         return [f"a file that cannot be checked ({type(problem).__name__}: {problem})"]
 
 
-def flag_name(kind, point, field):
-    """A stain and an empty cell are the same problem, and so are P1 and p1."""
+def flag_name(kind, row, field):
+    """A stain and an empty cell are the same problem."""
     if kind == "unreadable" or (kind == "required_thickness_missing" and field == "required_thickness"):
         kind = "missing"
-    return kind, plain(point), field
+    return kind, row, field
+
+
+def expected_rows(one, read):
+    """Each expected flag as (type, place of its row in what was read, field). A row that was not read is "not read"."""
+    true_rows = one["sheet"]["rows"]
+    places = {id(true): next((n for n, row in enumerate(read["rows"]) if row is found), "not read")
+              for true, found in pair_rows(true_rows, read["rows"]) if true is not None}
+    wanted = {}
+    for flag in one["expected_flags"]:
+        row, point = flag.get("row"), flag["point_id"]
+        if point is None:
+            place = None
+        else:
+            named = [n for n, true in enumerate(true_rows) if plain(true["point_id"]) == plain(point)]
+            if row is None and len(named) != 1 or row is not None and row - 1 not in named:
+                raise ValueError(f"The answer file must say which row {point} is in {one['id']}.")
+            place = places[id(true_rows[named[0] if row is None else row - 1])]
+        wanted[flag_name(flag["type"], place, flag["field"])] = f"{flag['type']} at {point or 'the heading'}" + (f", row {row}" if row else "") + f", {flag['field']}"
+    return wanted
+
+
+def judge(one, read, misread, flags, made_note, wrong_files):
+    """Whether a sheet is right by the rules above: (right, why not, the expected flags that were not raised)."""
+    wanted = expected_rows(one, read)
+    missing = [text for flag, text in wanted.items() if flag not in {flag_name(kind, row, field) for kind, row, field in flags}]
+    if made_note:
+        why = ("a note was made although the sheet has a problem" if wanted else "a value was misread" if misread
+               else "wrong in the files: " + "; ".join(wrong_files) if wrong_files else "")
+    elif not wanted:
+        why = ("the sheet has no problem, but the app misread it and stopped" if misread
+               else "the sheet has no problem and was read without a mistake, but the app stopped")
+    else:
+        why = ("an expected flag was not raised: " + "; ".join(missing) if missing
+               else "a misread value was not flagged" if not all(w["flagged"] for w in misread) else "")
+    return not why, why, missing
 
 
 def mark(one, read_view, view, files):
@@ -211,25 +249,48 @@ def mark(one, read_view, view, files):
     read = read_view["sheet"]
     if read is None:
         return {"outcome": "not read", "correct": False, "why": view["message"], "misread": [], "flags": []}
-    flags = [(f["type"], f["point_id"], f["field"]) for f in read_view["flags"]]
     marked = {(f["row"], f["field"]) for f in read_view["flags"]} | {(d["row"], d["field"]) for d in read_view["doubts"]}
     misread = wrong_values(one["sheet"], read)[0]
     for wrong in misread:
         wrong["flagged"] = (wrong["row"], wrong["field"]) in marked
-    wanted = {flag_name(f["type"], f["point_id"], f["field"]) for f in one["expected_flags"]}
-    raised = {flag_name(*flag) for flag in flags}
-    result = {"read": read, "misread": misread, "flags": flags, "doubtful": len(read_view["doubts"]), "missing_flags": sorted(map(str, wanted - raised))}
-    if view["phase"] == "done":
-        # With nothing misread, the sheet as read holds the true values, with its own capitals and decimals.
-        wrong = [] if wanted or misread else checked_files(read, view["words"], files)
-        why = ("a note was made although the sheet has a problem" if wanted else "a value was misread" if misread
-               else "wrong in the files: " + "; ".join(wrong) if wrong else "")
-        return {**result, "outcome": f"finished ({one['sheet']['header']['equipment_tag']})", "correct": not why, "why": why}
-    if view["phase"] != "confirm":
+    result = {"read": read, "misread": misread, "flags": [(f["type"], f["point_id"], f["field"], f["row"]) for f in read_view["flags"]],
+              "doubtful": len(read_view["doubts"]), "doubts": read_view["doubts"]}
+    if view["phase"] not in ("done", "confirm"):
         return {**result, "outcome": view["phase"], "correct": False, "why": view["message"]}
-    why = ("an expected flag was not raised" if wanted - raised else "a misread value was not flagged" if not all(w["flagged"] for w in misread)
-           else "" if wanted or misread else "the sheet has no problem and was read without a mistake")
-    return {**result, "outcome": "stopped to ask", "correct": not why, "why": why}
+    made_note = view["phase"] == "done"
+    # With nothing misread, the sheet as read holds the true values, with its own capitals and decimals.
+    wrong = checked_files(read, view["words"], files) if made_note and not misread else []
+    right, why, missing = judge(one, read, misread, [(f["type"], f["row"], f["field"]) for f in read_view["flags"]], made_note, wrong)
+    return {**result, "missing_flags": missing, "outcome": f"finished ({one['sheet']['header']['equipment_tag']})" if made_note else "stopped to ask",
+            "correct": right, "why": why}
+
+
+def mark_again(report, sheets):
+    """A saved run, marked by the rules above. Its files were checked when it was run, so a note that was wrong then stays wrong."""
+    by_id, again = {one["id"]: one for one in sheets}, []
+    for saved in report["sheets"]:
+        made_note, read = saved["outcome"].startswith("finished"), saved.get("read")
+        if read is None or not (made_note or saved["outcome"] == "stopped to ask"):
+            again.append({**saved, "correct": False})
+            continue
+        flags = []
+        for kind, point, field, *row in saved["flags"]:
+            if not row:  # An early result holds the name of the point only.
+                row = [None] if point is None else [n for n, one in enumerate(read["rows"]) if one["point_id"] == point]
+                if len(row) != 1:
+                    raise ValueError(f"The saved result does not say which row {point} is in {saved['id']}.")
+            flags.append((kind, row[0], field))
+        files = [saved["why"]] if made_note and not saved["correct"] and not saved["misread"] else []
+        right, why, missing = judge(by_id[saved["id"]], read, saved["misread"], flags, made_note, files)
+        again.append({**saved, "correct": right, "why": why, "missing_flags": missing})
+    return again
+
+
+def summary(results):
+    misread = [w for s in results for w in s["misread"]]
+    whole = sum(not s["misread"] and s.get("read") is not None for s in results)
+    return (f"{sum(s['correct'] for s in results)} of {len(results)} correct. Every value was read correctly on {whole} of {len(results)} sheets. "
+            f"{len(misread)} values misread, {sum(not w['flagged'] for w in misread)} of them not flagged.")
 
 
 def main():
@@ -239,11 +300,23 @@ def main():
     parser.add_argument("--only", help="one sheet")
     parser.add_argument("--name", default="jobs", help="start of the name of the result file")
     parser.add_argument("--keep", type=Path, help="keep the Word, Excel and log files here")
+    parser.add_argument("--remark", type=Path, help="a saved result file to mark again")
     args = parser.parse_args()
     git = lambda *words: subprocess.run(["git", *words], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()
     commit, changed = git("rev-parse", "HEAD"), git("status", "--porcelain", "--untracked-files=no")
     sheets = sheets_in(args.folder, args.answers) if args.folder else answers()
     sheets = [s for s in sheets if args.only in (None, s["id"])]
+    if args.remark:
+        results = mark_again(json.loads(args.remark.read_text(encoding="utf-8")), sheets)
+        out = args.remark.with_name(args.remark.stem + "-remarked.json")
+        out.write_text(json.dumps({"first_result": args.remark.name, "marked_at_commit": commit, "uncommitted_changes": bool(changed), "rules": __doc__,
+                                   "summary": summary(results), "sheets": [{k: s[k] for k in ("id", "outcome", "correct", "why")} for s in results]},
+                                  indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+        for one in results:
+            print(f"{one['id']:16}{'right' if one['correct'] else 'WRONG':7}{one['outcome']:26}{one['why'] or ''}")
+        print(summary(results))
+        print("Saved", out)
+        return
     out = RESULTS / datetime.now(timezone.utc).strftime(f"{args.name}-%Y%m%dT%H%M%SZ.json")
     report = {"date": datetime.now(timezone.utc).isoformat(timespec="seconds"), "commit": commit, "uncommitted_changes": bool(changed),
               "rules": __doc__, "sheets": []}
@@ -263,8 +336,9 @@ def main():
             for wrong in result["misread"]:
                 print(f"    {wrong['point'] or 'heading'} {wrong['field']}: {wrong['true']} read as {wrong['read']}, "
                       f"{'flagged' if wrong['flagged'] else 'NOT FLAGGED'}", flush=True)
-    good, misread = sum(s["correct"] for s in report["sheets"]), [w for s in report["sheets"] for w in s["misread"]]
-    print(f"{good} of {len(report['sheets'])} correct. {len(misread)} values misread, {sum(not w['flagged'] for w in misread)} of them not flagged.")
+    report["summary"] = summary(report["sheets"])
+    out.write_text(json.dumps(report, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    print(report["summary"])
     print("Saved", out)
 
 

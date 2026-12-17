@@ -1,4 +1,4 @@
-"""The marking of whole jobs: only a right note, or a stop with every misread value flagged, counts."""
+"""The marking of whole jobs: a sheet without a problem needs a right note, and one with a problem needs its flags."""
 
 import contextlib
 import copy
@@ -13,7 +13,7 @@ import openpyxl
 from docx import Document
 from fastapi.testclient import TestClient
 
-from evals.run_jobs import checked_files, main, run_one, wait, wrong_in_files
+from evals.run_jobs import ROOT, checked_files, main, mark_again, run_one, sheets_in, summary, wait, wrong_in_files
 from evals.run_scans import score
 from server.app import create_app
 from server.ollama import OllamaClient
@@ -56,12 +56,49 @@ class MarkingTests(unittest.TestCase):
         result = self.run_sheet()
         self.assertEqual((False, "a value was misread", [False]), (result["correct"], result["why"], [w["flagged"] for w in result["misread"]]))
 
-    def test_a_stop_counts_only_if_every_misread_value_was_flagged(self):
+    def test_a_stop_caused_by_a_misreading_is_wrong_even_when_it_was_flagged(self):
         self.both_read(0, printed_loss="0.8")
-        self.assertTrue(self.run_sheet()["correct"])
-        self.both_read(1, nominal="12.6")
         result = self.run_sheet()
+        self.assertEqual((False, "the sheet has no problem, but the app misread it and stopped", [True]),
+                         (result["correct"], result["why"], [w["flagged"] for w in result["misread"]]))
+
+    def test_a_real_problem_needs_its_flag_and_every_misread_value_flagged(self):
+        truth = sheet()
+        truth["rows"][0]["printed_loss"] = "0.8"
+        self.both_read(0, printed_loss="0.8")
+        flag = {"type": "loss_mismatch", "point_id": "P1", "field": "printed_loss"}
+        self.both_read(1, nominal="12.6")
+        result = self.run_sheet(truth, [flag])
         self.assertEqual((False, "a misread value was not flagged"), (result["correct"], result["why"]))
+
+    def test_with_two_points_of_one_name_the_flag_must_be_on_the_right_row(self):
+        rows = copy.deepcopy(ROWS)
+        rows[1][0] = "P1"
+        truth = sheet(rows)
+        truth["rows"][1]["printed_loss"] = "0.2"
+        wanted = [{"type": "duplicate_point", "point_id": "P1", "row": 2, "field": "point_id"},
+                  {"type": "loss_mismatch", "point_id": "P1", "row": 2, "field": "printed_loss"}]
+        self.readers.text, self.readers.form = copy.deepcopy(truth), copy.deepcopy(truth)
+        self.assertTrue(self.run_sheet(truth, wanted)["correct"])
+        wanted[1]["row"] = 1
+        result = self.run_sheet(truth, wanted)
+        self.assertEqual((False, ["loss_mismatch at P1, row 1, printed_loss"]), (result["correct"], result["missing_flags"]))
+        with self.assertRaisesRegex(ValueError, "which row P1 is"):  # The name alone is not enough.
+            self.run_sheet(truth, [{k: v for k, v in wanted[1].items() if k != "row"}])
+
+    def test_a_flag_on_a_row_the_app_did_not_read_is_missing(self):
+        truth = sheet()
+        truth["rows"][3]["printed_loss"] = "0.2"
+        for reader in (self.readers.text, self.readers.form):
+            reader["rows"].pop()
+        result = self.run_sheet(truth, [{"type": "loss_mismatch", "point_id": "P4", "field": "printed_loss"}])
+        self.assertEqual((False, ["loss_mismatch at P4, printed_loss"]), (result["correct"], result["missing_flags"]))
+
+    def test_the_first_unseen_run_is_4_of_10_by_these_rules(self):
+        saved = json.loads((ROOT / "results/holdout-20261217T172412Z.json").read_text())
+        results = mark_again(saved, sheets_in(ROOT / "scans/holdout_1", ROOT / "scans/holdout_1_answers.json"))
+        self.assertEqual(["holdout_02", "holdout_05", "holdout_08", "holdout_10"], [r["id"] for r in results if r["correct"]])
+        self.assertEqual("4 of 10 correct. Every value was read correctly on 0 of 10 sheets. 49 values misread, 0 of them not flagged.", summary(results))
 
     def test_a_stop_without_a_reason_is_wrong_and_an_expected_one_is_right(self):
         truth = sheet()

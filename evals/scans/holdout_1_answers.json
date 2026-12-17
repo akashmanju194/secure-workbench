@@ -1,0 +1,730 @@
+{
+  "set": "holdout",
+  "invented": true,
+  "sheets": [
+    {
+      "id": "holdout_01",
+      "file": "holdout_1/holdout_01.png",
+      "conditions": [
+        "tilted"
+      ],
+      "simulated_handwriting": false,
+      "header": {
+        "organisation": "Fictional Delta Yard",
+        "equipment_tag": "K92",
+        "equipment_type": "Knockout drum",
+        "material": "Mild steel",
+        "unit": "mm",
+        "previous_date": "2020-01-23",
+        "current_date": "2022-11-17",
+        "required_thickness": 14.1
+      },
+      "readings": [
+        {
+          "point_id": "Q-11",
+          "location": "End B",
+          "nominal": 19,
+          "current": 17.86,
+          "previous": 18.22,
+          "printed_loss": 0.36
+        },
+        {
+          "point_id": "Q-12",
+          "location": "End A",
+          "nominal": 19,
+          "current": 17.63,
+          "previous": 18.05,
+          "printed_loss": 0.42
+        },
+        {
+          "point_id": "Q-13",
+          "location": "Barrel N",
+          "nominal": 19,
+          "current": 17.75,
+          "previous": 18.02,
+          "printed_loss": 0.27
+        },
+        {
+          "point_id": "Q-14",
+          "location": "Barrel W",
+          "nominal": 19,
+          "current": 17.97,
+          "previous": 18.18,
+          "printed_loss": 0.21
+        },
+        {
+          "point_id": "Q-15",
+          "location": "Barrel S",
+          "nominal": 19,
+          "current": 18.09,
+          "previous": 18.34,
+          "printed_loss": 0.25
+        }
+      ],
+      "expected_flags": []
+    },
+    {
+      "id": "holdout_02",
+      "file": "holdout_1/holdout_02.png",
+      "conditions": [
+        "conflict"
+      ],
+      "simulated_handwriting": false,
+      "header": {
+        "organisation": "Fictional Delta Yard",
+        "equipment_tag": "B76",
+        "equipment_type": "Brine piping",
+        "material": "Alloy steel",
+        "unit": "mm",
+        "previous_date": "2020-12-23",
+        "current_date": "2022-09-17",
+        "required_thickness": 6.2
+      },
+      "readings": [
+        {
+          "point_id": "Q-11",
+          "location": "Bend 1",
+          "nominal": 9,
+          "current": 7.82,
+          "previous": 8.04,
+          "printed_loss": 0.22
+        },
+        {
+          "point_id": "Q-12",
+          "location": "Drop",
+          "nominal": 9,
+          "current": 8.22,
+          "previous": 8.66,
+          "printed_loss": 0.44
+        },
+        {
+          "point_id": "Q-13",
+          "location": "Reducer",
+          "nominal": 9,
+          "current": 7.9,
+          "previous": 8.36,
+          "printed_loss": 0.46
+        },
+        {
+          "point_id": "Q-14",
+          "location": "Bend 2",
+          "nominal": 9,
+          "current": 8.1,
+          "previous": 8.27,
+          "printed_loss": 0.17
+        },
+        {
+          "point_id": "Q-15",
+          "location": "Spool 3",
+          "nominal": 9,
+          "current": 8.1,
+          "previous": 8.52,
+          "printed_loss": 0.42
+        },
+        {
+          "point_id": "Q-16",
+          "location": "Branch",
+          "nominal": 9,
+          "current": 8.1,
+          "previous": 8.57,
+          "printed_loss": 0.47
+        },
+        {
+          "point_id": "Q-17",
+          "location": "Riser",
+          "nominal": 9,
+          "current": 7.68,
+          "previous": 7.99,
+          "printed_loss": 0.44
+        },
+        {
+          "point_id": "Q-18",
+          "location": "Spool 4",
+          "nominal": 9,
+          "current": 7.51,
+          "previous": 7.9,
+          "printed_loss": 0.39
+        }
+      ],
+      "expected_flags": [
+        {
+          "type": "loss_mismatch",
+          "field": "printed_loss",
+          "point_id": "Q-17"
+        }
+      ]
+    },
+    {
+      "id": "holdout_03",
+      "file": "holdout_1/holdout_03.png",
+      "conditions": [
+        "handwriting"
+      ],
+      "simulated_handwriting": true,
+      "header": {
+        "organisation": "Fictional Delta Yard",
+        "equipment_tag": "H53",
+        "equipment_type": "Feed preheater",
+        "material": "Alloy steel",
+        "unit": "mm",
+        "previous_date": "2020-06-23",
+        "current_date": "2023-04-17",
+        "required_thickness": 9.7
+      },
+      "readings": [
+        {
+          "point_id": "Q-11",
+          "location": "End B",
+          "nominal": 13,
+          "current": 12.24,
+          "previous": 12.62,
+          "printed_loss": 0.38
+        },
+        {
+          "point_id": "Q-12",
+          "location": "Barrel W",
+          "nominal": 13,
+          "current": 11.54,
+          "previous": 11.73,
+          "printed_loss": 0.19
+        },
+        {
+          "point_id": "Q-13",
+          "location": "Barrel E",
+          "nominal": 13,
+          "current": 12.04,
+          "previous": 12.33,
+          "printed_loss": 0.29
+        },
+        {
+          "point_id": "Q-14",
+          "location": "End A",
+          "nominal": 13,
+          "current": 11.78,
+          "previous": 12.24,
+          "printed_loss": 0.46
+        },
+        {
+          "point_id": "Q-15",
+          "location": "Nozzle A",
+          "nominal": 13,
+          "current": 12.25,
+          "previous": 12.44,
+          "printed_loss": 0.19
+        },
+        {
+          "point_id": "Q-16",
+          "location": "Barrel S",
+          "nominal": 13,
+          "current": 12.06,
+          "previous": 12.24,
+          "printed_loss": 0.18
+        }
+      ],
+      "expected_flags": []
+    },
+    {
+      "id": "holdout_04",
+      "file": "holdout_1/holdout_04.png",
+      "conditions": [
+        "clean"
+      ],
+      "simulated_handwriting": false,
+      "header": {
+        "organisation": "Fictional Delta Yard",
+        "equipment_tag": "A21",
+        "equipment_type": "Buffer vessel",
+        "material": "Alloy steel",
+        "unit": "mm",
+        "previous_date": "2020-02-23",
+        "current_date": "2023-10-17",
+        "required_thickness": 18.9
+      },
+      "readings": [
+        {
+          "point_id": "Q-11",
+          "location": "Barrel W",
+          "nominal": 25,
+          "current": 23.67,
+          "previous": 23.94,
+          "printed_loss": 0.27
+        },
+        {
+          "point_id": "Q-12",
+          "location": "End A",
+          "nominal": 25,
+          "current": 24.06,
+          "previous": 24.46,
+          "printed_loss": 0.4
+        },
+        {
+          "point_id": "Q-13",
+          "location": "Nozzle A",
+          "nominal": 25,
+          "current": 24.03,
+          "previous": 24.43,
+          "printed_loss": 0.4
+        },
+        {
+          "point_id": "Q-14",
+          "location": "Barrel S",
+          "nominal": 25,
+          "current": 23.71,
+          "previous": 23.95,
+          "printed_loss": 0.24
+        },
+        {
+          "point_id": "Q-15",
+          "location": "Barrel E",
+          "nominal": 25,
+          "current": 24.11,
+          "previous": 24.24,
+          "printed_loss": 0.13
+        },
+        {
+          "point_id": "Q-16",
+          "location": "End B",
+          "nominal": 25,
+          "current": 23.74,
+          "previous": 24.19,
+          "printed_loss": 0.45
+        },
+        {
+          "point_id": "Q-17",
+          "location": "Barrel N",
+          "nominal": 25,
+          "current": 23.63,
+          "previous": 24.07,
+          "printed_loss": 0.44
+        }
+      ],
+      "expected_flags": []
+    },
+    {
+      "id": "holdout_05",
+      "file": "holdout_1/holdout_05.png",
+      "conditions": [
+        "blank"
+      ],
+      "simulated_handwriting": false,
+      "header": {
+        "organisation": "Fictional Delta Yard",
+        "equipment_tag": "W82",
+        "equipment_type": "Wash drum",
+        "material": "316L stainless",
+        "unit": "mm",
+        "previous_date": "2020-05-23",
+        "current_date": "2025-02-17",
+        "required_thickness": 12.3
+      },
+      "readings": [
+        {
+          "point_id": "Q-11",
+          "location": "Nozzle A",
+          "nominal": 17,
+          "current": 15.79,
+          "previous": 16.27,
+          "printed_loss": 0.48
+        },
+        {
+          "point_id": "Q-12",
+          "location": "End A",
+          "nominal": 17,
+          "current": 15.63,
+          "previous": 15.79,
+          "printed_loss": 0.16
+        },
+        {
+          "point_id": "Q-13",
+          "location": "Barrel S",
+          "nominal": 17,
+          "current": 15.74,
+          "previous": 16.08,
+          "printed_loss": 0.34
+        },
+        {
+          "point_id": "Q-14",
+          "location": "Barrel W",
+          "nominal": 17,
+          "current": 15.77,
+          "previous": 16.17,
+          "printed_loss": 0.4
+        },
+        {
+          "point_id": "Q-15",
+          "location": "Barrel N",
+          "nominal": 17,
+          "current": 15.89,
+          "previous": null,
+          "printed_loss": null
+        }
+      ],
+      "expected_flags": [
+        {
+          "type": "missing",
+          "field": "previous",
+          "point_id": "Q-15"
+        },
+        {
+          "type": "missing",
+          "field": "printed_loss",
+          "point_id": "Q-15"
+        }
+      ]
+    },
+    {
+      "id": "holdout_06",
+      "file": "holdout_1/holdout_06.jpg",
+      "conditions": [
+        "photo"
+      ],
+      "simulated_handwriting": false,
+      "header": {
+        "organisation": "Fictional Delta Yard",
+        "equipment_tag": "R69",
+        "equipment_type": "Reflux vessel",
+        "material": "316L stainless",
+        "unit": "mm",
+        "previous_date": "2020-10-23",
+        "current_date": "2024-09-17",
+        "required_thickness": 16.2
+      },
+      "readings": [
+        {
+          "point_id": "Q-11",
+          "location": "Barrel N",
+          "nominal": 21,
+          "current": 19.56,
+          "previous": 19.86,
+          "printed_loss": 0.3
+        },
+        {
+          "point_id": "Q-12",
+          "location": "End A",
+          "nominal": 21,
+          "current": 20.01,
+          "previous": 20.26,
+          "printed_loss": 0.25
+        },
+        {
+          "point_id": "Q-13",
+          "location": "End B",
+          "nominal": 21,
+          "current": 19.65,
+          "previous": 20.11,
+          "printed_loss": 0.46
+        },
+        {
+          "point_id": "Q-14",
+          "location": "Nozzle A",
+          "nominal": 21,
+          "current": 20.04,
+          "previous": 20.48,
+          "printed_loss": 0.44
+        }
+      ],
+      "expected_flags": []
+    },
+    {
+      "id": "holdout_07",
+      "file": "holdout_1/holdout_07.png",
+      "conditions": [
+        "clean",
+        "inches"
+      ],
+      "simulated_handwriting": false,
+      "header": {
+        "organisation": "Fictional Delta Yard",
+        "equipment_tag": "C37",
+        "equipment_type": "Oil cooler",
+        "material": "Mild steel",
+        "unit": "in",
+        "previous_date": "2020-06-23",
+        "current_date": "2024-06-17",
+        "required_thickness": 0.564
+      },
+      "readings": [
+        {
+          "point_id": "Q-11",
+          "location": "End A",
+          "nominal": 0.75,
+          "current": 0.643,
+          "previous": 0.684,
+          "printed_loss": 0.041
+        },
+        {
+          "point_id": "Q-12",
+          "location": "Barrel N",
+          "nominal": 0.75,
+          "current": 0.608,
+          "previous": 0.653,
+          "printed_loss": 0.045
+        },
+        {
+          "point_id": "Q-13",
+          "location": "Nozzle A",
+          "nominal": 0.75,
+          "current": 0.659,
+          "previous": 0.675,
+          "printed_loss": 0.016
+        },
+        {
+          "point_id": "Q-14",
+          "location": "End B",
+          "nominal": 0.75,
+          "current": 0.667,
+          "previous": 0.687,
+          "printed_loss": 0.02
+        },
+        {
+          "point_id": "Q-15",
+          "location": "Barrel S",
+          "nominal": 0.75,
+          "current": 0.672,
+          "previous": 0.715,
+          "printed_loss": 0.043
+        },
+        {
+          "point_id": "Q-16",
+          "location": "Barrel E",
+          "nominal": 0.75,
+          "current": 0.66,
+          "previous": 0.703,
+          "printed_loss": 0.043
+        }
+      ],
+      "expected_flags": []
+    },
+    {
+      "id": "holdout_08",
+      "file": "holdout_1/holdout_08.png",
+      "conditions": [
+        "growth",
+        "minimum_absent"
+      ],
+      "simulated_handwriting": false,
+      "header": {
+        "organisation": "Fictional Delta Yard",
+        "equipment_tag": "F22",
+        "equipment_type": "Feed piping",
+        "material": "Mild steel",
+        "unit": "mm",
+        "previous_date": "2020-09-23",
+        "current_date": "2025-11-17",
+        "required_thickness": null
+      },
+      "readings": [
+        {
+          "point_id": "Q-11",
+          "location": "Bend 2",
+          "nominal": 11,
+          "current": 10.28,
+          "previous": 10.2,
+          "printed_loss": -0.08
+        },
+        {
+          "point_id": "Q-12",
+          "location": "Branch",
+          "nominal": 11,
+          "current": 10.27,
+          "previous": 10.43,
+          "printed_loss": 0.16
+        },
+        {
+          "point_id": "Q-13",
+          "location": "Spool 3",
+          "nominal": 11,
+          "current": 9.56,
+          "previous": 9.67,
+          "printed_loss": 0.11
+        },
+        {
+          "point_id": "Q-14",
+          "location": "Drop",
+          "nominal": 11,
+          "current": 9.5,
+          "previous": 9.82,
+          "printed_loss": 0.32
+        },
+        {
+          "point_id": "Q-15",
+          "location": "Spool 4",
+          "nominal": 11,
+          "current": 9.52,
+          "previous": 10.0,
+          "printed_loss": 0.48
+        }
+      ],
+      "expected_flags": [
+        {
+          "type": "required_thickness_missing",
+          "field": "required_thickness",
+          "point_id": null
+        },
+        {
+          "type": "thickness_grew",
+          "field": "current",
+          "point_id": "Q-11"
+        }
+      ]
+    },
+    {
+      "id": "holdout_09",
+      "file": "holdout_1/holdout_09.png",
+      "conditions": [
+        "handwriting",
+        "noise"
+      ],
+      "simulated_handwriting": true,
+      "header": {
+        "organisation": "Fictional Delta Yard",
+        "equipment_tag": "S61",
+        "equipment_type": "Steam drum",
+        "material": "Mild steel",
+        "unit": "mm",
+        "previous_date": "2020-01-23",
+        "current_date": "2024-07-17",
+        "required_thickness": 19.3
+      },
+      "readings": [
+        {
+          "point_id": "Q-11",
+          "location": "Nozzle A",
+          "nominal": 24,
+          "current": 23.25,
+          "previous": 23.51,
+          "printed_loss": 0.26
+        },
+        {
+          "point_id": "Q-12",
+          "location": "Barrel N",
+          "nominal": 24,
+          "current": 22.89,
+          "previous": 23.03,
+          "printed_loss": 0.14
+        },
+        {
+          "point_id": "Q-13",
+          "location": "Barrel S",
+          "nominal": 24,
+          "current": 23.2,
+          "previous": 23.62,
+          "printed_loss": 0.42
+        },
+        {
+          "point_id": "Q-14",
+          "location": "Barrel W",
+          "nominal": 24,
+          "current": 23.04,
+          "previous": 23.21,
+          "printed_loss": 0.17
+        },
+        {
+          "point_id": "Q-15",
+          "location": "End A",
+          "nominal": 24,
+          "current": 22.66,
+          "previous": 22.81,
+          "printed_loss": 0.15
+        },
+        {
+          "point_id": "Q-16",
+          "location": "Barrel E",
+          "nominal": 24,
+          "current": 22.7,
+          "previous": 23.1,
+          "printed_loss": 0.4
+        },
+        {
+          "point_id": "Q-17",
+          "location": "End B",
+          "nominal": 24,
+          "current": 23.06,
+          "previous": 23.29,
+          "printed_loss": 0.23
+        }
+      ],
+      "expected_flags": []
+    },
+    {
+      "id": "holdout_10",
+      "file": "holdout_1/holdout_10.png",
+      "conditions": [
+        "damaged"
+      ],
+      "simulated_handwriting": false,
+      "header": {
+        "organisation": "Fictional Delta Yard",
+        "equipment_tag": "T48",
+        "equipment_type": "Trim exchanger",
+        "material": "Alloy steel",
+        "unit": "mm",
+        "previous_date": "2020-09-23",
+        "current_date": "2023-10-17",
+        "required_thickness": 12.8
+      },
+      "readings": [
+        {
+          "point_id": "Q-11",
+          "location": "End B",
+          "nominal": 16,
+          "current": 15.11,
+          "previous": 15.45,
+          "printed_loss": 0.34
+        },
+        {
+          "point_id": "Q-12",
+          "location": "Barrel E",
+          "nominal": 16,
+          "current": 14.71,
+          "previous": null,
+          "printed_loss": null
+        },
+        {
+          "point_id": "Q-13",
+          "location": "Barrel S",
+          "nominal": 16,
+          "current": 15.24,
+          "previous": 15.48,
+          "printed_loss": 0.24
+        },
+        {
+          "point_id": "Q-14",
+          "location": "Barrel W",
+          "nominal": 16,
+          "current": 15.15,
+          "previous": 15.51,
+          "printed_loss": 0.36
+        },
+        {
+          "point_id": "Q-15",
+          "location": "End A",
+          "nominal": 16,
+          "current": 15.24,
+          "previous": 15.66,
+          "printed_loss": 0.42
+        },
+        {
+          "point_id": "Q-16",
+          "location": "Barrel N",
+          "nominal": 16,
+          "current": 14.85,
+          "previous": 15.07,
+          "printed_loss": 0.22
+        }
+      ],
+      "expected_flags": [
+        {
+          "type": "unreadable",
+          "field": "previous",
+          "point_id": "Q-12"
+        },
+        {
+          "type": "unreadable",
+          "field": "printed_loss",
+          "point_id": "Q-12"
+        }
+      ]
+    }
+  ]
+}
