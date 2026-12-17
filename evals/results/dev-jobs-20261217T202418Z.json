@@ -1,0 +1,3841 @@
+{
+ "date": "2026-12-17T20:24:18+00:00",
+ "commit": "a1800baa4fc1e0b11341b505ba46caf4a00b6415",
+ "uncommitted_changes": false,
+ "rules": "Takes sheets through the whole app with the real models, with no person to help.\n\n    python3 -m evals.run_jobs                              all 32 development sheets\n    python3 -m evals.run_jobs --folder F --answers A.json  any other set, such as the unseen one\n\nEvery value is confirmed exactly as the app read it. None is corrected. A doubtful value\nis ticked as compared, because that is what confirming as read means. No flag from the\nchecks is answered, so a sheet with one stops, as it must. The files say that the readings were\nconfirmed automatically for a test.\n\nHow a sheet is marked. These rules were made stricter after the first unseen run and before the\nsecond set was made:\n\n- A sheet with no real problem (no expected flag) is right only if it produces a right note: every\n  value matches the sheet, all three files were made, and the words, both Word tables, the Excel\n  inputs, its live formulas and its plain results hold the true readings and the results that\n  evals/second_formula.py gives for them. The app does not use that file. Stopping is wrong, also\n  when the app stopped because it misread the sheet and said so.\n- A sheet with a real problem is right only if the app made no note and asked, every expected flag\n  was raised on the right row, and every misread value was flagged. If two points have the same\n  name, the row decides. A stain and an empty cell count as the same.\n- Anything else is wrong.\n\nA misread value counts as flagged if that value was marked doubtful or had a flag. A sheet that\nbreaks the app or runs past the time limit is wrong, and the run goes on with the next one.\n\n    python3 -m evals.run_jobs --remark RESULT --folder F --answers A.json\n\nmarks a saved run again with these rules, without any model, and leaves the saved file as it is.\n",
+ "sheets": [
+  {
+   "id": "dev_01",
+   "expected_flags": [],
+   "read": {
+    "header": {
+     "organisation": "Example Works (invented sample)",
+     "equipment_tag": "PV-401",
+     "equipment_type": "Pressure vessel",
+     "material": "Carbon steel",
+     "unit": "mm",
+     "previous_date": "2019-01-12",
+     "current_date": "2024-02-08",
+     "required_thickness": "11.50"
+    },
+    "rows": [
+     {
+      "point_id": "P01",
+      "location": "Shell north",
+      "nominal": "16.00",
+      "previous": "15.10",
+      "current": "15.01",
+      "printed_loss": "0.09"
+     },
+     {
+      "point_id": "P02",
+      "location": "Shell east",
+      "nominal": "16.00",
+      "previous": "15.56",
+      "current": "15.26",
+      "printed_loss": "0.30"
+     },
+     {
+      "point_id": "P03",
+      "location": "Shell south",
+      "nominal": "16.00",
+      "previous": "15.75",
+      "current": "15.52",
+      "printed_loss": "0.23"
+     },
+     {
+      "point_id": "P04",
+      "location": "Shell west",
+      "nominal": "16.00",
+      "previous": "15.77",
+      "current": "15.59",
+      "printed_loss": "0.18"
+     },
+     {
+      "point_id": "P05",
+      "location": "Inlet neck",
+      "nominal": "16.00",
+      "previous": "15.31",
+      "current": "15.11",
+      "printed_loss": "0.20"
+     },
+     {
+      "point_id": "P06",
+      "location": "Outlet neck",
+      "nominal": "16.00",
+      "previous": "15.46",
+      "current": "15.29",
+      "printed_loss": "0.17"
+     }
+    ]
+   },
+   "misread": [],
+   "flags": [],
+   "doubtful": 2,
+   "doubts": [
+    {
+     "row": null,
+     "field": "organisation",
+     "seen": [
+      "Example Works (invented sample)",
+      null
+     ],
+     "why": "The two readers disagree.",
+     "suggestion": null
+    },
+    {
+     "row": null,
+     "field": "equipment_type",
+     "seen": [
+      "Pressure vessel",
+      null
+     ],
+     "why": "The two readers disagree.",
+     "suggestion": null
+    }
+   ],
+   "missing_flags": [],
+   "outcome": "finished (PV-401)",
+   "correct": true,
+   "why": "",
+   "seconds": {
+    "upload": 0.0,
+    "read (GLM-OCR)": 25.1,
+    "read (Gemma 4 12B)": 55.9,
+    "check": 0.0,
+    "confirm": 0.0,
+    "calculate": 0.0,
+    "draft (Gemma 4 12B)": 15.7,
+    "check draft": 0.0,
+    "edit": 0.0,
+    "approve": 0.0,
+    "files": 0.1
+   },
+   "total_seconds": 97.5,
+   "drafts": 1
+  },
+  {
+   "id": "dev_02",
+   "expected_flags": [],
+   "read": {
+    "header": {
+     "organisation": "Example Works (invented sample)",
+     "equipment_tag": "EX-127",
+     "equipment_type": "Heat exchanger",
+     "material": "Stainless steel",
+     "unit": "in",
+     "previous_date": "2020-02-12",
+     "current_date": "2025-03-08",
+     "required_thickness": "0.445"
+    },
+    "rows": [
+     {
+      "point_id": "E01",
+      "location": "Shell north",
+      "nominal": "0.625",
+      "previous": "0.549",
+      "current": "0.534",
+      "printed_loss": "0.015"
+     },
+     {
+      "point_id": "E02",
+      "location": "Shell east",
+      "nominal": "0.625",
+      "previous": "0.537",
+      "current": "0.512",
+      "printed_loss": "0.025"
+     },
+     {
+      "point_id": "E03",
+      "location": "Shell south",
+      "nominal": "0.625",
+      "previous": "0.537",
+      "current": "0.500",
+      "printed_loss": "0.037"
+     },
+     {
+      "point_id": "E04",
+      "location": "Shell west",
+      "nominal": "0.625",
+      "previous": "0.541",
+      "current": "0.502",
+      "printed_loss": "0.039"
+     },
+     {
+      "point_id": "E05",
+      "location": "Inlet neck",
+      "nominal": "0.625",
+      "previous": "0.542",
+      "current": "0.518",
+      "printed_loss": "0.024"
+     }
+    ]
+   },
+   "misread": [],
+   "flags": [],
+   "doubtful": 6,
+   "doubts": [
+    {
+     "row": null,
+     "field": "organisation",
+     "seen": [
+      "Example Works (invented sample)",
+      null
+     ],
+     "why": "The two readers disagree.",
+     "suggestion": null
+    },
+    {
+     "row": 0,
+     "field": "point_id",
+     "seen": [
+      "Eo1",
+      "E01"
+     ],
+     "why": "The two readers disagree.",
+     "suggestion": null
+    },
+    {
+     "row": 1,
+     "field": "point_id",
+     "seen": [
+      "Eo2",
+      "E02"
+     ],
+     "why": "The two readers disagree.",
+     "suggestion": null
+    },
+    {
+     "row": 2,
+     "field": "point_id",
+     "seen": [
+      "Eo3",
+      "E03"
+     ],
+     "why": "The two readers disagree.",
+     "suggestion": null
+    },
+    {
+     "row": 3,
+     "field": "point_id",
+     "seen": [
+      "Eo4",
+      "E04"
+     ],
+     "why": "The two readers disagree.",
+     "suggestion": null
+    },
+    {
+     "row": 4,
+     "field": "point_id",
+     "seen": [
+      "Eo5",
+      "E05"
+     ],
+     "why": "The two readers disagree.",
+     "suggestion": null
+    }
+   ],
+   "missing_flags": [],
+   "outcome": "finished (EX-127)",
+   "correct": true,
+   "why": "",
+   "seconds": {
+    "upload": 0.0,
+    "read (GLM-OCR)": 22.6,
+    "read (Gemma 4 12B)": 53.2,
+    "check": 0.0,
+    "confirm": 0.0,
+    "calculate": 0.0,
+    "draft (Gemma 4 12B)": 15.3,
+    "check draft": 0.0,
+    "edit": 0.0,
+    "approve": 0.0,
+    "files": 0.1
+   },
+   "total_seconds": 92.2,
+   "drafts": 1
+  },
+  {
+   "id": "dev_03",
+   "expected_flags": [],
+   "read": {
+    "header": {
+     "organisation": "Example Works (invented sample)",
+     "equipment_tag": "D-303",
+     "equipment_type": "Separator drum",
+     "material": "Carbon steel",
+     "unit": "mm",
+     "previous_date": "2021-03-12",
+     "current_date": "2023-04-08",
+     "required_thickness": "10.00"
+    },
+    "rows": [
+     {
+      "point_id": "D01",
+      "location": "Shell north",
+      "nominal": "14.00",
+      "previous": "13.46",
+      "current": "13.27",
+      "printed_loss": "0.19"
+     },
+     {
+      "point_id": "D02",
+      "location": "Shell east",
+      "nominal": "14.00",
+      "previous": "13.57",
+      "current": "13.32",
+      "printed_loss": "0.25"
+     },
+     {
+      "point_id": "D03",
+      "location": "Shell south",
+      "nominal": "14.00",
+      "previous": "13.85",
+      "current": "13.72",
+      "printed_loss": "0.13"
+     },
+     {
+      "point_id": "D04",
+      "location": "Shell west",
+      "nominal": "14.00",
+      "previous": "13.63",
+      "current": "13.38",
+      "printed_loss": "0.25"
+     },
+     {
+      "point_id": "D05",
+      "location": "Inlet neck",
+      "nominal": "14.00",
+      "previous": "13.58",
+      "current": "13.46",
+      "printed_loss": "0.12"
+     },
+     {
+      "point_id": "D06",
+      "location": "Outlet neck",
+      "nominal": "14.00",
+      "previous": "13.05",
+      "current": "12.68",
+      "printed_loss": "0.37"
+     },
+     {
+      "point_id": "D07",
+      "location": "Upper shell",
+      "nominal": "14.00",
+      "previous": "13.57",
+      "current": "13.40",
+      "printed_loss": "0.17"
+     }
+    ]
+   },
+   "misread": [],
+   "flags": [],
+   "doubtful": 1,
+   "doubts": [
+    {
+     "row": null,
+     "field": "organisation",
+     "seen": [
+      "Example Works (invented sample)",
+      null
+     ],
+     "why": "The two readers disagree.",
+     "suggestion": null
+    }
+   ],
+   "missing_flags": [],
+   "outcome": "finished (D-303)",
+   "correct": true,
+   "why": "",
+   "seconds": {
+    "upload": 0.0,
+    "read (GLM-OCR)": 27.0,
+    "read (Gemma 4 12B)": 61.3,
+    "check": 0.0,
+    "confirm": 0.0,
+    "calculate": 0.0,
+    "draft (Gemma 4 12B)": 15.8,
+    "check draft": 0.0,
+    "edit": 0.0,
+    "approve": 0.0,
+    "files": 0.1
+   },
+   "total_seconds": 105.1,
+   "drafts": 1
+  },
+  {
+   "id": "dev_04",
+   "expected_flags": [],
+   "read": {
+    "header": {
+     "organisation": "Example Works (invented sample)",
+     "equipment_tag": "L-260",
+     "equipment_type": "Process piping",
+     "material": "Carbon steel",
+     "unit": "mm",
+     "previous_date": "2018-04-12",
+     "current_date": "2024-05-08",
+     "required_thickness": "5.30"
+    },
+    "rows": [
+     {
+      "point_id": "L01",
+      "location": "Inlet run",
+      "nominal": "8.00",
+      "previous": "7.74",
+      "current": "7.55",
+      "printed_loss": "0.19"
+     },
+     {
+      "point_id": "L02",
+      "location": "Elbow A",
+      "nominal": "8.00",
+      "previous": "7.80",
+      "current": "7.60",
+      "printed_loss": "0.20"
+     },
+     {
+      "point_id": "L03",
+      "location": "Mid span",
+      "nominal": "8.00",
+      "previous": "7.05",
+      "current": "6.80",
+      "printed_loss": "0.25"
+     },
+     {
+      "point_id": "L04",
+      "location": "Tee branch",
+      "nominal": "8.00",
+      "previous": "7.64",
+      "current": "7.43",
+      "printed_loss": "0.21"
+     },
+     {
+      "point_id": "L05",
+      "location": "Elbow B",
+      "nominal": "8.00",
+      "previous": "7.40",
+      "current": "7.19",
+      "printed_loss": "0.21"
+     }
+    ]
+   },
+   "misread": [],
+   "flags": [],
+   "doubtful": 0,
+   "doubts": [],
+   "missing_flags": [],
+   "outcome": "finished (L-260)",
+   "correct": true,
+   "why": "",
+   "seconds": {
+    "upload": 0.0,
+    "read (GLM-OCR)": 22.4,
+    "read (Gemma 4 12B)": 52.0,
+    "check": 0.0,
+    "confirm": 0.0,
+    "calculate": 0.0,
+    "draft (Gemma 4 12B)": 16.0,
+    "check draft": 0.0,
+    "edit": 0.0,
+    "approve": 0.0,
+    "files": 0.1
+   },
+   "total_seconds": 91.6,
+   "drafts": 1
+  },
+  {
+   "id": "dev_05",
+   "expected_flags": [],
+   "read": {
+    "header": {
+     "organisation": "Example Works (invented sample)",
+     "equipment_tag": "V-516",
+     "equipment_type": "Air receiver",
+     "material": "Stainless steel",
+     "unit": "mm",
+     "previous_date": "2019-05-12",
+     "current_date": "2025-06-08",
+     "required_thickness": "8.60"
+    },
+    "rows": [
+     {
+      "point_id": "V01",
+      "location": "Shell north",
+      "nominal": "12.00",
+      "previous": "11.31",
+      "current": "11.01",
+      "printed_loss": "0.30"
+     },
+     {
+      "point_id": "V02",
+      "location": "Shell east",
+      "nominal": "12.00",
+      "previous": "11.83",
+      "current": "11.71",
+      "printed_loss": "0.12"
+     },
+     {
+      "point_id": "V03",
+      "location": "Shell south",
+      "nominal": "12.00",
+      "previous": "11.56",
+      "current": "11.40",
+      "printed_loss": "0.16"
+     },
+     {
+      "point_id": "V04",
+      "location": "Shell west",
+      "nominal": "12.00",
+      "previous": "11.49",
+      "current": "11.28",
+      "printed_loss": "0.21"
+     }
+    ]
+   },
+   "misread": [],
+   "flags": [],
+   "doubtful": 5,
+   "doubts": [
+    {
+     "row": null,
+     "field": "organisation",
+     "seen": [
+      "Example Works (invented sample)",
+      null
+     ],
+     "why": "The two readers disagree.",
+     "suggestion": null
+    },
+    {
+     "row": 0,
+     "field": "point_id",
+     "seen": [
+      "Vo1",
+      "V01"
+     ],
+     "why": "The two readers disagree.",
+     "suggestion": null
+    },
+    {
+     "row": 1,
+     "field": "point_id",
+     "seen": [
+      "Vo2",
+      "V02"
+     ],
+     "why": "The two readers disagree.",
+     "suggestion": null
+    },
+    {
+     "row": 2,
+     "field": "point_id",
+     "seen": [
+      "Vo3",
+      "V03"
+     ],
+     "why": "The two readers disagree.",
+     "suggestion": null
+    },
+    {
+     "row": 3,
+     "field": "point_id",
+     "seen": [
+      "Vo4",
+      "V04"
+     ],
+     "why": "The two readers disagree.",
+     "suggestion": null
+    }
+   ],
+   "missing_flags": [],
+   "outcome": "finished (V-516)",
+   "correct": true,
+   "why": "",
+   "seconds": {
+    "upload": 0.0,
+    "read (GLM-OCR)": 19.4,
+    "read (Gemma 4 12B)": 50.0,
+    "check": 0.0,
+    "confirm": 0.0,
+    "calculate": 0.0,
+    "draft (Gemma 4 12B)": 16.1,
+    "check draft": 0.0,
+    "edit": 0.0,
+    "approve": 0.0,
+    "files": 0.1
+   },
+   "total_seconds": 86.4,
+   "drafts": 1
+  },
+  {
+   "id": "dev_06",
+   "expected_flags": [],
+   "read": {
+    "header": {
+     "organisation": "Example Works (invented sample)",
+     "equipment_tag": "E-089",
+     "equipment_type": "Heat exchanger",
+     "material": "Carbon steel",
+     "unit": "mm",
+     "previous_date": "2020-06-12",
+     "current_date": "2023-07-08",
+     "required_thickness": "13.80"
+    },
+    "rows": [
+     {
+      "point_id": "E01",
+      "location": "Shell north",
+      "nominal": "18.00",
+      "previous": "17.72",
+      "current": "17.53",
+      "printed_loss": "0.19"
+     },
+     {
+      "point_id": "E02",
+      "location": "Shell east",
+      "nominal": "18.00",
+      "previous": "17.65",
+      "current": "17.38",
+      "printed_loss": "0.27"
+     },
+     {
+      "point_id": "E03",
+      "location": "Shell south",
+      "nominal": "18.00",
+      "previous": "17.47",
+      "current": "17.32",
+      "printed_loss": "0.15"
+     },
+     {
+      "point_id": "E04",
+      "location": "Shell west",
+      "nominal": "18.00",
+      "previous": "17.10",
+      "current": "16.75",
+      "printed_loss": "0.35"
+     },
+     {
+      "point_id": "E05",
+      "location": "Inlet neck",
+      "nominal": "18.00",
+      "previous": "17.18",
+      "current": "16.89",
+      "printed_loss": "0.29"
+     },
+     {
+      "point_id": "E06",
+      "location": "Outlet neck",
+      "nominal": "18.00",
+      "previous": "17.53",
+      "current": "17.32",
+      "printed_loss": "0.21"
+     }
+    ]
+   },
+   "misread": [],
+   "flags": [],
+   "doubtful": 1,
+   "doubts": [
+    {
+     "row": null,
+     "field": "organisation",
+     "seen": [
+      "Example Works (invented sample)",
+      null
+     ],
+     "why": "The two readers disagree.",
+     "suggestion": null
+    }
+   ],
+   "missing_flags": [],
+   "outcome": "finished (E-089)",
+   "correct": true,
+   "why": "",
+   "seconds": {
+    "upload": 0.0,
+    "read (GLM-OCR)": 26.2,
+    "read (Gemma 4 12B)": 63.9,
+    "check": 0.0,
+    "confirm": 0.0,
+    "calculate": 0.0,
+    "draft (Gemma 4 12B)": 15.9,
+    "check draft": 0.0,
+    "edit": 0.0,
+    "approve": 0.0,
+    "files": 0.1
+   },
+   "total_seconds": 107.1,
+   "drafts": 1
+  },
+  {
+   "id": "dev_07",
+   "expected_flags": [
+    {
+     "type": "unreadable",
+     "point_id": "D04",
+     "field": "current"
+    },
+    {
+     "type": "unreadable",
+     "point_id": "D04",
+     "field": "printed_loss"
+    }
+   ],
+   "read": {
+    "header": {
+     "organisation": "Example Works (invented sample)",
+     "equipment_tag": "D-744",
+     "equipment_type": "Flash drum",
+     "material": "Carbon steel",
+     "unit": "mm",
+     "previous_date": "2021-07-12",
+     "current_date": "2024-08-08",
+     "required_thickness": "15.00"
+    },
+    "rows": [
+     {
+      "point_id": "D01",
+      "location": "Shell north",
+      "nominal": "20.00",
+      "previous": "19.43",
+      "current": "19.22",
+      "printed_loss": "0.21"
+     },
+     {
+      "point_id": "D02",
+      "location": "Shell east",
+      "nominal": "20.00",
+      "previous": "19.81",
+      "current": "19.48",
+      "printed_loss": "0.33"
+     },
+     {
+      "point_id": "D03",
+      "location": "Shell south",
+      "nominal": "20.00",
+      "previous": "19.52",
+      "current": "19.45",
+      "printed_loss": "0.07"
+     },
+     {
+      "point_id": "D04",
+      "location": "Shell west",
+      "nominal": "20.00",
+      "previous": "19.40",
+      "current": null,
+      "printed_loss": null
+     },
+     {
+      "point_id": "D05",
+      "location": "Inlet neck",
+      "nominal": "20.00",
+      "previous": "19.45",
+      "current": "19.16",
+      "printed_loss": "0.29"
+     },
+     {
+      "point_id": "D06",
+      "location": "Outlet neck",
+      "nominal": "20.00",
+      "previous": "19.72",
+      "current": "19.52",
+      "printed_loss": "0.20"
+     },
+     {
+      "point_id": "D07",
+      "location": "Upper shell",
+      "nominal": "20.00",
+      "previous": "19.49",
+      "current": "19.25",
+      "printed_loss": "0.24"
+     },
+     {
+      "point_id": "D08",
+      "location": "Lower shell",
+      "nominal": "20.00",
+      "previous": "19.43",
+      "current": "19.36",
+      "printed_loss": "0.07"
+     }
+    ]
+   },
+   "misread": [],
+   "flags": [
+    [
+     "missing",
+     "D04",
+     "current",
+     3
+    ],
+    [
+     "missing",
+     "D04",
+     "printed_loss",
+     3
+    ]
+   ],
+   "doubtful": 4,
+   "doubts": [
+    {
+     "row": null,
+     "field": "organisation",
+     "seen": [
+      "Example Works (invented sample)",
+      null
+     ],
+     "why": "The two readers disagree.",
+     "suggestion": null
+    },
+    {
+     "row": 3,
+     "field": "current",
+     "seen": [
+      "unreadable",
+      null
+     ],
+     "why": "The two readers disagree.",
+     "suggestion": null
+    },
+    {
+     "row": 3,
+     "field": "printed_loss",
+     "seen": [
+      "unreadable",
+      null
+     ],
+     "why": "The two readers disagree.",
+     "suggestion": null
+    },
+    {
+     "row": 3,
+     "field": "previous",
+     "seen": [
+      "19.40"
+     ],
+     "why": "There is no loss on the sheet to check this reading against."
+    }
+   ],
+   "missing_flags": [],
+   "outcome": "stopped to ask",
+   "correct": true,
+   "why": "",
+   "seconds": {
+    "upload": 0.0,
+    "read (GLM-OCR)": 31.3,
+    "read (Gemma 4 12B)": 68.2,
+    "check": 0.0,
+    "confirm": 0.0
+   },
+   "total_seconds": 99.7,
+   "drafts": 0
+  },
+  {
+   "id": "dev_08",
+   "expected_flags": [
+    {
+     "type": "missing",
+     "point_id": "L03",
+     "field": "current"
+    },
+    {
+     "type": "missing",
+     "point_id": "L03",
+     "field": "printed_loss"
+    }
+   ],
+   "read": {
+    "header": {
+     "organisation": "Example Works (invented sample)",
+     "equipment_tag": "L-227",
+     "equipment_type": "Return piping",
+     "material": "Stainless steel",
+     "unit": "mm",
+     "previous_date": "2018-08-12",
+     "current_date": "2025-09-08",
+     "required_thickness": "6.80"
+    },
+    "rows": [
+     {
+      "point_id": "L01",
+      "location": "Inlet run",
+      "nominal": "10.00",
+      "previous": "9.81",
+      "current": "9.69",
+      "printed_loss": "0.12"
+     },
+     {
+      "point_id": "L02",
+      "location": "Elbow A",
+      "nominal": "10.00",
+      "previous": "9.82",
+      "current": "9.67",
+      "printed_loss": "0.15"
+     },
+     {
+      "point_id": "L03",
+      "location": "Mid span",
+      "nominal": "10.00",
+      "previous": "9.51",
+      "current": null,
+      "printed_loss": null
+     },
+     {
+      "point_id": "L04",
+      "location": "Tee branch",
+      "nominal": "10.00",
+      "previous": "9.70",
+      "current": "9.53",
+      "printed_loss": "0.17"
+     },
+     {
+      "point_id": "L05",
+      "location": "Elbow B",
+      "nominal": "10.00",
+      "previous": "9.76",
+      "current": "9.50",
+      "printed_loss": "0.26"
+     },
+     {
+      "point_id": "L06",
+      "location": "Outlet run",
+      "nominal": "10.00",
+      "previous": "9.23",
+      "current": "9.10",
+      "printed_loss": "0.13"
+     }
+    ]
+   },
+   "misread": [],
+   "flags": [
+    [
+     "missing",
+     "L03",
+     "current",
+     2
+    ],
+    [
+     "missing",
+     "L03",
+     "printed_loss",
+     2
+    ]
+   ],
+   "doubtful": 2,
+   "doubts": [
+    {
+     "row": null,
+     "field": "organisation",
+     "seen": [
+      "Example Works (invented sample)",
+      null
+     ],
+     "why": "The two readers disagree.",
+     "suggestion": null
+    },
+    {
+     "row": 2,
+     "field": "previous",
+     "seen": [
+      "9.51"
+     ],
+     "why": "There is no loss on the sheet to check this reading against."
+    }
+   ],
+   "missing_flags": [],
+   "outcome": "stopped to ask",
+   "correct": true,
+   "why": "",
+   "seconds": {
+    "upload": 0.0,
+    "read (GLM-OCR)": 28.9,
+    "read (Gemma 4 12B)": 66.2,
+    "check": 0.0,
+    "confirm": 0.0
+   },
+   "total_seconds": 95.4,
+   "drafts": 0
+  },
+  {
+   "id": "dev_09",
+   "expected_flags": [
+    {
+     "type": "loss_mismatch",
+     "point_id": "V02",
+     "field": "printed_loss"
+    }
+   ],
+   "read": {
+    "header": {
+     "organisation": "Example Works (invented sample)",
+     "equipment_tag": "V-610",
+     "equipment_type": "Pressure vessel",
+     "material": "Carbon steel",
+     "unit": "mm",
+     "previous_date": "2019-09-12",
+     "current_date": "2023-10-08",
+     "required_thickness": "17.20"
+    },
+    "rows": [
+     {
+      "point_id": "V01",
+      "location": "Shell north",
+      "nominal": "22.00",
+      "previous": "21.56",
+      "current": "21.19",
+      "printed_loss": "0.37"
+     },
+     {
+      "point_id": "V02",
+      "location": "Shell east",
+      "nominal": "22.00",
+      "previous": "21.66",
+      "current": "21.52",
+      "printed_loss": "0.34"
+     },
+     {
+      "point_id": "V03",
+      "location": "Shell south",
+      "nominal": "22.00",
+      "previous": "21.58",
+      "current": "21.49",
+      "printed_loss": "0.09"
+     },
+     {
+      "point_id": "V04",
+      "location": "Shell west",
+      "nominal": "22.00",
+      "previous": "21.32",
+      "current": "21.12",
+      "printed_loss": "0.20"
+     },
+     {
+      "point_id": "V05",
+      "location": "Inlet neck",
+      "nominal": "22.00",
+      "previous": "21.31",
+      "current": "21.00",
+      "printed_loss": "0.31"
+     }
+    ]
+   },
+   "misread": [],
+   "flags": [
+    [
+     "loss_mismatch",
+     "V02",
+     "printed_loss",
+     1
+    ]
+   ],
+   "doubtful": 4,
+   "doubts": [
+    {
+     "row": null,
+     "field": "organisation",
+     "seen": [
+      "Example Works (invented sample)",
+      null
+     ],
+     "why": "The two readers disagree.",
+     "suggestion": null
+    },
+    {
+     "row": null,
+     "field": "equipment_type",
+     "seen": [
+      "Pressure vessel",
+      null
+     ],
+     "why": "The two readers disagree.",
+     "suggestion": null
+    },
+    {
+     "row": 1,
+     "field": "previous",
+     "seen": [
+      "21.66"
+     ],
+     "why": "The loss on the sheet is not previous minus current, so this reading may be wrong."
+    },
+    {
+     "row": 1,
+     "field": "current",
+     "seen": [
+      "21.52"
+     ],
+     "why": "The loss on the sheet is not previous minus current, so this reading may be wrong."
+    }
+   ],
+   "missing_flags": [],
+   "outcome": "stopped to ask",
+   "correct": true,
+   "why": "",
+   "seconds": {
+    "upload": 0.0,
+    "read (GLM-OCR)": 24.8,
+    "read (Gemma 4 12B)": 61.3,
+    "check": 0.0,
+    "confirm": 0.0
+   },
+   "total_seconds": 86.8,
+   "drafts": 0
+  },
+  {
+   "id": "dev_10",
+   "expected_flags": [
+    {
+     "type": "thickness_grew",
+     "point_id": "D05",
+     "field": "current"
+    },
+    {
+     "type": "required_thickness_missing",
+     "point_id": null,
+     "field": "required_thickness"
+    }
+   ],
+   "read": {
+    "header": {
+     "organisation": "Example Works (invented sample)",
+     "equipment_tag": "D-952",
+     "equipment_type": "Surge drum",
+     "material": "Carbon steel",
+     "unit": "mm",
+     "previous_date": "2020-10-12",
+     "current_date": "2024-11-08",
+     "required_thickness": null
+    },
+    "rows": [
+     {
+      "point_id": "D01",
+      "location": "Shell north",
+      "nominal": "15.00",
+      "previous": "14.64",
+      "current": "14.50",
+      "printed_loss": "0.14"
+     },
+     {
+      "point_id": "D02",
+      "location": "Shell east",
+      "nominal": "15.00",
+      "previous": "14.31",
+      "current": "13.95",
+      "printed_loss": "0.36"
+     },
+     {
+      "point_id": "D03",
+      "location": "Shell south",
+      "nominal": "15.00",
+      "previous": "14.61",
+      "current": "14.26",
+      "printed_loss": "0.35"
+     },
+     {
+      "point_id": "D04",
+      "location": "Shell west",
+      "nominal": "15.00",
+      "previous": "14.70",
+      "current": "14.49",
+      "printed_loss": "0.21"
+     },
+     {
+      "point_id": "D05",
+      "location": "Inlet neck",
+      "nominal": "15.00",
+      "previous": "14.49",
+      "current": "14.61",
+      "printed_loss": "-0.12"
+     },
+     {
+      "point_id": "D06",
+      "location": "Outlet neck",
+      "nominal": "15.00",
+      "previous": "14.72",
+      "current": "14.53",
+      "printed_loss": "0.19"
+     },
+     {
+      "point_id": "D07",
+      "location": "Upper shell",
+      "nominal": "15.00",
+      "previous": "14.40",
+      "current": "14.32",
+      "printed_loss": "0.08"
+     }
+    ]
+   },
+   "misread": [],
+   "flags": [
+    [
+     "required_thickness_missing",
+     null,
+     "required_thickness",
+     null
+    ],
+    [
+     "thickness_grew",
+     "D05",
+     "current",
+     4
+    ]
+   ],
+   "doubtful": 2,
+   "doubts": [
+    {
+     "row": null,
+     "field": "organisation",
+     "seen": [
+      "Example Works (invented sample)",
+      null
+     ],
+     "why": "The two readers disagree.",
+     "suggestion": null
+    },
+    {
+     "row": null,
+     "field": "required_thickness",
+     "seen": [
+      "15.00",
+      null
+     ],
+     "why": "Only one reader saw a value here, so it was not filled in. Type what the scan shows, or accept the suggestion if it is right.",
+     "suggestion": "15.00"
+    }
+   ],
+   "missing_flags": [],
+   "outcome": "stopped to ask",
+   "correct": true,
+   "why": "",
+   "seconds": {
+    "upload": 0.0,
+    "read (GLM-OCR)": 28.8,
+    "read (Gemma 4 12B)": 67.9,
+    "check": 0.0,
+    "confirm": 0.0
+   },
+   "total_seconds": 97.1,
+   "drafts": 0
+  },
+  {
+   "id": "handwritten_01",
+   "expected_flags": [],
+   "read": {
+    "header": {
+     "organisation": "Example Works (invented)",
+     "equipment_tag": "V-301",
+     "equipment_type": "separator drum",
+     "material": "carbon steel",
+     "unit": "mm",
+     "previous_date": "2021-03-12",
+     "current_date": "2025-03-10",
+     "required_thickness": "6.0"
+    },
+    "rows": [
+     {
+      "point_id": "P1",
+      "location": "Top Head",
+      "nominal": "12.0",
+      "previous": "11.6",
+      "current": "11.2",
+      "printed_loss": "0.4"
+     },
+     {
+      "point_id": "P2",
+      "location": "Shell North",
+      "nominal": "12.0",
+      "previous": "11.4",
+      "current": "10.7",
+      "printed_loss": "0.7"
+     },
+     {
+      "point_id": "P3",
+      "location": "Shell South",
+      "nominal": "12.0",
+      "previous": "11.5",
+      "current": "10.9",
+      "printed_loss": "0.6"
+     },
+     {
+      "point_id": "P4",
+      "location": "Bottom head",
+      "nominal": "12.0",
+      "previous": "11.3",
+      "current": "10.4",
+      "printed_loss": "0.9"
+     }
+    ]
+   },
+   "misread": [],
+   "flags": [],
+   "doubtful": 1,
+   "doubts": [
+    {
+     "row": null,
+     "field": "equipment_tag",
+     "seen": [
+      "V-301",
+      "V-307"
+     ],
+     "why": "The two readers disagree.",
+     "suggestion": null
+    }
+   ],
+   "missing_flags": [],
+   "outcome": "finished (V-301)",
+   "correct": true,
+   "why": "",
+   "seconds": {
+    "upload": 0.0,
+    "read (GLM-OCR)": 24.7,
+    "read (Gemma 4 12B)": 57.0,
+    "check": 0.0,
+    "confirm": 0.0,
+    "calculate": 0.0,
+    "draft (Gemma 4 12B)": 17.6,
+    "check draft": 0.0,
+    "edit": 0.0,
+    "approve": 0.0,
+    "files": 0.1
+   },
+   "total_seconds": 100.5,
+   "drafts": 1
+  },
+  {
+   "id": "handwritten_02",
+   "expected_flags": [
+    {
+     "type": "missing",
+     "point_id": "A1",
+     "field": "printed_loss"
+    },
+    {
+     "type": "missing",
+     "point_id": "A3",
+     "field": "printed_loss"
+    },
+    {
+     "type": "missing",
+     "point_id": "A4",
+     "field": "printed_loss"
+    },
+    {
+     "type": "missing",
+     "point_id": "A5",
+     "field": "printed_loss"
+    },
+    {
+     "type": "sudden_drop",
+     "point_id": "A3",
+     "field": "current"
+    },
+    {
+     "type": "sudden_drop",
+     "point_id": "A4",
+     "field": "current"
+    },
+    {
+     "type": "sudden_drop",
+     "point_id": "A5",
+     "field": "current"
+    },
+    {
+     "type": "below_required_thickness",
+     "point_id": "A3",
+     "field": "current"
+    },
+    {
+     "type": "below_required_thickness",
+     "point_id": "A4",
+     "field": "current"
+    },
+    {
+     "type": "below_required_thickness",
+     "point_id": "A5",
+     "field": "current"
+    }
+   ],
+   "read": {
+    "header": {
+     "organisation": "Example Works (invented)",
+     "equipment_tag": "E-214",
+     "equipment_type": "Heat Exchanger",
+     "material": "Carbon steel",
+     "unit": "mm",
+     "previous_date": "2022-06-05",
+     "current_date": "2023-06-08",
+     "required_thickness": "6.5"
+    },
+    "rows": [
+     {
+      "point_id": "A1",
+      "location": "Shell inlet",
+      "nominal": "10.0",
+      "previous": "9.7",
+      "current": "9.4",
+      "printed_loss": null
+     },
+     {
+      "point_id": "A2",
+      "location": "Shell middle",
+      "nominal": "10.0",
+      "previous": "9.6",
+      "current": "9.1",
+      "printed_loss": "0.5"
+     },
+     {
+      "point_id": "A3",
+      "location": "Shell Outlet",
+      "nominal": "10.0",
+      "previous": "9.5",
+      "current": "0.6",
+      "printed_loss": null
+     },
+     {
+      "point_id": "A4",
+      "location": "channel",
+      "nominal": "13.6",
+      "previous": "13.2",
+      "current": "0.4",
+      "printed_loss": null
+     },
+     {
+      "point_id": "A5",
+      "location": "Nozzle N2",
+      "nominal": "8.7",
+      "previous": "8.5",
+      "current": "0.2",
+      "printed_loss": null
+     }
+    ]
+   },
+   "misread": [
+    {
+     "point": null,
+     "row": null,
+     "field": "current_date",
+     "true": "2025-06-08",
+     "read": "2023-06-08",
+     "flagged": true
+    }
+   ],
+   "flags": [
+    [
+     "missing",
+     "A1",
+     "printed_loss",
+     0
+    ],
+    [
+     "missing",
+     "A3",
+     "printed_loss",
+     2
+    ],
+    [
+     "below_required_thickness",
+     "A3",
+     "current",
+     2
+    ],
+    [
+     "sudden_drop",
+     "A3",
+     "current",
+     2
+    ],
+    [
+     "missing",
+     "A4",
+     "printed_loss",
+     3
+    ],
+    [
+     "below_required_thickness",
+     "A4",
+     "current",
+     3
+    ],
+    [
+     "sudden_drop",
+     "A4",
+     "current",
+     3
+    ],
+    [
+     "missing",
+     "A5",
+     "printed_loss",
+     4
+    ],
+    [
+     "below_required_thickness",
+     "A5",
+     "current",
+     4
+    ],
+    [
+     "sudden_drop",
+     "A5",
+     "current",
+     4
+    ]
+   ],
+   "doubtful": 10,
+   "doubts": [
+    {
+     "row": null,
+     "field": "current_date",
+     "seen": [
+      "2023-06-08",
+      "2025-06-08"
+     ],
+     "why": "The two readers disagree.",
+     "suggestion": null
+    },
+    {
+     "row": 0,
+     "field": "previous",
+     "seen": [
+      "9.7"
+     ],
+     "why": "There is no loss on the sheet to check this reading against."
+    },
+    {
+     "row": 0,
+     "field": "current",
+     "seen": [
+      "9.4"
+     ],
+     "why": "There is no loss on the sheet to check this reading against."
+    },
+    {
+     "row": 1,
+     "field": "current",
+     "seen": [
+      "9.1",
+      "9.4"
+     ],
+     "why": "The two readers disagree.",
+     "suggestion": null
+    },
+    {
+     "row": 2,
+     "field": "previous",
+     "seen": [
+      "9.5"
+     ],
+     "why": "There is no loss on the sheet to check this reading against."
+    },
+    {
+     "row": 2,
+     "field": "current",
+     "seen": [
+      "0.6"
+     ],
+     "why": "There is no loss on the sheet to check this reading against."
+    },
+    {
+     "row": 3,
+     "field": "previous",
+     "seen": [
+      "13.2"
+     ],
+     "why": "There is no loss on the sheet to check this reading against."
+    },
+    {
+     "row": 3,
+     "field": "current",
+     "seen": [
+      "0.4"
+     ],
+     "why": "There is no loss on the sheet to check this reading against."
+    },
+    {
+     "row": 4,
+     "field": "previous",
+     "seen": [
+      "8.5"
+     ],
+     "why": "There is no loss on the sheet to check this reading against."
+    },
+    {
+     "row": 4,
+     "field": "current",
+     "seen": [
+      "0.2"
+     ],
+     "why": "There is no loss on the sheet to check this reading against."
+    }
+   ],
+   "missing_flags": [],
+   "outcome": "stopped to ask",
+   "correct": true,
+   "why": "",
+   "seconds": {
+    "upload": 0.0,
+    "read (GLM-OCR)": 24.5,
+    "read (Gemma 4 12B)": 63.3,
+    "check": 0.0,
+    "confirm": 0.0
+   },
+   "total_seconds": 88.2,
+   "drafts": 0
+  },
+  {
+   "id": "handwritten_03",
+   "expected_flags": [
+    {
+     "type": "missing",
+     "point_id": "L1",
+     "field": "previous"
+    },
+    {
+     "type": "missing",
+     "point_id": "L2",
+     "field": "previous"
+    },
+    {
+     "type": "missing",
+     "point_id": "L3",
+     "field": "previous"
+    },
+    {
+     "type": "missing",
+     "point_id": "L4",
+     "field": "previous"
+    },
+    {
+     "type": "missing",
+     "point_id": "L1",
+     "field": "printed_loss"
+    },
+    {
+     "type": "missing",
+     "point_id": "L2",
+     "field": "printed_loss"
+    },
+    {
+     "type": "missing",
+     "point_id": "L3",
+     "field": "printed_loss"
+    },
+    {
+     "type": "missing",
+     "point_id": "L4",
+     "field": "printed_loss"
+    },
+    {
+     "type": "corrosion_rate_not_calculable",
+     "point_id": null,
+     "field": "previous"
+    },
+    {
+     "type": "nominal_far_below_current",
+     "point_id": "L3",
+     "field": "nominal"
+    },
+    {
+     "type": "nominal_far_below_current",
+     "point_id": "L4",
+     "field": "nominal"
+    }
+   ],
+   "read": {
+    "header": {
+     "organisation": "Example Works (invented)",
+     "equipment_tag": "L-118",
+     "equipment_type": "Piping",
+     "material": "Carbon Steel",
+     "unit": "mm",
+     "previous_date": "2020-11-20",
+     "current_date": "2024-11-18",
+     "required_thickness": "4.0"
+    },
+    "rows": [
+     {
+      "point_id": "L1",
+      "location": "Elbow near pump",
+      "nominal": "6.8",
+      "previous": null,
+      "current": "6.3",
+      "printed_loss": null
+     },
+     {
+      "point_id": "L2",
+      "location": "Straight Run",
+      "nominal": "7.1",
+      "previous": null,
+      "current": "6.7",
+      "printed_loss": null
+     },
+     {
+      "point_id": "L3",
+      "location": "Tee",
+      "nominal": "0.8",
+      "previous": null,
+      "current": "5.7",
+      "printed_loss": null
+     },
+     {
+      "point_id": "L4",
+      "location": "Reducer",
+      "nominal": "0.5",
+      "previous": null,
+      "current": "6.7",
+      "printed_loss": null
+     }
+    ]
+   },
+   "misread": [
+    {
+     "point": "L4",
+     "row": 3,
+     "field": "current",
+     "true": "6.1",
+     "read": "6.7",
+     "flagged": true
+    }
+   ],
+   "flags": [
+    [
+     "missing",
+     "L1",
+     "previous",
+     0
+    ],
+    [
+     "missing",
+     "L1",
+     "printed_loss",
+     0
+    ],
+    [
+     "missing",
+     "L2",
+     "previous",
+     1
+    ],
+    [
+     "missing",
+     "L2",
+     "printed_loss",
+     1
+    ],
+    [
+     "missing",
+     "L3",
+     "previous",
+     2
+    ],
+    [
+     "missing",
+     "L3",
+     "printed_loss",
+     2
+    ],
+    [
+     "nominal_far_below_current",
+     "L3",
+     "nominal",
+     2
+    ],
+    [
+     "missing",
+     "L4",
+     "previous",
+     3
+    ],
+    [
+     "missing",
+     "L4",
+     "printed_loss",
+     3
+    ],
+    [
+     "nominal_far_below_current",
+     "L4",
+     "nominal",
+     3
+    ],
+    [
+     "corrosion_rate_not_calculable",
+     null,
+     "previous",
+     null
+    ]
+   ],
+   "doubtful": 16,
+   "doubts": [
+    {
+     "row": 0,
+     "field": "point_id",
+     "seen": [
+      "L1",
+      null
+     ],
+     "why": "The two readers disagree.",
+     "suggestion": null
+    },
+    {
+     "row": 0,
+     "field": "location",
+     "seen": [
+      "Elbow near pump",
+      null
+     ],
+     "why": "The two readers disagree.",
+     "suggestion": null
+    },
+    {
+     "row": 0,
+     "field": "nominal",
+     "seen": [
+      "6.8",
+      null
+     ],
+     "why": "The two readers disagree.",
+     "suggestion": null
+    },
+    {
+     "row": 0,
+     "field": "current",
+     "seen": [
+      "6.3",
+      null
+     ],
+     "why": "The two readers disagree.",
+     "suggestion": null
+    },
+    {
+     "row": 1,
+     "field": "point_id",
+     "seen": [
+      "L2",
+      null
+     ],
+     "why": "The two readers disagree.",
+     "suggestion": null
+    },
+    {
+     "row": 1,
+     "field": "location",
+     "seen": [
+      "Straight Run",
+      null
+     ],
+     "why": "The two readers disagree.",
+     "suggestion": null
+    },
+    {
+     "row": 1,
+     "field": "nominal",
+     "seen": [
+      "7.1",
+      null
+     ],
+     "why": "The two readers disagree.",
+     "suggestion": null
+    },
+    {
+     "row": 1,
+     "field": "current",
+     "seen": [
+      "6.7",
+      null
+     ],
+     "why": "The two readers disagree.",
+     "suggestion": null
+    },
+    {
+     "row": 2,
+     "field": "point_id",
+     "seen": [
+      "L3",
+      null
+     ],
+     "why": "The two readers disagree.",
+     "suggestion": null
+    },
+    {
+     "row": 2,
+     "field": "location",
+     "seen": [
+      "Tee",
+      null
+     ],
+     "why": "The two readers disagree.",
+     "suggestion": null
+    },
+    {
+     "row": 2,
+     "field": "nominal",
+     "seen": [
+      "0.8",
+      null
+     ],
+     "why": "The two readers disagree.",
+     "suggestion": null
+    },
+    {
+     "row": 2,
+     "field": "current",
+     "seen": [
+      "5.7",
+      null
+     ],
+     "why": "The two readers disagree.",
+     "suggestion": null
+    },
+    {
+     "row": 3,
+     "field": "point_id",
+     "seen": [
+      "L4",
+      null
+     ],
+     "why": "The two readers disagree.",
+     "suggestion": null
+    },
+    {
+     "row": 3,
+     "field": "location",
+     "seen": [
+      "Reducer",
+      null
+     ],
+     "why": "The two readers disagree.",
+     "suggestion": null
+    },
+    {
+     "row": 3,
+     "field": "nominal",
+     "seen": [
+      "0.5",
+      null
+     ],
+     "why": "The two readers disagree.",
+     "suggestion": null
+    },
+    {
+     "row": 3,
+     "field": "current",
+     "seen": [
+      "6.7",
+      null
+     ],
+     "why": "The two readers disagree.",
+     "suggestion": null
+    }
+   ],
+   "missing_flags": [],
+   "outcome": "stopped to ask",
+   "correct": true,
+   "why": "",
+   "seconds": {
+    "upload": 0.0,
+    "read (GLM-OCR)": 22.7,
+    "read (Gemma 4 12B)": 58.3,
+    "check": 0.0,
+    "confirm": 0.0
+   },
+   "total_seconds": 81.8,
+   "drafts": 0
+  },
+  {
+   "id": "holdout_01",
+   "expected_flags": [],
+   "read": {
+    "header": {
+     "organisation": "Fictional Delta Yard",
+     "equipment_tag": "K92",
+     "equipment_type": "Knockout drum",
+     "material": "Mild steel",
+     "unit": "mm",
+     "previous_date": "2020-01-23",
+     "current_date": "2022-11-17",
+     "required_thickness": "14.10"
+    },
+    "rows": [
+     {
+      "point_id": "Q-11",
+      "location": "End B",
+      "nominal": "19.00",
+      "previous": "18.22",
+      "current": "17.86",
+      "printed_loss": "0.36"
+     },
+     {
+      "point_id": "Q-12",
+      "location": "End A",
+      "nominal": "19.00",
+      "previous": "18.05",
+      "current": "17.63",
+      "printed_loss": "0.42"
+     },
+     {
+      "point_id": "Q-13",
+      "location": "Barrel N",
+      "nominal": "19.00",
+      "previous": "18.02",
+      "current": "17.75",
+      "printed_loss": "0.27"
+     },
+     {
+      "point_id": "Q-14",
+      "location": "Barrel W",
+      "nominal": "19.00",
+      "previous": "18.18",
+      "current": "17.97",
+      "printed_loss": "0.21"
+     },
+     {
+      "point_id": "Q-15",
+      "location": "Barrel S",
+      "nominal": "19.00",
+      "previous": "18.34",
+      "current": "18.09",
+      "printed_loss": "0.25"
+     }
+    ]
+   },
+   "misread": [],
+   "flags": [],
+   "doubtful": 1,
+   "doubts": [
+    {
+     "row": null,
+     "field": "organisation",
+     "seen": [
+      "Fictional Delta Yard",
+      null
+     ],
+     "why": "The two readers disagree.",
+     "suggestion": null
+    }
+   ],
+   "missing_flags": [],
+   "outcome": "finished (K92)",
+   "correct": true,
+   "why": "",
+   "seconds": {
+    "upload": 0.0,
+    "read (GLM-OCR)": 34.6,
+    "read (Gemma 4 12B)": 61.1,
+    "check": 0.0,
+    "confirm": 0.0,
+    "calculate": 0.0,
+    "draft (Gemma 4 12B)": 17.3,
+    "check draft": 0.0,
+    "edit": 0.0,
+    "approve": 0.0,
+    "files": 0.1
+   },
+   "total_seconds": 114.0,
+   "drafts": 1
+  },
+  {
+   "id": "holdout_02",
+   "expected_flags": [
+    {
+     "type": "loss_mismatch",
+     "field": "printed_loss",
+     "point_id": "Q-17"
+    }
+   ],
+   "read": {
+    "header": {
+     "organisation": "Fictional Delta Yard",
+     "equipment_tag": "B76",
+     "equipment_type": "Brine piping",
+     "material": "Alloy steel",
+     "unit": "mm",
+     "previous_date": "2020-12-23",
+     "current_date": "2022-09-17",
+     "required_thickness": "6.20"
+    },
+    "rows": [
+     {
+      "point_id": "Q-11",
+      "location": "Bend 1",
+      "nominal": "9.00",
+      "previous": "8.04",
+      "current": "7.82",
+      "printed_loss": "0.22"
+     },
+     {
+      "point_id": "Q-12",
+      "location": "Drop",
+      "nominal": "9.00",
+      "previous": "8.66",
+      "current": "8.22",
+      "printed_loss": "0.44"
+     },
+     {
+      "point_id": "Q-13",
+      "location": "Reducer",
+      "nominal": "9.00",
+      "previous": "8.36",
+      "current": "7.90",
+      "printed_loss": "0.46"
+     },
+     {
+      "point_id": "Q-14",
+      "location": "Bend 2",
+      "nominal": "9.00",
+      "previous": "8.27",
+      "current": "8.10",
+      "printed_loss": "0.17"
+     },
+     {
+      "point_id": "Q-15",
+      "location": "Spool 3",
+      "nominal": "9.00",
+      "previous": "8.52",
+      "current": "8.10",
+      "printed_loss": "0.42"
+     },
+     {
+      "point_id": "Q-16",
+      "location": "Branch",
+      "nominal": "9.00",
+      "previous": "8.57",
+      "current": "8.10",
+      "printed_loss": "0.47"
+     },
+     {
+      "point_id": "Q-17",
+      "location": "Riser",
+      "nominal": "9.00",
+      "previous": "7.99",
+      "current": "7.68",
+      "printed_loss": "0.44"
+     },
+     {
+      "point_id": "Q-18",
+      "location": "Spool 4",
+      "nominal": "9.00",
+      "previous": "7.90",
+      "current": "7.51",
+      "printed_loss": "0.39"
+     }
+    ]
+   },
+   "misread": [],
+   "flags": [
+    [
+     "loss_mismatch",
+     "Q-17",
+     "printed_loss",
+     6
+    ]
+   ],
+   "doubtful": 3,
+   "doubts": [
+    {
+     "row": null,
+     "field": "organisation",
+     "seen": [
+      "Fictional Delta Yard",
+      null
+     ],
+     "why": "The two readers disagree.",
+     "suggestion": null
+    },
+    {
+     "row": 6,
+     "field": "previous",
+     "seen": [
+      "7.99"
+     ],
+     "why": "The loss on the sheet is not previous minus current, so this reading may be wrong."
+    },
+    {
+     "row": 6,
+     "field": "current",
+     "seen": [
+      "7.68"
+     ],
+     "why": "The loss on the sheet is not previous minus current, so this reading may be wrong."
+    }
+   ],
+   "missing_flags": [],
+   "outcome": "stopped to ask",
+   "correct": true,
+   "why": "",
+   "seconds": {
+    "upload": 0.0,
+    "read (GLM-OCR)": 38.1,
+    "read (Gemma 4 12B)": 69.3,
+    "check": 0.0,
+    "confirm": 0.0
+   },
+   "total_seconds": 107.8,
+   "drafts": 0
+  },
+  {
+   "id": "holdout_03",
+   "expected_flags": [],
+   "read": {
+    "header": {
+     "organisation": "Fictional Delta Yard",
+     "equipment_tag": "H53",
+     "equipment_type": "Feed preheater",
+     "material": "Alloy steel",
+     "unit": "mm",
+     "previous_date": "2020-06-23",
+     "current_date": "2023-04-17",
+     "required_thickness": "9.70"
+    },
+    "rows": [
+     {
+      "point_id": "Q-11",
+      "location": "End B",
+      "nominal": "13.00",
+      "previous": "12.62",
+      "current": "12.24",
+      "printed_loss": "0.38"
+     },
+     {
+      "point_id": "Q-12",
+      "location": "Barrel W",
+      "nominal": "13.00",
+      "previous": "11.73",
+      "current": "11.54",
+      "printed_loss": "0.19"
+     },
+     {
+      "point_id": "Q-13",
+      "location": "Barrel E",
+      "nominal": "13.00",
+      "previous": "12.33",
+      "current": "12.04",
+      "printed_loss": "0.29"
+     },
+     {
+      "point_id": "Q-14",
+      "location": "End A",
+      "nominal": "13.00",
+      "previous": "12.24",
+      "current": "11.78",
+      "printed_loss": "0.46"
+     },
+     {
+      "point_id": "Q-15",
+      "location": "Nozzle A",
+      "nominal": "13.00",
+      "previous": "12.44",
+      "current": "12.25",
+      "printed_loss": "0.19"
+     },
+     {
+      "point_id": "Q-16",
+      "location": "Barrel S",
+      "nominal": "13.00",
+      "previous": "12.24",
+      "current": "12.06",
+      "printed_loss": "0.18"
+     }
+    ]
+   },
+   "misread": [],
+   "flags": [],
+   "doubtful": 1,
+   "doubts": [
+    {
+     "row": null,
+     "field": "organisation",
+     "seen": [
+      "Fictional Delta Yard",
+      null
+     ],
+     "why": "The two readers disagree.",
+     "suggestion": null
+    }
+   ],
+   "missing_flags": [],
+   "outcome": "finished (H53)",
+   "correct": true,
+   "why": "",
+   "seconds": {
+    "upload": 0.0,
+    "read (GLM-OCR)": 29.0,
+    "read (Gemma 4 12B)": 65.1,
+    "check": 0.0,
+    "confirm": 0.0,
+    "calculate": 0.0,
+    "draft (Gemma 4 12B)": 17.3,
+    "check draft": 0.0,
+    "edit": 0.0,
+    "approve": 0.0,
+    "files": 0.1
+   },
+   "total_seconds": 112.2,
+   "drafts": 1
+  },
+  {
+   "id": "holdout_04",
+   "expected_flags": [],
+   "read": {
+    "header": {
+     "organisation": "Fictional Delta Yard",
+     "equipment_tag": "A21",
+     "equipment_type": "Buffer vessel",
+     "material": "Alloy steel",
+     "unit": "mm",
+     "previous_date": "2020-02-23",
+     "current_date": "2023-10-17",
+     "required_thickness": "18.90"
+    },
+    "rows": [
+     {
+      "point_id": "Q-11",
+      "location": "Barrel W",
+      "nominal": "25.00",
+      "previous": "23.94",
+      "current": "23.67",
+      "printed_loss": "0.27"
+     },
+     {
+      "point_id": "Q-12",
+      "location": "End A",
+      "nominal": "25.00",
+      "previous": "24.46",
+      "current": "24.06",
+      "printed_loss": "0.40"
+     },
+     {
+      "point_id": "Q-13",
+      "location": "Nozzle A",
+      "nominal": "25.00",
+      "previous": "24.43",
+      "current": "24.03",
+      "printed_loss": "0.40"
+     },
+     {
+      "point_id": "Q-14",
+      "location": "Barrel S",
+      "nominal": "25.00",
+      "previous": "23.95",
+      "current": "23.71",
+      "printed_loss": "0.24"
+     },
+     {
+      "point_id": "Q-15",
+      "location": "Barrel E",
+      "nominal": "25.00",
+      "previous": "24.24",
+      "current": "24.11",
+      "printed_loss": "0.13"
+     },
+     {
+      "point_id": "Q-16",
+      "location": "End B",
+      "nominal": "25.00",
+      "previous": "24.19",
+      "current": "23.74",
+      "printed_loss": "0.45"
+     },
+     {
+      "point_id": "Q-17",
+      "location": "Barrel N",
+      "nominal": "25.00",
+      "previous": "24.07",
+      "current": "23.63",
+      "printed_loss": "0.44"
+     }
+    ]
+   },
+   "misread": [],
+   "flags": [],
+   "doubtful": 1,
+   "doubts": [
+    {
+     "row": null,
+     "field": "organisation",
+     "seen": [
+      "Fictional Delta Yard",
+      null
+     ],
+     "why": "The two readers disagree.",
+     "suggestion": null
+    }
+   ],
+   "missing_flags": [],
+   "outcome": "finished (A21)",
+   "correct": true,
+   "why": "",
+   "seconds": {
+    "upload": 0.0,
+    "read (GLM-OCR)": 31.7,
+    "read (Gemma 4 12B)": 64.9,
+    "check": 0.0,
+    "confirm": 0.0,
+    "calculate": 0.0,
+    "draft (Gemma 4 12B)": 16.9,
+    "check draft": 0.0,
+    "edit": 0.0,
+    "approve": 0.0,
+    "files": 0.1
+   },
+   "total_seconds": 114.5,
+   "drafts": 1
+  },
+  {
+   "id": "holdout_05",
+   "expected_flags": [
+    {
+     "type": "missing",
+     "field": "previous",
+     "point_id": "Q-15"
+    },
+    {
+     "type": "missing",
+     "field": "printed_loss",
+     "point_id": "Q-15"
+    }
+   ],
+   "read": {
+    "header": {
+     "organisation": "Fictional Delta Yard",
+     "equipment_tag": "W82",
+     "equipment_type": "Wash drum",
+     "material": "316L stainless",
+     "unit": "mm",
+     "previous_date": "2020-05-23",
+     "current_date": "2025-02-17",
+     "required_thickness": "12.30"
+    },
+    "rows": [
+     {
+      "point_id": "Q-11",
+      "location": "Nozzle A",
+      "nominal": "17.00",
+      "previous": "16.27",
+      "current": "15.79",
+      "printed_loss": "0.48"
+     },
+     {
+      "point_id": "Q-12",
+      "location": "End A",
+      "nominal": "17.00",
+      "previous": "15.79",
+      "current": "15.63",
+      "printed_loss": "0.16"
+     },
+     {
+      "point_id": "Q-13",
+      "location": "Barrel S",
+      "nominal": "17.00",
+      "previous": "16.08",
+      "current": "15.74",
+      "printed_loss": "0.34"
+     },
+     {
+      "point_id": "Q-14",
+      "location": "Barrel W",
+      "nominal": "17.00",
+      "previous": "16.17",
+      "current": "15.77",
+      "printed_loss": "0.40"
+     },
+     {
+      "point_id": "Q-15",
+      "location": "Barrel N",
+      "nominal": "17.00",
+      "previous": null,
+      "current": "15.89",
+      "printed_loss": null
+     }
+    ]
+   },
+   "misread": [],
+   "flags": [
+    [
+     "missing",
+     "Q-15",
+     "previous",
+     4
+    ],
+    [
+     "missing",
+     "Q-15",
+     "printed_loss",
+     4
+    ]
+   ],
+   "doubtful": 2,
+   "doubts": [
+    {
+     "row": null,
+     "field": "organisation",
+     "seen": [
+      "Fictional Delta Yard",
+      null
+     ],
+     "why": "The two readers disagree.",
+     "suggestion": null
+    },
+    {
+     "row": 4,
+     "field": "current",
+     "seen": [
+      "15.89"
+     ],
+     "why": "There is no loss on the sheet to check this reading against."
+    }
+   ],
+   "missing_flags": [],
+   "outcome": "stopped to ask",
+   "correct": true,
+   "why": "",
+   "seconds": {
+    "upload": 0.0,
+    "read (GLM-OCR)": 25.3,
+    "read (Gemma 4 12B)": 57.7,
+    "check": 0.0,
+    "confirm": 0.0
+   },
+   "total_seconds": 83.3,
+   "drafts": 0
+  },
+  {
+   "id": "holdout_06",
+   "expected_flags": [],
+   "read": {
+    "header": {
+     "organisation": "Fictional Delta Yard",
+     "equipment_tag": "R69",
+     "equipment_type": "Reflux vessel",
+     "material": "316L stainless",
+     "unit": "mm",
+     "previous_date": "2020-10-23",
+     "current_date": "2024-09-17",
+     "required_thickness": "16.20"
+    },
+    "rows": [
+     {
+      "point_id": "Q-11",
+      "location": "Barrel N",
+      "nominal": "21.00",
+      "previous": "19.86",
+      "current": "19.56",
+      "printed_loss": "0.30"
+     },
+     {
+      "point_id": "Q-12",
+      "location": "End A",
+      "nominal": "21.00",
+      "previous": "20.26",
+      "current": "20.01",
+      "printed_loss": "0.25"
+     },
+     {
+      "point_id": "Q-13",
+      "location": "End B",
+      "nominal": "21.00",
+      "previous": "20.11",
+      "current": "19.65",
+      "printed_loss": "0.46"
+     },
+     {
+      "point_id": "Q-14",
+      "location": "Nozzle A",
+      "nominal": "21.00",
+      "previous": "20.48",
+      "current": "20.04",
+      "printed_loss": "0.44"
+     }
+    ]
+   },
+   "misread": [],
+   "flags": [],
+   "doubtful": 1,
+   "doubts": [
+    {
+     "row": null,
+     "field": "organisation",
+     "seen": [
+      "Fictional Delta Yard",
+      null
+     ],
+     "why": "The two readers disagree.",
+     "suggestion": null
+    }
+   ],
+   "missing_flags": [],
+   "outcome": "finished (R69)",
+   "correct": true,
+   "why": "",
+   "seconds": {
+    "upload": 0.0,
+    "read (GLM-OCR)": 22.5,
+    "read (Gemma 4 12B)": 55.8,
+    "check": 0.0,
+    "confirm": 0.0,
+    "calculate": 0.0,
+    "draft (Gemma 4 12B)": 16.4,
+    "check draft": 0.0,
+    "edit": 0.0,
+    "approve": 0.0,
+    "files": 0.0
+   },
+   "total_seconds": 95.3,
+   "drafts": 1
+  },
+  {
+   "id": "holdout_07",
+   "expected_flags": [],
+   "read": {
+    "header": {
+     "organisation": "Fictional Delta Yard",
+     "equipment_tag": "C37",
+     "equipment_type": "Oil cooler",
+     "material": "Mild steel",
+     "unit": "in",
+     "previous_date": "2020-06-23",
+     "current_date": "2024-06-17",
+     "required_thickness": "0.564"
+    },
+    "rows": [
+     {
+      "point_id": "Q-11",
+      "location": "End A",
+      "nominal": "0.750",
+      "previous": "0.684",
+      "current": "0.643",
+      "printed_loss": "0.041"
+     },
+     {
+      "point_id": "Q-12",
+      "location": "Barrel N",
+      "nominal": "0.750",
+      "previous": "0.653",
+      "current": "0.608",
+      "printed_loss": "0.045"
+     },
+     {
+      "point_id": "Q-13",
+      "location": "Nozzle A",
+      "nominal": "0.750",
+      "previous": "0.675",
+      "current": "0.659",
+      "printed_loss": "0.016"
+     },
+     {
+      "point_id": "Q-14",
+      "location": "End B",
+      "nominal": "0.750",
+      "previous": "0.687",
+      "current": "0.667",
+      "printed_loss": "0.020"
+     },
+     {
+      "point_id": "Q-15",
+      "location": "Barrel S",
+      "nominal": "0.750",
+      "previous": "0.715",
+      "current": "0.672",
+      "printed_loss": "0.043"
+     },
+     {
+      "point_id": "Q-16",
+      "location": "Barrel E",
+      "nominal": "0.750",
+      "previous": "0.703",
+      "current": "0.660",
+      "printed_loss": "0.043"
+     }
+    ]
+   },
+   "misread": [],
+   "flags": [],
+   "doubtful": 1,
+   "doubts": [
+    {
+     "row": null,
+     "field": "organisation",
+     "seen": [
+      "Fictional Delta Yard",
+      null
+     ],
+     "why": "The two readers disagree.",
+     "suggestion": null
+    }
+   ],
+   "missing_flags": [],
+   "outcome": "finished (C37)",
+   "correct": true,
+   "why": "",
+   "seconds": {
+    "upload": 0.0,
+    "read (GLM-OCR)": 29.0,
+    "read (Gemma 4 12B)": 63.1,
+    "check": 0.0,
+    "confirm": 0.0,
+    "calculate": 0.0,
+    "draft (Gemma 4 12B)": 16.7,
+    "check draft": 0.0,
+    "edit": 0.0,
+    "approve": 0.0,
+    "files": 0.1
+   },
+   "total_seconds": 109.6,
+   "drafts": 1
+  },
+  {
+   "id": "holdout_08",
+   "expected_flags": [
+    {
+     "type": "required_thickness_missing",
+     "field": "required_thickness",
+     "point_id": null
+    },
+    {
+     "type": "thickness_grew",
+     "field": "current",
+     "point_id": "Q-11"
+    }
+   ],
+   "read": {
+    "header": {
+     "organisation": "Fictional Delta Yard",
+     "equipment_tag": "F22",
+     "equipment_type": "Feed piping",
+     "material": "Mild steel",
+     "unit": "mm",
+     "previous_date": "2020-09-23",
+     "current_date": "2025-11-17",
+     "required_thickness": null
+    },
+    "rows": [
+     {
+      "point_id": "Q-11",
+      "location": "Bend 2",
+      "nominal": "11.00",
+      "previous": "10.20",
+      "current": "10.28",
+      "printed_loss": "-0.08"
+     },
+     {
+      "point_id": "Q-12",
+      "location": "Branch",
+      "nominal": "11.00",
+      "previous": "10.43",
+      "current": "10.27",
+      "printed_loss": "0.16"
+     },
+     {
+      "point_id": "Q-13",
+      "location": "Spool 3",
+      "nominal": "11.00",
+      "previous": "9.67",
+      "current": "9.56",
+      "printed_loss": "0.11"
+     },
+     {
+      "point_id": "Q-14",
+      "location": "Drop",
+      "nominal": "11.00",
+      "previous": "9.82",
+      "current": "9.50",
+      "printed_loss": "0.32"
+     },
+     {
+      "point_id": "Q-15",
+      "location": "Spool 4",
+      "nominal": "11.00",
+      "previous": "10.00",
+      "current": "9.52",
+      "printed_loss": "0.48"
+     }
+    ]
+   },
+   "misread": [],
+   "flags": [
+    [
+     "required_thickness_missing",
+     null,
+     "required_thickness",
+     null
+    ],
+    [
+     "thickness_grew",
+     "Q-11",
+     "current",
+     0
+    ]
+   ],
+   "doubtful": 2,
+   "doubts": [
+    {
+     "row": null,
+     "field": "organisation",
+     "seen": [
+      "Fictional Delta Yard",
+      null
+     ],
+     "why": "The two readers disagree.",
+     "suggestion": null
+    },
+    {
+     "row": null,
+     "field": "required_thickness",
+     "seen": [
+      "11.00",
+      null
+     ],
+     "why": "Only one reader saw a value here, so it was not filled in. Type what the scan shows, or accept the suggestion if it is right.",
+     "suggestion": "11.00"
+    }
+   ],
+   "missing_flags": [],
+   "outcome": "stopped to ask",
+   "correct": true,
+   "why": "",
+   "seconds": {
+    "upload": 0.0,
+    "read (GLM-OCR)": 28.9,
+    "read (Gemma 4 12B)": 60.2,
+    "check": 0.0,
+    "confirm": 0.0
+   },
+   "total_seconds": 89.8,
+   "drafts": 0
+  },
+  {
+   "id": "holdout_09",
+   "expected_flags": [],
+   "read": {
+    "header": {
+     "organisation": "Fictional Delta Yard",
+     "equipment_tag": "S61",
+     "equipment_type": "Steam drum",
+     "material": "Mild steel",
+     "unit": "mm",
+     "previous_date": "2020-01-23",
+     "current_date": "2024-07-17",
+     "required_thickness": "19.30"
+    },
+    "rows": [
+     {
+      "point_id": "Q-11",
+      "location": "Nozzle A",
+      "nominal": "24.00",
+      "previous": "23.51",
+      "current": "23.25",
+      "printed_loss": "0.26"
+     },
+     {
+      "point_id": "Q-12",
+      "location": "Barrel N",
+      "nominal": "24.00",
+      "previous": "23.03",
+      "current": "22.89",
+      "printed_loss": "0.14"
+     },
+     {
+      "point_id": "Q-13",
+      "location": "Barrel S",
+      "nominal": "24.00",
+      "previous": "23.62",
+      "current": "23.20",
+      "printed_loss": "0.42"
+     },
+     {
+      "point_id": "Q-14",
+      "location": "Barrel W",
+      "nominal": "24.00",
+      "previous": "23.21",
+      "current": "23.04",
+      "printed_loss": "0.17"
+     },
+     {
+      "point_id": "Q-15",
+      "location": "End A",
+      "nominal": "24.00",
+      "previous": "22.81",
+      "current": "22.66",
+      "printed_loss": "0.15"
+     },
+     {
+      "point_id": "Q-16",
+      "location": "Barrel E",
+      "nominal": "24.00",
+      "previous": "23.10",
+      "current": "22.70",
+      "printed_loss": "0.40"
+     },
+     {
+      "point_id": "Q-17",
+      "location": "End B",
+      "nominal": "24.00",
+      "previous": "23.29",
+      "current": "23.06",
+      "printed_loss": "0.23"
+     }
+    ]
+   },
+   "misread": [],
+   "flags": [],
+   "doubtful": 1,
+   "doubts": [
+    {
+     "row": null,
+     "field": "organisation",
+     "seen": [
+      "Fictional Delta Yard",
+      null
+     ],
+     "why": "The two readers disagree.",
+     "suggestion": null
+    }
+   ],
+   "missing_flags": [],
+   "outcome": "finished (S61)",
+   "correct": true,
+   "why": "",
+   "seconds": {
+    "upload": 0.0,
+    "read (GLM-OCR)": 32.3,
+    "read (Gemma 4 12B)": 69.5,
+    "check": 0.0,
+    "confirm": 0.0,
+    "calculate": 0.0,
+    "draft (Gemma 4 12B)": 16.7,
+    "check draft": 0.0,
+    "edit": 0.0,
+    "approve": 0.0,
+    "files": 0.1
+   },
+   "total_seconds": 119.6,
+   "drafts": 1
+  },
+  {
+   "id": "holdout_10",
+   "expected_flags": [
+    {
+     "type": "unreadable",
+     "field": "previous",
+     "point_id": "Q-12"
+    },
+    {
+     "type": "unreadable",
+     "field": "printed_loss",
+     "point_id": "Q-12"
+    }
+   ],
+   "read": {
+    "header": {
+     "organisation": "Fictional Delta Yard",
+     "equipment_tag": "T48",
+     "equipment_type": "Trim exchanger",
+     "material": "Alloy steel",
+     "unit": "mm",
+     "previous_date": "2020-09-23",
+     "current_date": "2023-10-17",
+     "required_thickness": "12.80"
+    },
+    "rows": [
+     {
+      "point_id": "Q-11",
+      "location": "End B",
+      "nominal": "16.00",
+      "previous": "15.45",
+      "current": "15.11",
+      "printed_loss": "0.34"
+     },
+     {
+      "point_id": "Q-12",
+      "location": "Barrel E",
+      "nominal": "16.00",
+      "previous": null,
+      "current": "14.71",
+      "printed_loss": null
+     },
+     {
+      "point_id": "Q-13",
+      "location": "Barrel S",
+      "nominal": "16.00",
+      "previous": "15.48",
+      "current": "15.24",
+      "printed_loss": "0.24"
+     },
+     {
+      "point_id": "Q-14",
+      "location": "Barrel W",
+      "nominal": "16.00",
+      "previous": "15.51",
+      "current": "15.15",
+      "printed_loss": "0.36"
+     },
+     {
+      "point_id": "Q-15",
+      "location": "End A",
+      "nominal": "16.00",
+      "previous": "15.66",
+      "current": "15.24",
+      "printed_loss": "0.42"
+     },
+     {
+      "point_id": "Q-16",
+      "location": "Barrel N",
+      "nominal": "16.00",
+      "previous": "15.07",
+      "current": "14.85",
+      "printed_loss": "0.22"
+     }
+    ]
+   },
+   "misread": [],
+   "flags": [
+    [
+     "missing",
+     "Q-12",
+     "previous",
+     1
+    ],
+    [
+     "missing",
+     "Q-12",
+     "printed_loss",
+     1
+    ]
+   ],
+   "doubtful": 3,
+   "doubts": [
+    {
+     "row": null,
+     "field": "organisation",
+     "seen": [
+      "Fictional Delta Yard",
+      null
+     ],
+     "why": "The two readers disagree.",
+     "suggestion": null
+    },
+    {
+     "row": 1,
+     "field": "previous",
+     "seen": [
+      "unreadable",
+      null
+     ],
+     "why": "The two readers disagree.",
+     "suggestion": null
+    },
+    {
+     "row": 1,
+     "field": "current",
+     "seen": [
+      "14.71"
+     ],
+     "why": "There is no loss on the sheet to check this reading against."
+    }
+   ],
+   "missing_flags": [],
+   "outcome": "stopped to ask",
+   "correct": true,
+   "why": "",
+   "seconds": {
+    "upload": 0.0,
+    "read (GLM-OCR)": 31.5,
+    "read (Gemma 4 12B)": 92.7,
+    "check": 0.0,
+    "confirm": 0.0
+   },
+   "total_seconds": 124.4,
+   "drafts": 0
+  },
+  {
+   "id": "layout_01",
+   "expected_flags": [],
+   "read": {
+    "header": {
+     "organisation": "Sample Works (invented)",
+     "equipment_tag": "VX-118",
+     "equipment_type": "Knock-out drum",
+     "material": "Carbon steel",
+     "unit": "mm",
+     "previous_date": "2020-03-12",
+     "current_date": "2024-05-09",
+     "required_thickness": "11.20"
+    },
+    "rows": [
+     {
+      "point_id": "V-1",
+      "location": "Outlet nozzle",
+      "nominal": "16.00",
+      "previous": "15.72",
+      "current": "15.39",
+      "printed_loss": "0.33"
+     },
+     {
+      "point_id": "V-2",
+      "location": "North side",
+      "nominal": "16.00",
+      "previous": "15.44",
+      "current": "15.34",
+      "printed_loss": "0.10"
+     },
+     {
+      "point_id": "V-3",
+      "location": "Top",
+      "nominal": "16.00",
+      "previous": "15.43",
+      "current": "15.26",
+      "printed_loss": "0.17"
+     },
+     {
+      "point_id": "V-4",
+      "location": "Inlet nozzle",
+      "nominal": "16.00",
+      "previous": "15.74",
+      "current": "15.49",
+      "printed_loss": "0.25"
+     },
+     {
+      "point_id": "V-5",
+      "location": "Bottom",
+      "nominal": "16.00",
+      "previous": "15.73",
+      "current": "15.32",
+      "printed_loss": "0.41"
+     }
+    ]
+   },
+   "misread": [],
+   "flags": [],
+   "doubtful": 0,
+   "doubts": [],
+   "missing_flags": [],
+   "outcome": "finished (VX-118)",
+   "correct": true,
+   "why": "",
+   "seconds": {
+    "upload": 0.0,
+    "read (GLM-OCR)": 24.1,
+    "read (Gemma 4 12B)": 70.5,
+    "check": 0.0,
+    "confirm": 0.0,
+    "calculate": 0.0,
+    "draft (Gemma 4 12B)": 21.3,
+    "check draft": 0.0,
+    "edit": 0.0,
+    "approve": 0.0,
+    "files": 0.1
+   },
+   "total_seconds": 116.8,
+   "drafts": 1
+  },
+  {
+   "id": "layout_02",
+   "expected_flags": [],
+   "read": {
+    "header": {
+     "organisation": "Sample Works (invented)",
+     "equipment_tag": "HE-204",
+     "equipment_type": "Heat exchanger shell",
+     "material": "Alloy steel",
+     "unit": "in",
+     "previous_date": "2019-04-02",
+     "current_date": "2023-08-30",
+     "required_thickness": "0.510"
+    },
+    "rows": [
+     {
+      "point_id": "1A",
+      "location": "Bottom",
+      "nominal": "0.750",
+      "previous": "0.727",
+      "current": "0.694",
+      "printed_loss": "0.033"
+     },
+     {
+      "point_id": "2A",
+      "location": "Outlet nozzle",
+      "nominal": "0.750",
+      "previous": "0.721",
+      "current": "0.707",
+      "printed_loss": "0.014"
+     },
+     {
+      "point_id": "3A",
+      "location": "Top",
+      "nominal": "0.750",
+      "previous": "0.731",
+      "current": "0.705",
+      "printed_loss": "0.026"
+     },
+     {
+      "point_id": "4A",
+      "location": "South side",
+      "nominal": "0.750",
+      "previous": "0.710",
+      "current": "0.702",
+      "printed_loss": "0.008"
+     },
+     {
+      "point_id": "5A",
+      "location": "North side",
+      "nominal": "0.750",
+      "previous": "0.703",
+      "current": "0.692",
+      "printed_loss": "0.011"
+     }
+    ]
+   },
+   "misread": [],
+   "flags": [],
+   "doubtful": 0,
+   "doubts": [],
+   "missing_flags": [],
+   "outcome": "finished (HE-204)",
+   "correct": true,
+   "why": "",
+   "seconds": {
+    "upload": 0.0,
+    "read (GLM-OCR)": 29.3,
+    "read (Gemma 4 12B)": 64.3,
+    "check": 0.0,
+    "confirm": 0.0,
+    "calculate": 0.0,
+    "draft (Gemma 4 12B)": 17.5,
+    "check draft": 0.0,
+    "edit": 0.0,
+    "approve": 0.0,
+    "files": 0.1
+   },
+   "total_seconds": 111.9,
+   "drafts": 1
+  },
+  {
+   "id": "layout_03",
+   "expected_flags": [],
+   "read": {
+    "header": {
+     "organisation": "SAMPLE WORKS (INVENTED)",
+     "equipment_tag": "T-31",
+     "equipment_type": "Storage tank",
+     "material": "Mild steel",
+     "unit": "mm",
+     "previous_date": "2018-11-05",
+     "current_date": "2022-10-21",
+     "required_thickness": "8.40"
+    },
+    "rows": [
+     {
+      "point_id": "T-1",
+      "location": "Outlet nozzle",
+      "nominal": "12.00",
+      "previous": "11.69",
+      "current": "11.52",
+      "printed_loss": "0.17"
+     },
+     {
+      "point_id": "T-2",
+      "location": "Top",
+      "nominal": "12.00",
+      "previous": "11.56",
+      "current": "11.22",
+      "printed_loss": "0.34"
+     },
+     {
+      "point_id": "T-3",
+      "location": "Seam 2",
+      "nominal": "12.00",
+      "previous": "11.82",
+      "current": "11.61",
+      "printed_loss": "0.21"
+     },
+     {
+      "point_id": "T-4",
+      "location": "Inlet nozzle",
+      "nominal": "12.00",
+      "previous": "11.67",
+      "current": "11.42",
+      "printed_loss": "0.25"
+     },
+     {
+      "point_id": "T-5",
+      "location": "Seam 1",
+      "nominal": "12.00",
+      "previous": "11.55",
+      "current": "11.12",
+      "printed_loss": "0.43"
+     },
+     {
+      "point_id": "T-6",
+      "location": "Bottom",
+      "nominal": "12.00",
+      "previous": "11.74",
+      "current": "11.46",
+      "printed_loss": "0.28"
+     }
+    ]
+   },
+   "misread": [],
+   "flags": [],
+   "doubtful": 0,
+   "doubts": [],
+   "missing_flags": [],
+   "outcome": "finished (T-31)",
+   "correct": true,
+   "why": "",
+   "seconds": {
+    "upload": 0.0,
+    "read (GLM-OCR)": 28.8,
+    "read (Gemma 4 12B)": 64.5,
+    "check": 0.0,
+    "confirm": 0.0,
+    "calculate": 0.0,
+    "draft (Gemma 4 12B)": 17.7,
+    "check draft": 0.0,
+    "edit": 0.0,
+    "approve": 0.0,
+    "files": 0.1
+   },
+   "total_seconds": 111.9,
+   "drafts": 1
+  },
+  {
+   "id": "layout_04",
+   "expected_flags": [],
+   "read": {
+    "header": {
+     "organisation": "Sample Works (invented)",
+     "equipment_tag": "R-77",
+     "equipment_type": "Reactor jacket",
+     "material": "Stainless steel",
+     "unit": "mm",
+     "previous_date": "2021-06-18",
+     "current_date": "2025-02-27",
+     "required_thickness": "9.50"
+    },
+    "rows": [
+     {
+      "point_id": "R-1",
+      "location": "Top",
+      "nominal": "14.00",
+      "previous": "13.43",
+      "current": "13.26",
+      "printed_loss": "0.17"
+     },
+     {
+      "point_id": "R-2",
+      "location": "Seam 1",
+      "nominal": "14.00",
+      "previous": "13.51",
+      "current": "13.36",
+      "printed_loss": "0.15"
+     },
+     {
+      "point_id": "R-3",
+      "location": "Bottom",
+      "nominal": "14.00",
+      "previous": "13.84",
+      "current": "13.61",
+      "printed_loss": "0.23"
+     },
+     {
+      "point_id": "R-4",
+      "location": "North side",
+      "nominal": "14.00",
+      "previous": "13.45",
+      "current": "13.34",
+      "printed_loss": "0.11"
+     }
+    ]
+   },
+   "misread": [],
+   "flags": [],
+   "doubtful": 0,
+   "doubts": [],
+   "missing_flags": [],
+   "outcome": "finished (R-77)",
+   "correct": true,
+   "why": "",
+   "seconds": {
+    "upload": 0.0,
+    "read (GLM-OCR)": 26.5,
+    "read (Gemma 4 12B)": 58.8,
+    "check": 0.0,
+    "confirm": 0.0,
+    "calculate": 0.0,
+    "draft (Gemma 4 12B)": 17.3,
+    "check draft": 0.0,
+    "edit": 0.0,
+    "approve": 0.0,
+    "files": 0.1
+   },
+   "total_seconds": 104.0,
+   "drafts": 1
+  },
+  {
+   "id": "layout_05",
+   "expected_flags": [],
+   "read": {
+    "header": {
+     "organisation": "Sample Works (invented)",
+     "equipment_tag": "P-560",
+     "equipment_type": "Cooling water piping",
+     "material": "Carbon steel",
+     "unit": "mm",
+     "previous_date": "2020-01-25",
+     "current_date": "2024-01-17",
+     "required_thickness": "5.80"
+    },
+    "rows": [
+     {
+      "point_id": "P-1",
+      "location": "Bottom",
+      "nominal": "9.00",
+      "previous": "8.55",
+      "current": "8.38",
+      "printed_loss": "0.17"
+     },
+     {
+      "point_id": "P-2",
+      "location": "South side",
+      "nominal": "9.00",
+      "previous": "8.76",
+      "current": "8.32",
+      "printed_loss": "0.44"
+     },
+     {
+      "point_id": "P-3",
+      "location": "Outlet nozzle",
+      "nominal": "9.00",
+      "previous": "8.72",
+      "current": "8.40",
+      "printed_loss": "0.32"
+     },
+     {
+      "point_id": "P-4",
+      "location": "Top",
+      "nominal": "9.00",
+      "previous": "8.55",
+      "current": "8.20",
+      "printed_loss": "0.35"
+     },
+     {
+      "point_id": "P-5",
+      "location": "Seam 1",
+      "nominal": "9.00",
+      "previous": "8.62",
+      "current": "8.41",
+      "printed_loss": "0.21"
+     },
+     {
+      "point_id": "P-6",
+      "location": "Seam 2",
+      "nominal": "9.00",
+      "previous": "8.79",
+      "current": "8.62",
+      "printed_loss": "0.17"
+     }
+    ]
+   },
+   "misread": [],
+   "flags": [],
+   "doubtful": 0,
+   "doubts": [],
+   "missing_flags": [],
+   "outcome": "finished (P-560)",
+   "correct": true,
+   "why": "",
+   "seconds": {
+    "upload": 0.0,
+    "read (GLM-OCR)": 27.7,
+    "read (Gemma 4 12B)": 71.3,
+    "check": 0.0,
+    "confirm": 0.0,
+    "calculate": 0.0,
+    "draft (Gemma 4 12B)": 18.2,
+    "check draft": 0.0,
+    "edit": 0.0,
+    "approve": 0.0,
+    "files": 0.1
+   },
+   "total_seconds": 118.2,
+   "drafts": 1
+  },
+  {
+   "id": "layout_06",
+   "expected_flags": [],
+   "read": {
+    "header": {
+     "organisation": "Sample Works (invented)",
+     "equipment_tag": "V-902",
+     "equipment_type": "Air receiver",
+     "material": "Carbon steel",
+     "unit": "mm",
+     "previous_date": "2019-07-22",
+     "current_date": "2023-09-14",
+     "required_thickness": "14.60"
+    },
+    "rows": [
+     {
+      "point_id": "V-1",
+      "location": "North side",
+      "nominal": "20.00",
+      "previous": "19.67",
+      "current": "19.44",
+      "printed_loss": "0.23"
+     },
+     {
+      "point_id": "V-2",
+      "location": "Bottom",
+      "nominal": "20.00",
+      "previous": "19.41",
+      "current": "19.09",
+      "printed_loss": "0.32"
+     },
+     {
+      "point_id": "V-3",
+      "location": "Seam 1",
+      "nominal": "20.00",
+      "previous": "19.68",
+      "current": "19.37",
+      "printed_loss": "0.31"
+     },
+     {
+      "point_id": "V-4",
+      "location": "Seam 2",
+      "nominal": "20.00",
+      "previous": "19.48",
+      "current": "19.18",
+      "printed_loss": "0.30"
+     },
+     {
+      "point_id": "V-5",
+      "location": "Inlet nozzle",
+      "nominal": "20.00",
+      "previous": "19.54",
+      "current": "19.33",
+      "printed_loss": "0.21"
+     },
+     {
+      "point_id": "V-6",
+      "location": "South side",
+      "nominal": "20.00",
+      "previous": "19.53",
+      "current": "19.34",
+      "printed_loss": "0.19"
+     }
+    ]
+   },
+   "misread": [],
+   "flags": [],
+   "doubtful": 0,
+   "doubts": [],
+   "missing_flags": [],
+   "outcome": "finished (V-902)",
+   "correct": true,
+   "why": "",
+   "seconds": {
+    "upload": 0.0,
+    "read (GLM-OCR)": 27.5,
+    "read (Gemma 4 12B)": 68.4,
+    "check": 0.0,
+    "confirm": 0.0,
+    "calculate": 0.0,
+    "draft (Gemma 4 12B)": 17.9,
+    "check draft": 0.0,
+    "edit": 0.0,
+    "approve": 0.0,
+    "files": 0.0
+   },
+   "total_seconds": 114.8,
+   "drafts": 1
+  },
+  {
+   "id": "layout_07",
+   "expected_flags": [
+    {
+     "type": "mixed_units",
+     "point_id": "D-4",
+     "row": 4,
+     "field": "current"
+    }
+   ],
+   "read": {
+    "header": {
+     "organisation": "Sample Works (invented)",
+     "equipment_tag": "D-415",
+     "equipment_type": "Surge drum",
+     "material": "Low alloy steel",
+     "unit": "mm",
+     "previous_date": "2021-02-16",
+     "current_date": "2025-03-19",
+     "required_thickness": "12.90"
+    },
+    "rows": [
+     {
+      "point_id": "D-1",
+      "location": "North side",
+      "nominal": "18.00",
+      "previous": "17.72",
+      "current": "17.34",
+      "printed_loss": "0.38"
+     },
+     {
+      "point_id": "D-2",
+      "location": "Bottom",
+      "nominal": "18.00",
+      "previous": "17.47",
+      "current": "17.37",
+      "printed_loss": "0.10"
+     },
+     {
+      "point_id": "D-3",
+      "location": "Seam 2",
+      "nominal": "18.00",
+      "previous": "17.73",
+      "current": "17.64",
+      "printed_loss": "0.09"
+     },
+     {
+      "point_id": "D-4",
+      "location": "Top",
+      "nominal": "18.00",
+      "previous": "17.82",
+      "current": "0.691 in",
+      "printed_loss": "0.27"
+     },
+     {
+      "point_id": "D-5",
+      "location": "Seam 1",
+      "nominal": "18.00",
+      "previous": "17.62",
+      "current": "17.26",
+      "printed_loss": "0.36"
+     }
+    ]
+   },
+   "misread": [],
+   "flags": [
+    [
+     "mixed_units",
+     "D-4",
+     "current",
+     3
+    ]
+   ],
+   "doubtful": 3,
+   "doubts": [
+    {
+     "row": null,
+     "field": "organisation",
+     "seen": [
+      null,
+      "Sample Works (invented)"
+     ],
+     "why": "The two readers disagree.",
+     "suggestion": null
+    },
+    {
+     "row": 3,
+     "field": "previous",
+     "seen": [
+      "17.82"
+     ],
+     "why": "The loss on the sheet is not previous minus current, so this reading may be wrong."
+    },
+    {
+     "row": 3,
+     "field": "current",
+     "seen": [
+      "0.691 in"
+     ],
+     "why": "The loss on the sheet is not previous minus current, so this reading may be wrong."
+    }
+   ],
+   "missing_flags": [],
+   "outcome": "stopped to ask",
+   "correct": true,
+   "why": "",
+   "seconds": {
+    "upload": 0.0,
+    "read (GLM-OCR)": 25.8,
+    "read (Gemma 4 12B)": 61.7,
+    "check": 0.0,
+    "confirm": 0.0
+   },
+   "total_seconds": 87.8,
+   "drafts": 0
+  },
+  {
+   "id": "layout_08",
+   "expected_flags": [
+    {
+     "type": "sudden_drop",
+     "point_id": "3A",
+     "row": 3,
+     "field": "current"
+    }
+   ],
+   "read": {
+    "header": {
+     "organisation": "Sample Works (invented)",
+     "equipment_tag": "C-63",
+     "equipment_type": "Column overhead line",
+     "material": "Stainless steel",
+     "unit": "in",
+     "previous_date": "2018-12-14",
+     "current_date": "2022-12-15",
+     "required_thickness": "0.280"
+    },
+    "rows": [
+     {
+      "point_id": "1A",
+      "location": "North side",
+      "nominal": "0.500",
+      "previous": "0.467",
+      "current": "0.446",
+      "printed_loss": "0.021"
+     },
+     {
+      "point_id": "2A",
+      "location": "Bottom",
+      "nominal": "0.500",
+      "previous": "0.453",
+      "current": "0.437",
+      "printed_loss": "0.016"
+     },
+     {
+      "point_id": "3A",
+      "location": "South side",
+      "nominal": "0.500",
+      "previous": "0.484",
+      "current": "0.339",
+      "printed_loss": "0.145"
+     },
+     {
+      "point_id": "4A",
+      "location": "Outlet nozzle",
+      "nominal": "0.500",
+      "previous": "0.459",
+      "current": "0.431",
+      "printed_loss": "0.028"
+     },
+     {
+      "point_id": "5A",
+      "location": "Seam 1",
+      "nominal": "0.500",
+      "previous": "0.460",
+      "current": "0.418",
+      "printed_loss": "0.042"
+     }
+    ]
+   },
+   "misread": [],
+   "flags": [
+    [
+     "sudden_drop",
+     "3A",
+     "current",
+     2
+    ]
+   ],
+   "doubtful": 0,
+   "doubts": [],
+   "missing_flags": [],
+   "outcome": "stopped to ask",
+   "correct": true,
+   "why": "",
+   "seconds": {
+    "upload": 0.0,
+    "read (GLM-OCR)": 21.4,
+    "read (Gemma 4 12B)": 59.0,
+    "check": 0.0,
+    "confirm": 0.0
+   },
+   "total_seconds": 80.8,
+   "drafts": 0
+  },
+  {
+   "id": "layout_09",
+   "expected_flags": [],
+   "read": {
+    "header": {
+     "organisation": "Sample Works (invented)",
+     "equipment_tag": "B-29",
+     "equipment_type": "Boiler feed line",
+     "material": "Carbon steel",
+     "unit": "in",
+     "previous_date": "2020-09-28",
+     "current_date": "2024-10-30",
+     "required_thickness": "0.400"
+    },
+    "rows": [
+     {
+      "point_id": "1A",
+      "location": "Seam 1",
+      "nominal": "0.625",
+      "previous": "0.612",
+      "current": "0.601",
+      "printed_loss": "0.011"
+     },
+     {
+      "point_id": "2A",
+      "location": "Inlet nozzle",
+      "nominal": "0.625",
+      "previous": "0.582",
+      "current": "0.565",
+      "printed_loss": "0.017"
+     },
+     {
+      "point_id": "3A",
+      "location": "South side",
+      "nominal": "0.625",
+      "previous": "0.574",
+      "current": "0.531",
+      "printed_loss": "0.043"
+     },
+     {
+      "point_id": "4A",
+      "location": "North side",
+      "nominal": "0.625",
+      "previous": "0.609",
+      "current": "0.575",
+      "printed_loss": "0.034"
+     },
+     {
+      "point_id": "5A",
+      "location": "Seam 2",
+      "nominal": "0.625",
+      "previous": "0.613",
+      "current": "0.577",
+      "printed_loss": "0.036"
+     }
+    ]
+   },
+   "misread": [],
+   "flags": [],
+   "doubtful": 0,
+   "doubts": [],
+   "missing_flags": [],
+   "outcome": "finished (B-29)",
+   "correct": true,
+   "why": "",
+   "seconds": {
+    "upload": 0.0,
+    "read (GLM-OCR)": 26.6,
+    "read (Gemma 4 12B)": 58.9,
+    "check": 0.0,
+    "confirm": 0.0,
+    "calculate": 0.0,
+    "draft (Gemma 4 12B)": 16.9,
+    "check draft": 0.0,
+    "edit": 0.0,
+    "approve": 0.0,
+    "files": 0.1
+   },
+   "total_seconds": 103.1,
+   "drafts": 1
+  }
+ ],
+ "summary": "32 of 32 correct. Every value was read correctly on 30 of 32 sheets. 2 values misread, 0 of them not flagged."
+}

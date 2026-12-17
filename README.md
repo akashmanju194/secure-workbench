@@ -148,20 +148,26 @@ gave a wrong value twice where there was none; Gemma never did. In two of the th
 cases with an instruction hidden in the passage, it changed the answer of all three chat
 models, so the app must not rely on a model to ignore one. The raw answers are in `evals/results/`.
 
-On 17 December 2026 the whole inspection job ran on the 13 invented development sheets, three of
-them handwritten, with every value confirmed exactly as it was read. All 13 came out right: 7 notes,
-and 6 stops on sheets that have a problem. Two values were misread, and both were flagged. A sheet
-took 88 to 181 seconds. Three scans with a hidden instruction were all flagged and stopped. The app
-was built with these sheets in view.
+### Inspection sheets
 
-**On ten unseen sheets, run once the same day, the app made no note at all.** It read the table on
-every sheet without a mistake, but left the equipment tag, unit, dates and required minimum empty, so
-it stopped and asked each time. Four of the sheets have a real problem, and the app found each one.
-The other six should have become notes. All 49 wrong values were empty cells, and each one was
-flagged. The script prints "10 of 10 correct" for this run, because its rule accepts a stop that the
-app's own misreading caused. That rule is too kind, and 4 of 10 is the fair count. The likely cause:
-code looks for "Name: value" in the text GLM-OCR gives, and finds nothing when a sheet is laid out
-another way. The first result is kept in `evals/results/`.
+Every sheet below is invented. In each run every value is confirmed exactly as it was read, with no
+person to help, and the files say so. A sheet with no problem counts only if it gives a right note. A
+sheet with a problem counts only if the app stops and raises every expected flag on the right row.
+
+| Sheets | Right | Every value read | Misread values |
+| --- | --- | --- | --- |
+| 32 development sheets, 18 December 2026 | 32 of 32: 20 notes and 12 stops | 30 of 32 sheets | 2, both flagged |
+| 3 scans with a hidden instruction, 18 December 2026 | 3 of 3, all flagged and stopped | 3 of 3 | None |
+| First unseen set, ten sheets, run once on 17 December 2026 | **4 of 10: no notes and 4 stops** | 0 of 10 | 49, all empty cells and all flagged |
+
+The app was built with the 32 development sheets in view, so their score says little about a new sheet.
+They include the ten sheets of the first unseen set, which are no longer unseen. Both misread values were on
+handwritten sheets. A development sheet took 81 to 125 seconds.
+
+In the first unseen run the app read every table but left the tag, unit, dates and required minimum
+empty, because code looked only for "Name: value" in GLM-OCR's text. The script printed "10 of 10" that
+day, because its rule then accepted a stop that the app's own misreading caused. The first result and the
+stricter marking are both kept in `evals/results/`.
 
 ## Folders
 
