@@ -14,7 +14,7 @@ from docx import Document
 from fastapi.testclient import TestClient
 
 from evals.run_jobs import ROOT, checked_files, main, mark_again, run_one, sheets_in, summary, wait, wrong_in_files
-from evals.run_scans import score
+from evals.run_scans import rows_beside, score, wrong_values
 from server.app import create_app
 from server.ollama import OllamaClient
 from server.readings import clean
@@ -86,6 +86,40 @@ class MarkingTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "which row P1 is"):  # The name alone is not enough.
             self.run_sheet(truth, [{k: v for k, v in wanted[1].items() if k != "row"}])
 
+    def test_rows_are_matched_by_their_place_and_not_only_by_name(self):
+        rows = copy.deepcopy(ROWS)
+        rows[2][0] = "P1"  # The first and the third point share a name, and the reader left out the first.
+        truth, read = clean(sheet(rows)), clean(sheet(rows[1:]))
+        self.assertEqual([None, 0, 1, 2], [n for _, n in rows_beside(truth["rows"], read["rows"])])
+        self.assertEqual({"missing"}, {w["row"] for w in wrong_values(truth, read)[0]})
+        read = clean(sheet([ROWS[1], ROWS[0], *ROWS[2:]]))  # Two rows the other way round are still the same rows.
+        self.assertEqual([], wrong_values(clean(sheet()), read)[0])
+
+    def test_a_flag_on_a_point_without_a_name_is_found_by_its_row(self):
+        rows = copy.deepcopy(ROWS)
+        rows[1][0] = None
+        self.readers.text, self.readers.form = sheet(rows), sheet(rows)
+        flag = {"type": "missing", "point_id": None, "row": 2, "field": "point_id"}
+        self.assertTrue(self.run_sheet(sheet(rows), [flag])["correct"])
+        self.assertEqual(["missing at a point with no name, row 2, location"], self.run_sheet(sheet(rows), [flag, {**flag, "field": "location"}])["missing_flags"])
+
+    def test_a_saved_run_is_compared_again_and_not_trusted(self):
+        truth = sheet()
+        truth["rows"][0]["printed_loss"] = "0.8"
+        self.both_read(0, printed_loss="0.8")
+        self.both_read(1, nominal="12.6")  # Wrong, and not flagged.
+        flag = {"type": "loss_mismatch", "point_id": "P1", "field": "printed_loss"}
+        saved = self.run_sheet(truth, [flag])
+        one = {"id": "one", "expected_flags": [flag], "sheet": clean(truth)}
+        again = mark_again({"sheets": [{**saved, "misread": [], "correct": True}]}, [one])[0]
+        self.assertEqual((False, "a misread value was not flagged"), (again["correct"], again["why"]))
+
+    def test_the_name_of_the_scan_may_hold_any_words(self):
+        one = {"id": "one", "file": self.folder / "read by a person.png", "expected_flags": [], "sheet": clean(sheet())}
+        one["file"].write_bytes(png())
+        result = run_one(self.client, one, None)
+        self.assertTrue(result["correct"], result["why"])
+
     def test_a_flag_on_a_row_the_app_did_not_read_is_missing(self):
         truth = sheet()
         truth["rows"][3]["printed_loss"] = "0.2"
@@ -146,9 +180,15 @@ class MarkingTests(unittest.TestCase):
 
         # A note that passes for a person's work is wrong too.
         pretend = files[name["txt"]].replace(b"confirmed automatically for a test", b"confirmed by a person")
-        self.assertEqual(["who confirmed the readings, in the log"], checked_files(clean(sheet()), words, {**files, name["txt"]: pretend}))
+        self.assertEqual(["who confirmed and approved it, in the log"], checked_files(clean(sheet()), words, {**files, name["txt"]: pretend}))
+        for old, new in [(b"No person approved the note.", b"A person approved the note."), (b"current 11.2, loss", b"current 11.3, loss"),
+                         (b"  Unit: mm", b"  Unit: in"), (b"long-term None", b"long-term 0.1")]:
+            self.assertIn(old, files[name["txt"]])
+            found = checked_files(clean(sheet()), words, {**files, name["txt"]: files[name["txt"]].replace(old, new)})
+            self.assertTrue(found and all("in the log" in one for one in found), found)
+        self.assertIn('"person confirmed" in the background of the note', checked_files(clean(sheet()), {**words, "background": words["background"] + " A person confirmed it."}, files))
         tables = lambda d: [t for t in d.tables if t.cell(0, 0).text == "Point"]
-        self.assertEqual(["who confirmed the readings, in the log", "the label or a fingerprint in the log"], checked_files(clean(sheet()), words, {**files, name["txt"]: b"EVIDENCE LOG"}))
+        self.assertEqual(["who confirmed and approved it, in the log", "the label or a fingerprint in the log"], checked_files(clean(sheet()), words, {**files, name["txt"]: b"EVIDENCE LOG"})[:2])
         fault = lambda found: [w for w in found if "fingerprint" not in w]
         self.assertEqual([], fault(changed("docx", lambda d: None)))
         self.assertEqual([], fault(changed("xlsx", lambda b: None)))

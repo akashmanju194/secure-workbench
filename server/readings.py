@@ -143,7 +143,8 @@ def clean(sheet: Dict[str, Any], keep: int = 0) -> Dict[str, Any]:
     rows = [{field: tidy(row.get(field)) for field in ROW} for row in sheet.get("rows") or []]
     rows = [row for n, row in enumerate(rows) if n < keep or any(row.values())]
     if header["required_thickness"]:  # ">= 14.1" and "14.1 min." are ways to write a minimum.
-        header["required_thickness"] = re.sub(r"^(?:\u2265|>=?|=|min\b\.?)\s*|\s*\bmin(?:imum)?\.?$", "", header["required_thickness"], flags=re.IGNORECASE) or None
+        # ">14.1" is not one of them, and the point in "min.5" may belong to the number.
+        header["required_thickness"] = re.sub(r"^(?:\u2265|>=|=|min(?:imum)?\.?(?=\s))\s*|\s*\bmin(?:imum)?\.?$", "", header["required_thickness"], flags=re.IGNORECASE) or None
     for place, field in [(header, "required_thickness"), *((row, field) for row in rows for field in NUMBERS)]:
         number, unit = measurement(place[field])
         # A unit the app cannot use stays beside its number, so that a change of unit cannot hide it.
@@ -234,6 +235,11 @@ def merge(first: Dict[str, Any], second: Optional[Dict[str, Any]]) -> Dict[str, 
     header = {}
     for field in HEADER:
         a, b = first["header"][field], second["header"][field]
+        if field in KEY_FACTS and UNREADABLE in (a, b):  # A reader that could not read it did not see a value.
+            a, b = (None if value == UNREADABLE else value for value in (a, b))
+            if a is b is None:
+                header[field] = UNREADABLE
+                continue
         agreed = both and same(field, a, b)
         header[field] = (a if agreed or None not in (a, b) or (not both and field in DESCRIPTIONS)
                          else (a or b) if field in DESCRIPTIONS else None)

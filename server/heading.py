@@ -11,6 +11,9 @@ places on the sheet give different values, none is taken. Nothing here guesses.
 
 import re
 import unicodedata
+from decimal import Decimal
+from functools import lru_cache
+from html import unescape
 from html.parser import HTMLParser
 from typing import Any, Dict, List, NamedTuple, Optional, Tuple
 
@@ -20,13 +23,13 @@ OTHER = "other"          # A label the app knows but does not need, such as the 
 EQUIPMENT = "equipment"  # "Equipment" or "Asset" alone. What stands beside it shows whether it is the tag or the type.
 
 _set = lambda words: frozenset(words.split())
-PREVIOUS = _set("previous prev prior last earlier former past preceding before old baseline")
-CURRENT = _set("current curr cur present latest this now today todays recent actual act")
-VISIT = _set("inspection inspections inspected survey surveyed visit reading readings examination examined exam check checked measurement "
+PREVIOUS = _set("previous prev prior last earlier former past preceding before old baseline previously")
+CURRENT = _set("current curr cur present latest this now today todays recent actual act currently")
+VISIT = _set("inspection insp inspections inspected survey surveyed visit reading readings examination examined exam check checked measurement "
              "measured test tested gauging gauged scan ut ultrasonic ndt nde date dates dated on done day made performed taken thickness most "
              "campaign round session assessment recorded read")
 SMALL = _set("the of for at a an and is are")
-LIMIT = _set("min minimum tmin treq required reqd req retirement retiring allowable permissible permitted limit limiting trequired acceptable allowed least lowest threshold needed")
+LIMIT = _set("min minimum tmin treq required reqd req retirement retiring allowable permissible permitted limit limiting trequired acceptable allowed least lowest threshold needed mawt renewal discard rejection")
 WALL = _set("thickness thk thick wall t value metal shell structural pressure design calculated mm in inch inches")
 THING = _set("equipment equip eqpt eqp eq asset item vessel line pipe piping tank unit circuit exchanger drum machine plant component boiler column tower reactor")
 GENERIC = _set("equipment equip eqpt eqp eq asset item vessel component")
@@ -34,6 +37,7 @@ MADE = THING - GENERIC | {"vessel"}  # Words that also end the name of a kind of
 NUMBER = _set("no nos number num nr id ident code ref reference identification identifier identity designation label mark name")
 KIND = _set("type service kind class category description duty function desc")
 MATERIAL = _set("material materials matl mat moc metal metallurgy")
+MADE_OF = ({"made", "of"}, {"made", "from"}, {"built", "of"}, {"built", "from"}, {"fabricated", "from"}, {"constructed", "of"})
 MEASURE = _set("unit units uom dimension dimensions measure measurement measurements thickness thicknesses reading readings values figures all "
                "measuring length numbers measured used given stated shown expressed recorded taken sheet table this on wall system data results")
 COMPANY = _set("organisation organization company owner client operator customer firm")
@@ -41,31 +45,51 @@ PLACE = _set("plant works site facility")
 # With any of these in it, a label is about something else.
 UNWANTED = _set("next due planned proposed report issue issued issuing calibration calibrated print printed drawing dwg serial file job order "
                 "page rev revision max maximum installation installed commissioned commissioning built manufacture manufactured design "
-                "procedure probe couplant instrument gauge inspector prepared approved reviewed signature remarks notes weather temperature")
+                "scheduled future submission submitted observed temp pressure procedure probe couplant instrument gauge inspector prepared approved reviewed signature remarks notes weather temperature")
 
 LOSS = _set("loss lost wastage thinning thinned reduction difference diff change delta wear drop decrease gone consumed removed")
 NOMINAL = _set("nominal nom design original orig initial ordered theoretical specified spec tnom asbuilt")
 POINT = _set("point pt pts spot tml cml station stn gridpoint tp mark marker node checkpoint")
-WHERE = _set("location loc position pos area place zone section region component part where description side site face elevation")
+WHERE = _set("location loc position pos area place zone section region component part where description side site face elevation course element feature segment surface detail")
 AROUND = _set("thickness thk thick wall reading readings value values t the of at on inspection survey visit date ut measured measurement metal "
               "corrosion since in by from total test measuring gauging name")
 
+VOCABULARY = (PREVIOUS | CURRENT | VISIT | SMALL | LIMIT | WALL | THING | NUMBER | KIND | MATERIAL | MEASURE | COMPANY | PLACE | UNWANTED
+              | LOSS | NOMINAL | POINT | WHERE | AROUND | _set("tag construction specified lower newest fabricated constructed"))
+
 DATE = re.compile(r"(?:(?:mon|tues?|wed(?:nes)?|thur?s?|fri|sat(?:ur)?|sun)(?:day)?[.,]?\s+)?("
-                  r"\d{4}\s?[-/.]\s?\d{1,2}\s?[-/.]\s?\d{1,2}|\d{1,2}\s?[-/.]\s?\d{1,2}\s?[-/.]\s?(?:\d{4}|\d{2})"
-                  r"|\d{1,2}(?:st|nd|rd|th)?[-/. ]*(?:MONTH)[a-z]*[-/., ]+(?:\d{4}|\d{2})|(?:MONTH)[a-z]*[-/. ]+\d{1,2}(?:st|nd|rd|th)?,?[-/ ]*\d{4}"
+                  r"\d{4}\s?[-/.]\s?\d{1,2}\s?[-/.]\s?\d{1,2}|\d{4} \d{1,2} \d{1,2}|\d{1,2}\s?[-/.]\s?\d{1,2}\s?[-/.]\s?(?:\d{4}|\d{2})"
+                  r"|\d{1,2}(?:st|nd|rd|th)?[-/. ]*(?:MONTH)[a-z]*[-/., ]*(?:\d{4}|\d{2})|(?:MONTH)[a-z]*[-/. ]+\d{1,2}(?:st|nd|rd|th)?,?[-/ ]*\d{4}"
                   r"|\d{4}[-/. ]+(?:MONTH)[a-z]*[-/. ]+\d{1,2})(?![\w/-]|\.\d)".replace("MONTH", "|".join(sorted({m[:3] for m in MONTHS}))), re.IGNORECASE)
 UNIT = re.compile(r"(?:millimet(?:re|er)s?|mm|inch(?:es)?|in)\b\.?(?:\s*\((?:mm|in|inch(?:es)?|millimet(?:re|er)s?)\.?\))?|[\"″”]", re.IGNORECASE)
-LIMIT_VALUE = re.compile(r"(?:[=:]|>=|≥)?\s*((?:\d{1,4}(?:\.\d{1,5})?|\.\d{1,5})(?:\s*(?:mm|inch(?:es)?|in|cm|mils?)\b\.?|\s*[\"″”])?)(?![\w./%-])", re.IGNORECASE)
+LIMIT_VALUE = re.compile(r"(?:=|>=|\u2265)?\s*((?:\d{1,4}(?:\.\d{1,5})?|\.\d{1,5})(?:\s*[(\[]?(?:mm|inch(?:es)?|in|cm|mils?)\b\.?[)\]]?|\s*[\"\u2033\u201d])?)(?![\w./%-])", re.IGNORECASE)
 CODE = re.compile(r"(?=[A-Za-z0-9./_-]*\d)(?=[0-9./_-]*[A-Za-z])[A-Za-z0-9](?:[A-Za-z0-9./_-]*[A-Za-z0-9])?|[A-Za-z]{1,4} \d{1,6}[A-Za-z]?(?![\w.])")
 NAMED = re.compile(r"\b(works|ltd|limited|company|inc|corp|corporation|plant|refinery|industries)\b", re.IGNORECASE)
 SAMPLE = re.compile(r"[\s|,-]+invented sample\b[^)]*$", re.IGNORECASE)
 
 
+@lru_cache(maxsize=4096)
+def split_word(word: str) -> Tuple[str, ...]:
+    """"previousreading" as ("previous", "reading"), when a reader left out the spaces. Other words stay whole."""
+    if word in VOCABULARY or len(word) < 4:
+        return (word,)
+    ends: Dict[int, Tuple[str, ...]] = {0: ()}
+    for end in range(1, len(word) + 1):
+        for start in sorted(ends):
+            part = word[start:end]
+            if part in VOCABULARY and (len(part) > 2 or part in ("no", "id", "pt", "ut") or (part == "of" and start) or (part == "in" and end == len(word)) or (part == "t" and start == 0)):
+                ends[end] = ends[start] + (part,)
+                break
+    return ends.get(len(word), (word,))
+
+
 def words_of(text: str) -> List[str]:
     plain = unicodedata.normalize("NFKC", text).lower().replace("'", "").replace("’", "").replace("#", " no ")
-    return re.findall(r"[a-z]+", plain)
+    plain = re.sub("[\u03b4\u2206]", " delta ", plain)
+    return [part for word in re.findall(r"[a-z]+", plain) for part in split_word(word)]
 
 
+@lru_cache(maxsize=8192)
 def field_of(label: str) -> Optional[str]:
     """What a label asks for, or None if it is not a label this app knows."""
     if len(label) > 60 or re.search(r"\d", label):
@@ -74,21 +98,28 @@ def field_of(label: str) -> Optional[str]:
     words = set(order)
     if not words:
         return None
+    if set(words_of(label)) in MADE_OF:
+        return "material"
     last = order[-1]  # "Material type" is a label. "Type Material" is two, and in "Material Pipe" the second word is the value.
     known = PREVIOUS | CURRENT | VISIT | LIMIT | WALL | THING | NUMBER | KIND | MATERIAL | MEASURE | COMPANY | PLACE
     if words & UNWANTED and not words & LIMIT:
         return OTHER if words <= known | UNWANTED | {"by"} else None
     if words & {"least", "lowest"} and not words & {"allowable", "allowed", "permissible", "permitted", "acceptable", "required"}:
         return None  # This may be the lowest reading.
-    if words & LIMIT and words <= LIMIT | WALL and (words & {"min", "minimum", "tmin", "treq", "trequired", "required", "reqd", "req", "retirement", "limit", "threshold", "needed"}
+    if words == {"lower", "limit"} or words & {"least", "lowest"} and words & {"allowable", "allowed", "permissible", "permitted", "acceptable"} and words <= LIMIT | WALL:
+        return "required_thickness"
+    if words & LIMIT and words <= LIMIT | WALL | {"specified"} and (words & {"min", "minimum", "tmin", "mawt", "renewal", "discard", "rejection", "treq", "trequired", "required", "reqd", "req", "retirement", "limit", "threshold", "needed"}
                                                     or words & {"thickness", "thk", "wall"}) and ("pressure" not in words or words & {"thickness", "thk"}):
         return "required_thickness"
     if words <= PREVIOUS | CURRENT | VISIT:
         when = bool(words & PREVIOUS), bool(words & CURRENT)
         if any(when):
             return None if all(when) else "previous_date" if when[0] else "current_date"
-    if words <= VISIT and words & {"date", "dated", "inspected", "surveyed", "examined"}:
+    if words <= VISIT and (words & {"date", "dated", "inspected", "surveyed", "examined"} or "on" in words and words & {"measured", "tested", "checked", "gauged", "performed", "done", "taken"}) \
+            or words & {"new", "newest"} and words & VISIT and words <= VISIT | {"new", "newest"}:
         return "current_date"
+    if words in ({"identification"}, {"identifier"}, {"object", "no"}):
+        return "equipment_tag"
     if words & KIND and words & VISIT:
         return OTHER if words <= KIND | VISIT else None
     if "tag" in words and words <= THING | NUMBER | {"tag"} and (last == "tag" or last in NUMBER):
@@ -105,26 +136,29 @@ def field_of(label: str) -> Optional[str]:
         return "material"
     if (words & {"unit", "units", "uom", "dimension", "dimensions"} or re.search(r"\bin\W*$", label, re.IGNORECASE) and words != {"in"}) and words <= MEASURE | {"in"}:
         return "unit"
+    if words & {"owner", "operator"} and words <= COMPANY | PLACE | GENERIC | {"name"}:
+        return "organisation"
     if words <= COMPANY | PLACE | {"name"} and (len(words - {"name"}) == 1 or len(words - {"name"}) > 1 and "/" in label):
         return "organisation"
     return None
 
 
+@lru_cache(maxsize=8192)
 def column_of(heading: str) -> Optional[str]:
     """Which column of the readings a heading names. Dates and units in it do not matter."""
     words = words_of(without_unit(DATE.sub(" ", heading))[0])
     joined, rest = "".join(words), set(words) - AROUND
-    if joined in ("no", "sno", "srno", "slno", "number", "item", "id", "ref", "reference", "label", "spotno", "no."):
+    if joined in ("no", "sno", "srno", "slno", "number", "item", "id", "ref", "reference", "label", "spotno", "tag", "code", "gaugepoint", "locid", "locno"):
         return "point_id"
-    if joined in ("new", "asbuilt", "asnew"):
+    if joined in ("new", "asbuilt", "asnew", "newwall", "newthickness", "newthk", "whennew"):
         return "nominal"
-    if joined in ("measured", "reading", "found", "actual", "measuredthickness", "newreading"):
+    if joined in ("measured", "reading", "found", "actual", "measuredthickness", "newreading", "remaining", "remainingwall", "remainingthickness", "remainingthk", "asfound"):
         return "current"
     if joined in ("metalloss", "corrosion"):
         return "printed_loss"
     if not rest:
         return None
-    if rest & PREVIOUS and rest & CURRENT and rest <= PREVIOUS | CURRENT | LOSS | {"minus", "less"} and (rest & LOSS or rest & {"minus", "less"}):
+    if rest & PREVIOUS and rest & CURRENT and rest <= PREVIOUS | CURRENT | LOSS | {"minus", "less"} and (rest & LOSS or rest & {"minus", "less"} or re.search(r"\w\W* [-–−] \w", heading)):
         return "printed_loss"
     if rest & LOSS and rest <= LOSS | PREVIOUS | {"walls"}:
         return "printed_loss" if not rest & PREVIOUS or "since" in words else None
@@ -134,7 +168,7 @@ def column_of(heading: str) -> Optional[str]:
         return "previous"
     if rest <= CURRENT | {"time", "found"}:
         return "current"
-    if rest & WHERE and rest <= WHERE | POINT | {"equipment", "vessel"}:
+    if rest & WHERE and rest <= WHERE | POINT | {"equipment", "vessel", "tank", "line", "pipe"}:
         return "location"
     if rest <= POINT | {"no", "id", "number", "ref", "reference", "location", "position", "grid", "check"}:
         return "point_id"
@@ -162,6 +196,48 @@ class Cell(NamedTuple):
         return " ".join(self.lines)
 
 
+def columns_in(heading: List[str]) -> Optional[List[Optional[str]]]:
+    """The field of each column, or None if this is not the heading of the readings."""
+    fields = [column_of(cell) for cell in heading]
+    if fields.count("point_id") > 1:  # A running number beside the name of the point.
+        counts = [f == "point_id" and "".join(words_of(cell)) in ("no", "sno", "srno", "slno", "number", "item") for f, cell in zip(fields, heading)]
+        if counts.count(True) == fields.count("point_id") - 1:
+            fields = [None if count else f for f, count in zip(fields, counts)]
+    if "point_id" not in fields and fields.count("location") == 2:  # "Position" beside "Zone".
+        place = [n for n, cell in enumerate(heading) if fields[n] == "location" and set(words_of(cell)) <= {"position", "pos", "loc", "location"}]
+        if len(place) == 1:
+            fields[place[0]] = "point_id"
+    if "current" not in fields:  # "Old" and "New", with or without the nominal thickness beside them.
+        new = [n for n, cell in enumerate(heading) if fields[n] == "nominal" and words_of(cell)[:1] == ["new"]]
+        if len(new) == 1 and "previous" in fields:
+            fields[new[0]] = "current"
+    # Two columns named by nothing but a date, as in "2021-03-12" or "2021 reading": the later one is the current reading.
+    if "previous" not in fields:
+        dated = sorted((day, n) for n, cell in enumerate(heading) if (day := when(cell)))
+        if len(dated) == 2 and dated[0][0] < dated[1][0]:
+            fields[dated[0][1]], fields[dated[1][1]] = "previous", "current"
+    known = [f for f in fields if f]
+    return fields if "current" in known and len(known) >= 3 and len(set(known)) == len(known) else None
+
+
+def when(heading: str) -> Optional[str]:
+    """The date of a column that is named by a date, a month or a year and nothing else that tells which reading it is."""
+    if found := DATE.search(heading):
+        day, rest = iso_date(found[1]), DATE.sub(" ", heading)
+    elif found := re.search(r"\b([A-Za-z]{3,9})?[ .'-]*((?:19|20)\d{2})\b", heading):
+        month = MONTHS.get((found[1] or "").lower(), 0)
+        day, rest = f"{found[2]}-{month:02}", heading[:found.start(1 if month else 2)] + " " + heading[found.end():]
+    else:
+        return None
+    return day if not set(words_of(without_unit(rest)[0])) - AROUND else None
+
+
+def is_subheading(row: List["Cell"]) -> bool:
+    """A row that holds only dates and units, below the names of the columns."""
+    full = [cell.text for cell in row if cell.lines]
+    return bool(full) and all(DATE.fullmatch(text) or unit_of(text) for text in full)
+
+
 class Pieces(HTMLParser):
     """HTML as a list of lines and tables. Nothing in it is run, and no tag is kept."""
 
@@ -179,7 +255,10 @@ class Pieces(HTMLParser):
 
     def close_cell(self) -> None:
         if self.cell:
-            self.table[-1].append(Cell(self.flush(), *self.cell))
+            lines = self.flush()
+            if any(re.search(r"<[/A-Za-z]", line) for line in lines):  # A broken tag, so what the cell says is not sure.
+                lines = ("unreadable",)
+            self.table[-1].append(Cell(lines, *self.cell))
             self.cell = None
 
     def handle_starttag(self, tag, attrs):
@@ -195,7 +274,7 @@ class Pieces(HTMLParser):
                 self.table.append([])
             self.text = [""]
             spans = [dict(attrs).get(name) or "1" for name in ("colspan", "rowspan")]
-            self.cell = tuple(min(int(n), 60) if n.isascii() and n.isdigit() and int(n) else 1 for n in spans)
+            self.cell = tuple(min(int(n), 60) if n.isascii() and n.isdigit() and len(n) < 4 and int(n) else 1 for n in spans)
         elif tag in ("br", "p", "div", "li", "h1", "h2", "h3"):
             self.text.append("")
 
@@ -220,7 +299,8 @@ def tidy_line(line: str) -> str:
     """One line without the marks of Markdown or a form's dotted lines. A wide gap between two parts is kept as a tab."""
     line = re.sub(r"\*\*|^\s*#+\s|\$|\\(?:text|mathrm)\b", " ", line)
     line = re.sub(r"[._…]{3,}|_{2,}|\t|\s{3,}|\s\|\s", "\t", line.strip())
-    return "\t".join(filter(None, (tidy(part) for part in line.split("\t")))).strip(" |*")
+    # Two gaps side by side stay, because between them is an empty cell.
+    return "\t".join(tidy(unescape(part)) or "" for part in line.split("\t")).strip(" |*\t")
 
 
 def pieces_of(text: str) -> List[Any]:
@@ -240,7 +320,7 @@ def pieces_of(text: str) -> List[Any]:
         for line in re.sub(r"</?(?:p|div|br|center|li|ul|h\d)\b[^<>]*>", "\n", part, flags=re.IGNORECASE).splitlines():
             line = re.sub(r"</?[a-z][^<>]*>", " ", line, flags=re.IGNORECASE).strip()
             if line.startswith("|"):
-                cells = [cell.strip() for cell in line.strip("|").split("|")] if line.endswith("|") else [cell.strip() for cell in line[1:].split("|")]
+                cells = [cell.strip() for cell in line[1:-1 if line.endswith("|") and len(line) > 1 else None].split("|")]
                 if not all(re.fullmatch(r":?-+:?", cell) for cell in cells):
                     pipes.append([Cell((tidy_line(cell),) if tidy_line(cell) else ()) for cell in cells])
                 continue
@@ -256,22 +336,34 @@ def pieces_of(text: str) -> List[Any]:
 
 # Values
 
-def take(field: str, text: Optional[str]) -> Optional[Dict[str, str]]:
+def take(field: str, text: Optional[str], label: str = "") -> Optional[Dict[str, str]]:
     """The fact in the text after a label, if the text is what the label asks for: {field: value}."""
-    text = re.sub(r"^\s*\((?:mm|in|inch|inches)\.?\)", "", (text or "").replace("\t", " ")).strip(" ,;|:=!-\u2013\u2014")
+    text = re.sub(r"^(?:[\s,;|:=!]|[-\u2013\u2014](?!\s*[\d.]))+|[\s,;|:=!\u2013\u2014-]+$", "", (text or "").replace("\t", " "))
     if not text or "<" in text or field == OTHER:
         return None
+    if field == "unit":
+        text = re.sub(r"^[(\[]([^()\[\]]*)[)\]]$", r"\1", text)
+        found = UNIT.match(text)
+        return found and unit_of(found[0]) and ends(text[found.end():]) and {field: unit_of(found[0])} or None
+    named = re.match(r"\s*\((mm|in|inch|inches)\.?\)\s*[:=]?\s*", text, re.IGNORECASE)  # "Required min. (mm) 6.0" names the unit first.
+    text = text[named.end():] if named else text
     if field in ("previous_date", "current_date"):
         found = DATE.match(text)
-        return found and {field: re.sub(r"\s*([-/])\s*", r"\1", found[1])}
-    if field == "unit":
-        found = UNIT.match(text)
-        return found and ends(text[found.end():]) and {field: unit_of(re.sub(r"\(.*", "", found[0])) or found[0]} or None
+        rest = text[found.end():] if found else ""
+        if not found or DATE.search(rest) or re.match(r"\s*(?:[/&+]|(?:to|or|and)\b)", rest):  # Two dates are not one.
+            return None
+        return {field: re.sub(r"\s*([-/])\s*", r"\1", found[1])}
     if field == "required_thickness":
         found = LIMIT_VALUE.match(text)
-        return found and ends(text[found.end():]) and {field: found[1]} or None
+        if not found or not ends(re.sub(r"^\s*min(?:imum)?\b\.?", "", text[found.end():], flags=re.IGNORECASE)):
+            return None
+        number, own = re.match(r"[\d.]+", found[1])[0], unit_text(found[1])
+        units = {unit_of(unit) or unit.lower() for unit in (own, named[1] if named else "", without_unit(label)[1]) if unit}
+        return {field: " ".join([number, *units])} if len(units) < 2 else None
     if field in ("equipment_tag", EQUIPMENT):
         first = CODE.match(text)
+        if re.search(r"\d\.\d+(?!\S*[A-Za-z])", text[first.end() if first else 0:]):
+            return None  # A line of readings.
         if first and not DATE.match(text):
             rest = text[first.end():]
             kind = (re.match(r"\s*,\s*(.{3,})$", rest) or re.match(r"(?:\s[-\u2013/]\s|\s*\()\s*([^\d()]{3,})\)?\s*$", rest))
@@ -281,7 +373,8 @@ def take(field: str, text: Optional[str]) -> Optional[Dict[str, str]]:
                 return {"equipment_tag": text}
             return {"equipment_tag": first[0]}
         if field == "equipment_tag":
-            return {field: text} if re.fullmatch(r"[A-Z0-9][A-Z0-9 ./_-]{0,15}", text) and field_of(text) is None else None
+            return {field: text} if re.fullmatch(r"[A-Z0-9][A-Z0-9 ./_-]{0,15}", text) and re.search("[A-Z]", text) \
+                and field_of(text) is None and column_of(text) is None else None
         last = re.fullmatch(r"([^\d]{3,}?)[\s,(-]+(" + CODE.pattern + r")\)?", text)
         if last:
             return {"equipment_type": last[1].strip(), "equipment_tag": last[2]}
@@ -292,8 +385,15 @@ def take(field: str, text: Optional[str]) -> Optional[Dict[str, str]]:
 
 
 def ends(rest: str) -> bool:
-    """Whether a value is over: nothing follows it, or something that is clearly not part of it."""
-    return not rest.strip() or re.match(r"\s*[,;|()]|\s+[A-Z]", rest) is not None
+    """Whether a value is over: nothing follows it, or a new word or remark that is clearly not part of it."""
+    if re.match(r"\s*(?:MPa|kPa|Pa|N|K|C|F|PSI|Bar)\b", rest):
+        return False
+    return not rest.strip() or re.match(r"\s*[;|.,]?\s*\((?![^)]*\d)|\s*[;|]?\s+[A-Z]|\s*[;|.]\s*$", rest) is not None
+
+
+def unit_text(value: str) -> str:
+    """The unit written after a number, or ""."""
+    return re.sub(r"^[\d.]+|[\s()\[\].]", "", value)
 
 
 class Label(NamedTuple):
@@ -327,9 +427,14 @@ def labels_in(line: str) -> Tuple[List[str], List[Label]]:
         while longest and n not in starts and longest.start < longest.end - 1 and words_of(words[longest.start]) and \
                 words_of(words[longest.start])[0] in MADE and field_of(" ".join(words[longest.start + 1:longest.end])) == longest.field:
             longest = longest._replace(start=longest.start + 1)
-        before = words_of(words[n - 1]) if n and n not in starts and not words[n - 1].endswith(":") else []
-        if longest and set(before) & UNWANTED and longest.field != OTHER:
-            longest = longest._replace(field=OTHER)  # "Next inspection" and "Max. limit" ask for something else.
+        if longest and longest.field in ("previous_date", "current_date", "required_thickness"):
+            # In "Next scheduled inspection" or "Observed minimum" the words before the label change what it asks for.
+            begin = max([s for s in starts if s <= longest.start] + [labels[-1].end if labels else 0])
+            before = [w for w in words[begin:longest.start] if re.search(r"[A-Za-z]{2}", w)]
+            after_label = bool(labels) and begin == labels[-1].end
+            joined = after_label and begin == longest.start and labels[-1].field == OTHER and not labels[-1].colon  # "Design pressure (min)"
+            if joined or before and (not after_label and longest.colon or set(words_of(" ".join(before))) & UNWANTED):
+                longest = longest._replace(field=OTHER)
         if longest and (longest.colon or stands_alone(words, starts, longest, labels)):
             labels.append(longest)
             n = longest.end
@@ -343,9 +448,13 @@ def labels_in(line: str) -> Tuple[List[str], List[Label]]:
 def only_labels(words: List[str]) -> List[Label]:
     """The labels of a line that holds nothing but two or more of them, such as "Tag no. Type Unit". Each may come once."""
     best: List[Label] = []
+    steps = 0
 
     def split(n: int, labels: List[Label]) -> None:
-        nonlocal best
+        nonlocal best, steps
+        steps += 1
+        if steps > 3000 or sum(one.field == OTHER for one in labels) > 3:  # A line like this holds no heading worth the time.
+            return
         if n == len(words):
             if len(labels) > 1 and (not best or len(labels) < len(best)):
                 best = labels
@@ -366,8 +475,8 @@ def stands_alone(words, starts, label: Label, before: List[Label]) -> bool:
     if label.start in starts and (label.end == len(words) or label.end in starts):
         return True
     strict = label.field not in ("equipment_type", "material", "organisation", EQUIPMENT, OTHER)
-    if strict:
-        return bool(take(label.field, after))
+    if strict:  # Another date further on may belong to the next label, so here only the first one counts.
+        return bool(DATE.match(after) if label.field.endswith("_date") else take(label.field, after))
     if label.field == EQUIPMENT:
         return label.start in starts and "equipment_tag" in (take(EQUIPMENT, after) or {})
     several = label.end - label.start > 1 or words_of(words[label.start])[0] in MATERIAL - {"metal", "mat"}
@@ -384,23 +493,24 @@ class Facts:
         for field, value in (found or {}).items():
             self.seen.setdefault(field, []).append((sure, value))
 
-    def settled(self) -> Dict[str, str]:
-        """One value for each fact. Values that differ cancel each other, except in a description."""
-        facts = {}
+    def settled(self) -> Tuple[Dict[str, str], List[str]]:
+        """One value for each fact, and the facts with values that differ. Those cancel each other."""
+        facts, conflicts = {}, []
         for field, values in self.seen.items():
             values = [v for sure, v in values if sure] or [v for _, v in values]
-            if field in ("organisation", "equipment_type", "material") or all(alike(field, values[0], v) for v in values):
-                facts[field] = values[0]
-        return facts
+            if all(alike(field, a, b) for a in values for b in values):
+                facts[field] = max(values, key=len) if field == "required_thickness" else values[0]  # The one that names its unit.
+            else:
+                conflicts.append(field)
+        return facts, conflicts
 
 
 def alike(field: str, a: str, b: str) -> bool:
     if field in ("previous_date", "current_date"):
         return (iso_date(a) or a) == (iso_date(b) or b)
-    if field == "required_thickness":  # "6.0" and "6.0 mm" are the same value.
-        number = lambda text: re.match(r"[\d.]+", text)[0]
-        units = {unit_of(text[len(number(text)):]) for text in (a, b)} - {None}
-        return float(number(a)) == float(number(b)) and len(units) < 2
+    if field == "required_thickness":  # "6.0" and "6.0 mm" may be the same value. "6.0 mm" and "6.0 cm" are not.
+        number = lambda text: Decimal(re.match(r"[\d.]+", text)[0])
+        return number(a) == number(b) and len({unit_text(text) for text in (a, b)} - {""}) < 2
     return same(field, a, b)
 
 
@@ -421,6 +531,11 @@ def clear_limit(label: str) -> bool:
 
 def facts_in(*texts: str) -> Dict[str, str]:
     """Every heading fact in one reader's answers about a sheet. A fact that is not clearly there is left out."""
+    return facts_and_conflicts(*texts)[0]
+
+
+def facts_and_conflicts(*texts: str) -> Tuple[Dict[str, str], List[str]]:
+    """The same, and the names of the facts for which the sheet gives two values."""
     facts = Facts()
     for text in texts:
         below, lines = False, []
@@ -462,6 +577,9 @@ def heading_lines(lines: List[str]) -> set:
 
 
 def from_lines(facts: Facts, lines: List[str], below: bool) -> bool:
+    for n in range(len(lines) - 1, 0, -1):  # "Minimum required" with "(mm)" on the line below it.
+        if re.fullmatch(r"[(\[](?:in )?(?:mm|in|inch|inches)\.?[)\]]:?", lines[n], re.IGNORECASE) and only_label(lines[n - 1]):
+            lines = [*lines[:n - 1], f"{lines[n - 1]} {lines[n]}", *lines[n + 1:]]
     columns = heading_lines(lines)
     waiting: List[Tuple[str, str]] = []  # Labels whose value has not come yet: (field, the label itself).
     n = 0
@@ -482,7 +600,7 @@ def from_lines(facts: Facts, lines: List[str], below: bool) -> bool:
             name = " ".join(words[label.start:label.end])
             value = " ".join(words[label.end:labels[k + 1].start if k + 1 < len(labels) else len(words)])
             if value.strip(" |,;:"):
-                add(label.field, name, take(label.field, value), n)
+                add(label.field, name, take(label.field, value, name), n)
             elif len(labels) == 1 and label.start == 0:
                 alone.append((label.field, name))
         if len(labels) > 1 and labels[0].start == 0 and labels[-1].end == len(words) and all(a.end == b.start for a, b in zip(labels, labels[1:])) \
@@ -502,7 +620,7 @@ def from_lines(facts: Facts, lines: List[str], below: bool) -> bool:
         while k < len(lines) and len(values) < len(waiting) and not labels_in(lines[k])[1] and k not in columns:
             values.append(lines[k])
             k += 1
-        found = [take(field, value) for (field, _), value in zip(waiting, values)]
+        found = [take(field, value, name) for (field, name), value in zip(waiting, values)]
         if len(values) == len(waiting) and all(f or field == OTHER for f, (field, _) in zip(found, waiting)):
             for (field, name), one in zip(waiting, found):
                 add(field, name, one, at)
@@ -510,7 +628,7 @@ def from_lines(facts: Facts, lines: List[str], below: bool) -> bool:
             # Some value is empty on the sheet. The first one is used only if a single label can want it and stands right above it.
             fits = [k for k, (field, _) in enumerate(waiting) if take(field, values[0])]
             if fits == [len(waiting) - 1]:
-                add(*waiting[-1], take(waiting[-1][0], values[0]), at if len(waiting) == 1 else n - 1)
+                add(*waiting[-1], take(waiting[-1][0], values[0], waiting[-1][1]), at if len(waiting) == 1 else n - 1)
     if "organisation" not in facts.seen:
         for line in lines:
             name = SAMPLE.sub("", line.split("\t")[0])
@@ -566,6 +684,8 @@ def only_label(line: str) -> Optional[Tuple[str, str]]:
 
 def is_heading(row: List[Cell]) -> bool:
     named = [column_of(cell.text) for cell in row]
+    if columns_in([cell.text for cell in row]):
+        return True
     return len(set(named) - {None}) >= 3 and bool({"nominal", "printed_loss", "point_id"} & set(named)) and bool({"current", "previous"} & set(named))
 
 
@@ -574,10 +694,13 @@ def from_table(facts: Facts, rows: List[List[Cell]], below: bool) -> bool:
     for r, row in enumerate(rows):
         if is_heading(row):
             inside = True
-            for cell in row:
-                field = {"previous": "previous_date", "current": "current_date"}.get(column_of(cell.text))
-                if field and (found := DATE.search(cell.text)):
-                    facts.add({field: found[1]})
+            columns = columns_in([cell.text for cell in row]) or [column_of(cell.text) for cell in row]
+            below_it = rows[r + 1] if r + 1 < len(rows) and len(rows[r + 1]) == len(row) and is_subheading(rows[r + 1]) else []
+            for cells in (row, below_it):
+                for column, cell in zip(columns, cells):
+                    field = {"previous": "previous_date", "current": "current_date"}.get(column)
+                    if field and (found := DATE.search(cell.text)):
+                        facts.add({field: found[1]})
             continue
         full = [cell for cell in row if cell.lines]
         if not full:
@@ -586,7 +709,7 @@ def from_table(facts: Facts, rows: List[List[Cell]], below: bool) -> bool:
             # A fact below the readings but in the same table: a clear label and one value, or one sentence.
             field = field_of(full[0].text)
             if len(full) == 2 and field and (field != "required_thickness" or clear_limit(full[0].text)):
-                facts.add(take(field, full[1].text), is_sure(field, full[0].text))
+                facts.add(take(field, full[1].text, full[0].text), is_sure(field, full[0].text))
             elif len(full) == 1:
                 from_lines(facts, list(full[0].lines), True)
             continue
@@ -604,10 +727,10 @@ def from_table(facts: Facts, rows: List[List[Cell]], below: bool) -> bool:
             right = row[c + 1] if c + 1 < len(row) else None
             under = cell_under(rows, r, c)
             first, second = (right, under) if turns else (under, right)
-            found = first and take(named[c], first.text)
+            found = first and take(named[c], first.text, cell.text)
             # An empty cell where the value belongs means that the sheet gives none.
             if not found and (first is None or first.lines) and named[c] not in ("equipment_type", "material", "organisation", EQUIPMENT, OTHER):
-                found = second and take(named[c], second.text)
+                found = second and take(named[c], second.text, cell.text)
             facts.add(found or None, is_sure(named[c], cell.text))
     return below or inside
 

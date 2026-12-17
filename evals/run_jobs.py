@@ -34,6 +34,7 @@ import hashlib
 import io
 import json
 import math
+import re
 import subprocess
 import tempfile
 import time
@@ -45,17 +46,23 @@ import openpyxl
 from docx import Document
 from fastapi.testclient import TestClient
 
-from evals.run_scans import answers, as_text, wrong_values
+from evals.run_scans import answers, as_text, rows_beside, wrong_values
 from evals.second_formula import second_formula
 from server import note
 from server.app import create_app
-from server.readings import pair_rows, plain
+from server.readings import HEADER, plain
 from server.tools.checks import METHOD_LABEL
 from tests.sheet_formulas import Sheet
 
 ROOT = Path(__file__).resolve().parent
 RESULTS = ROOT / "results"
 TIME_LIMIT = 15 * 60  # Seconds for one step of the app, which takes about two minutes.
+
+
+AUTOMATIC = "The readings were confirmed automatically for a test. No person compared them with the scan."
+BY_PERSON = re.compile(r"by (?:a|the|one) (?:person|user|engineer|inspector)|\b(?:a|the|one) (?:person|user|engineer|inspector) (?:has |had )?(?:confirm|approv|check|accept|verif|review|compar)\w*ed\b", re.IGNORECASE)
+DONE = re.compile(r"\b(?:has|have|had|was|were|is|are) (?:already )?(?:been )?(?:confirmed|approved|verified|signed|accepted|authori[sz]ed|certified|reviewed)\b|"
+                  r"\b(?:person|user|engineer|inspector) (?:has |had )?(?:confirmed|approved|verified|signed|accepted|reviewed)\b", re.IGNORECASE)
 
 
 def sheets_in(folder, path):
@@ -136,7 +143,7 @@ def differs(name, shown, wanted):
     return [f"{b!r} in the {name}, which shows {a!r}" for one, other in zip(shown, wanted) for a, b in zip(one, other) if not agrees(a, b)]
 
 
-def wrong_in_files(sheet, words, files):
+def wrong_in_files(sheet, words, files, source=""):
     """What in the finished files does not match the sheet and the second formula. The sheet must hold the true values."""
     by_kind = {name.rsplit(".")[-1]: data for name, data in files.items()}
     if set(by_kind) != {"docx", "xlsx", "txt"}:
@@ -189,22 +196,41 @@ def wrong_in_files(sheet, words, files):
     if any(METHOD_LABEL not in [c.value for r in page.iter_rows() for c in r] for page in book):
         wrong.append("the label about the method in the Excel file")
 
-    # An automated run must not pass for a person's work, in any of the three files.
+    # An automated run must not pass for a person's work, in any of the three files or in the words of the note.
+    # The name of the scan is left out of the search, because it may hold any words.
     log = by_kind["txt"].decode("utf-8")
     pages = "\n".join(str(c.value) for page in book for r in page.iter_rows() for c in r if c.value is not None)
-    for name, shown in [("Word file", everything), ("Excel file", pages), ("log", log)]:
-        if "confirmed automatically for a test" not in shown or "by a person" in shown.lower():
-            wrong.append(f"who confirmed the readings, in the {name}")
+    for name, shown, needed in [("Word file", everything + "\n" + "\n".join(p.text for s in document.sections for p in [*s.header.paragraphs, *s.footer.paragraphs]),
+                                 ["NO PERSON APPROVED IT"]), ("Excel file", pages, []), ("log", log, ["No person approved the note."])]:
+        if any(text not in shown for text in [AUTOMATIC, *needed]) or BY_PERSON.search(shown.replace(source, "") if source else shown):
+            wrong.append(f"who confirmed and approved it, in the {name}")
+    wrong += [f"\"{claim.group()}\" in the {part} of the note" for part, text in words.items() for claim in [DONE.search(text)] if claim]
 
     # The log
     if METHOD_LABEL not in log or any(hashlib.sha256(by_kind[kind]).hexdigest() not in log for kind in ("docx", "xlsx")):
         wrong.append("the label or a fingerprint in the log")
+    wrong += wrong_in_log(sheet, true, log)
     return wrong
 
 
-def checked_files(sheet, words, files):
+def wrong_in_log(sheet, true, log):
+    """Every fact, reading and result in the log that is not what it should be."""
+    facts, _, readings = log.partition("\nCONFIRMED FACTS\n")[2].partition("\nCONFIRMED READINGS AND RESULTS")
+    readings = readings.partition("\nLIMITS FOR FLAGS")[0]
+    show = lambda value: "(empty)" if value is None else str(value)
+    wrong = [f"{name} in the log" for field, name in HEADER.items() if f"  {name}: {show(sheet['header'][field])}" not in facts.splitlines()]
+    number = r"(\(empty\)|None|-?[\d.]+(?:e-?\d+)?)"
+    found = [list(one) for one in re.findall(rf"^  (.+): nominal {number}, previous {number}, current {number}, loss {number} (\w+)\n"
+                                             rf"      short-term {number}, long-term {number}, used {number} (\w+)/yr, remaining life {number} years$", readings, re.MULTILINE)]
+    unit = sheet["header"]["unit"]
+    wanted = [[f"{r['point_id']}, {show(r['location'])}", show(r["nominal"]), r["previous"], r["current"], r["loss"], unit, r["short_term"], "None",
+               r["governing"], unit, show(r["remaining_years"]).replace("(empty)", "None")] for r in true]
+    return wrong + differs("readings and results in the log", found, wanted)
+
+
+def checked_files(sheet, words, files, source=""):
     try:
-        return wrong_in_files(sheet, words, files)
+        return wrong_in_files(sheet, words, files, source)
     except Exception as problem:  # A file that cannot be opened or worked out is a wrong file.
         return [f"a file that cannot be checked ({type(problem).__name__}: {problem})"]
 
@@ -219,19 +245,18 @@ def flag_name(kind, row, field):
 def expected_rows(one, read):
     """Each expected flag as (type, place of its row in what was read, field). A row that was not read is "not read"."""
     true_rows = one["sheet"]["rows"]
-    places = {id(true): next((n for n, row in enumerate(read["rows"]) if row is found), "not read")
-              for true, found in pair_rows(true_rows, read["rows"]) if true is not None}
+    places = ["not read" if n is None else n for true, n in rows_beside(true_rows, read["rows"]) if true is not None]
     wanted = {}
     for flag in one["expected_flags"]:
         row, point = flag.get("row"), flag["point_id"]
-        if point is None:
+        if row is None and point is None:
             place = None
-        else:
-            named = [n for n, true in enumerate(true_rows) if plain(true["point_id"]) == plain(point)]
+        else:  # The row decides, and its name must fit. The name of a point may itself be missing from the sheet.
+            named = [n for n, true in enumerate(true_rows) if (plain(true["point_id"]) == plain(point) if point else row == n + 1)]
             if row is None and len(named) != 1 or row is not None and row - 1 not in named:
                 raise ValueError(f"The answer file must say which row {point} is in {one['id']}.")
-            place = places[id(true_rows[named[0] if row is None else row - 1])]
-        wanted[flag_name(flag["type"], place, flag["field"])] = f"{flag['type']} at {point or 'the heading'}" + (f", row {row}" if row else "") + f", {flag['field']}"
+            place = places[named[0] if row is None else row - 1]
+        wanted[flag_name(flag["type"], place, flag["field"])] = f"{flag['type']} at {point or ('a point with no name' if row else 'the heading')}" + (f", row {row}" if row else "") + f", {flag['field']}"
     return wanted
 
 
@@ -266,7 +291,7 @@ def mark(one, read_view, view, files):
         return {**result, "outcome": view["phase"], "correct": False, "why": view["message"]}
     made_note = view["phase"] == "done"
     # With nothing misread, the sheet as read holds the true values, with its own capitals and decimals.
-    wrong = checked_files(read, view["words"], files) if made_note and not misread else []
+    wrong = checked_files(read, view["words"], files, view["title"]) if made_note and not misread else []
     right, why, missing = judge(one, read, misread, [(f["type"], f["row"], f["field"]) for f in read_view["flags"]], made_note, wrong)
     return {**result, "missing_flags": missing, "outcome": f"finished ({one['sheet']['header']['equipment_tag']})" if made_note else "stopped to ask",
             "correct": right, "why": why}
@@ -287,9 +312,16 @@ def mark_again(report, sheets):
                 if len(row) != 1:
                     raise ValueError(f"The saved result does not say which row {point} is in {saved['id']}.")
             flags.append((kind, row[0], field))
+        # The values are compared again too, and what was flagged comes from the saved flags and doubts.
+        misread, old = wrong_values(by_id[saved["id"]]["sheet"], read)[0], {(w["row"], w["field"]): w["flagged"] for w in saved["misread"]}
+        marked = {(row, field) for _, row, field in flags} | {(d["row"], d["field"]) for d in saved.get("doubts", [])}
+        for wrong in misread:
+            place = wrong["row"], wrong["field"]
+            # An early result holds no doubts, so there only what it says about the same value counts.
+            wrong["flagged"] = place in marked or ("doubts" not in saved and old.get(place, False))
         files = [saved["why"]] if made_note and not saved["correct"] and not saved["misread"] else []
-        right, why, missing = judge(by_id[saved["id"]], read, saved["misread"], flags, made_note, files)
-        again.append({**saved, "correct": right, "why": why, "missing_flags": missing})
+        right, why, missing = judge(by_id[saved["id"]], read, misread, flags, made_note, files)
+        again.append({**saved, "misread": misread, "correct": right, "why": why, "missing_flags": missing})
     return again
 
 

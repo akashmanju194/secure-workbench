@@ -507,6 +507,22 @@ class InspectionTests(unittest.TestCase):
         log = self.made(self.approve(self.confirm(view)))["txt"].decode()
         self.assertIn("Equipment tag: (empty) -> V-302\n", log)
 
+    def test_a_suggestion_with_a_unit_is_still_called_one_after_it_is_tidied(self):
+        self.readers.text["header"].update(required_thickness=None, unit=None)
+        self.readers.form["header"]["required_thickness"] = "6.0 mm"
+        view = self.upload()
+        view["sheet"]["header"].update(required_thickness=next(d["suggestion"] for d in view["doubts"] if d["field"] == "required_thickness"), unit="mm")
+        log = self.made(self.approve(self.confirm(view)))["txt"].decode()
+        self.assertRegex(log, r"Required minimum thickness: \(empty\) -> 6\.0(?: mm)? \(the suggestion of Gemma 4 12B")
+
+    def test_a_finished_job_of_a_person_stays_theirs_when_a_test_opens_it(self):
+        view = self.approve(self.confirm(self.upload()))
+        waiting = self.upload()
+        self.app.state.inspections.automated = True
+        opened = self.client.get(f"/api/inspections/{view['id']}").json()
+        self.assertEqual((False, False), (opened["automated"], any(step["automated"] for step in opened["steps"])))
+        self.assertTrue(self.client.get(f"/api/inspections/{waiting['id']}").json()["automated"])  # Its answers are still to come.
+
     def test_every_file_says_who_confirmed_the_readings(self):
         self.readers.form["rows"][0]["current"] = "11.3"  # One doubtful value.
         for automated, right, wrong in [(False, "confirmed by a person", "automatically"), (True, "confirmed automatically for a test", "by a person")]:

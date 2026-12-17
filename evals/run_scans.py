@@ -43,6 +43,37 @@ def answers():
     return sheets
 
 
+def rows_beside(true_rows, read_rows):
+    """Each true row with the row read from the same place on the sheet: [(true row, its place in read_rows or None)], then [(None, place)].
+
+    Rows are matched in the order of the sheet, by how many of their cells agree, so that two points with
+    one name, or a row that was left out, cannot be mixed up. What is left is matched by name.
+    """
+    alike = [[sum(a[f] is not None and same(f, a[f], b[f]) for f in ROW) for b in read_rows] for a in true_rows]
+    best = [[0] * (len(read_rows) + 1) for _ in range(len(true_rows) + 1)]
+    for i in range(len(true_rows) - 1, -1, -1):
+        for j in range(len(read_rows) - 1, -1, -1):
+            best[i][j] = max(best[i + 1][j], best[i][j + 1], best[i + 1][j + 1] + alike[i][j])
+    places, i, j = [None] * len(true_rows), 0, 0
+    while i < len(true_rows) and j < len(read_rows):
+        if alike[i][j] and best[i][j] == best[i + 1][j + 1] + alike[i][j]:
+            places[i], i, j = j, i + 1, j + 1
+        elif best[i][j] == best[i + 1][j]:
+            i += 1
+        else:
+            j += 1
+    spare = [n for n in range(len(read_rows)) if n not in places]
+    alone = [n for n, place in enumerate(places) if place is None]
+    extra = []
+    for true, row in pair_rows([true_rows[n] for n in alone], [read_rows[n] for n in spare]):
+        place = next((n for n in spare if read_rows[n] is row), None)
+        if true is None:
+            extra.append((None, place))
+        else:
+            places[next(n for n in alone if true_rows[n] is true)] = place
+    return [*zip(true_rows, places), *extra]
+
+
 def wrong_values(truth, read):
     """Every value that differs from the sheet, as {"point", "row", "field", "true", "read"}, and how many were compared.
 
@@ -59,8 +90,8 @@ def wrong_values(truth, read):
 
     for field in HEADER:
         compare(None, None, field, truth["header"][field], read["header"][field])
-    for true, row in pair_rows(truth["rows"], read["rows"]):
-        place = next((n for n, one in enumerate(read["rows"]) if one is row), "missing")
+    for true, n in rows_beside(truth["rows"], read["rows"]):
+        row, place = (None, "missing") if n is None else (read["rows"][n], n)
         for field in ROW:
             compare((true or row)["point_id"], place, field, true and true[field], row and row[field])
     return wrong, total

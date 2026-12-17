@@ -114,7 +114,7 @@ class Inspections:
             still = self._open_questions(now, sheet, flags, left_out, accepted, checked)
             changes = self._changes(before, sheet, start, now["start_date"])
             for change in changes:
-                change["suggested_by"] = self._suggested_by(now, change)
+                change["suggested_by"] = self._suggested_by(now, change, sheet["header"]["unit"])
             self._take_turn()
             working = False
             try:
@@ -264,7 +264,7 @@ class Inspections:
                 "id": job_id, "title": job["title"], "busy": busy, "version": job["steps"][-1]["id"] if job["steps"] else 0, "phase": "read_failed", "message": None, "sheet": None,
                 "doubts": [], "flags": [], "open": [], "notes": [], "start_date": None, "left_out": {}, "accepted": {},
                 "checked": [], "results": None, "words": None, "problems": [], "extras": {}, "files": [],
-                "read_sheet": None, "limits": None, "readers": [], "automated": self.automated}
+                "read_sheet": None, "limits": None, "readers": [], "automated": False}
             for step in job["steps"]:
                 done, details = step["state"] == "done", step["details"]
                 name = step["name"]
@@ -299,10 +299,12 @@ class Inspections:
                     now.update(extras=details.get("extras", {}))
                 elif name == "files":
                     now.update(phase="done" if done else "approve", message=step["error"], files=step["files"] if done else [])
+            if now["phase"] not in ("done", "rejected"):  # A finished job stays what it was. In any other, the next answer is automatic.
+                now["automated"] = now["automated"] or self.automated
             if busy:
                 now["phase"] = "reading" if now["sheet"] is None or not any(s["name"] == "confirm" for s in job["steps"]) else "drafting"
             now["steps"] = [{"name": s["name"], "state": s["state"], "started": s["started"], "finished": s["finished"],
-                             "error": s["error"], "model": s["model_name"]} for s in job["steps"]]
+                             "error": s["error"], "model": s["model_name"], "automated": bool(s["details"].get("automated"))} for s in job["steps"]]
             if now["results"] and now["phase"] in ("approve", "ask"):
                 now["phrases"] = note.phrases(now["sheet"], now["results"], [int(n) for n in now["left_out"]], now["start_date"])
             if now["results"]:
@@ -343,11 +345,13 @@ class Inspections:
         return changes
 
     @staticmethod
-    def _suggested_by(now, change) -> Optional[str]:
+    def _suggested_by(now, change, unit: Optional[str]) -> Optional[str]:
         """The one reader that saw the value a person typed or accepted for a field that was left empty."""
+        # The same tidying as for the confirmed value, where "6.0 mm" is "6.0" once the sheet is in mm.
+        plain = lambda text: clean({"header": {"unit": unit, change["field"]: text}})["header"][change["field"]]
         for doubt in now["doubts"]:
             if change["row"] is None and doubt["row"] is None and doubt["field"] == change["field"] and doubt.get("suggestion") \
-                    and change["new"] and same(change["field"], doubt["suggestion"], change["new"]):
+                    and change["new"] and same(change["field"], plain(doubt["suggestion"]), change["new"]):
                 seen = next(n for n, value in enumerate(doubt["seen"]) if value is not None)
                 return now["readers"][seen] if seen < len(now["readers"]) else "one reader"
         return None

@@ -1,6 +1,7 @@
 """Heading facts in the text GLM-OCR writes: every form they come in, and what must never be taken for one."""
 
 import json
+import time
 import unittest
 from pathlib import Path
 
@@ -190,6 +191,119 @@ class OneReaderTests(unittest.TestCase):
         doubt = next(d for d in both["doubts"] if d["field"] == "required_thickness")
         self.assertEqual(("11.00", ["11.00", None]), (doubt["suggestion"], doubt["seen"]))
         self.assertIn(("required_thickness_missing", True), [(f["type"], f["fix"]) for f in check(both["sheet"], limits())])
+
+
+class ReviewFindingTests(unittest.TestCase):
+    """What a second look at the code found: each of these once gave a wrong value, or lost one."""
+
+    def test_the_minimum_keeps_the_unit_beside_it_or_in_its_label(self):
+        for text in ["Required minimum (in): 0.25", "Required minimum: 0.25 (in)", "Required minimum: 0.25 in"]:
+            with self.subTest(text):
+                found = facts_in(text + "\nUnit: mm")
+                self.assertEqual("0.25 in", found["required_thickness"])
+                flags = check(clean({"header": found, "rows": []}), limits())
+                self.assertIn(("mixed_units", "required_thickness"), [(f["type"], f["field"]) for f in flags])
+        self.assertEqual({"required_thickness": "14.10 mm"}, facts_in("Minimum required\n(mm)\n14.10"))
+
+    def test_only_one_whole_positive_number_is_a_minimum(self):
+        for value in ["6,5 mm", "-6.5 mm", "5.5, 6.5 mm", "5.5 / 6.5", ">11.2", "min.5 mm", "6 MPa", "6 C", "5-6"]:
+            with self.subTest(value):
+                self.assertNotIn("required_thickness", facts_in(f"Required minimum: {value}"))
+        self.assertEqual("6.0", facts_in("Required minimum: 6.0 min.")["required_thickness"])
+
+    def test_a_minimum_of_something_else_is_not_the_required_thickness(self):
+        for line in ["Design pressure (min): 6", "Design temp. (min): 16", "Observed minimum thickness: 10.4 mm", "Measured minimum: 11.2", "Alert limit: 7.0"]:
+            with self.subTest(line):
+                self.assertEqual({}, facts_in(line))
+
+    def test_a_table_whose_readings_are_named_by_dates_only(self):
+        text = table(["Point", "Location", "Nominal", "2021-03-12", "2025-01-12", "Minimum"], ["P1", "Top", "12.0", "11.6", "11.2", "10.0"])
+        found = sheet_in("", text)
+        self.assertEqual({"previous_date": "2021-03-12", "current_date": "2025-01-12"}, found["header"])
+        self.assertEqual(("11.6", "11.2"), (found["rows"][0]["previous"], found["rows"][0]["current"]))
+        for first, second in [("2021", "2025"), ("2021 reading", "2025 reading"), ("Mar 2021 (mm)", "Jan 2025 (mm)"), ("Reading 2021-03-12", "Reading 2025-01-12")]:
+            with self.subTest(first):
+                row = rows_in(table(["Point", "Location", "Nominal", second, first], ["P1", "Top", "12.0", "11.2", "11.6"]))[0]
+                self.assertEqual(("11.6", "11.2"), (row["previous"][:4], row["current"][:4]))
+        self.assertEqual([], rows_in(table(["Point", "Location", "2019", "2021", "2025"], ["P1", "Top", "12.0", "11.6", "11.2"])))
+
+    def test_two_different_values_or_units_cancel_each_other(self):
+        for text, field in [("Required minimum: 6.0 mm\nRequired minimum: 6.0 cm", "required_thickness"), ("Unit: mm\nUnit: in", "unit"), ("Unit: mm (in)", "unit"),
+                            ("Material: steel\nMaterial: brass", "material"), ("Type: Drum\nType: Tower", "equipment_type")]:
+            with self.subTest(text):
+                self.assertNotIn(field, facts_in(text))
+        self.assertEqual("6.0 in", facts_in("Required minimum: 6.0\nMinimum required: 6.0 in")["required_thickness"])
+        # The unit of the columns does not settle what the heading leaves open.
+        rows = table(["Point", "Location", "Nominal (mm)", "Previous (mm)", "Current (mm)"], ["P1", "Top", "12.0", "11.6", "11.2"])
+        self.assertNotIn("unit", sheet_in("Unit: mm\nUnit: in", rows)["header"])
+
+    def test_a_number_that_covers_several_cells_is_not_copied_into_each(self):
+        text = table(["Point", "Location", "Nominal", "Previous", "Current", "Loss"], ["P2", "Side", "12.0", "11.6", "11.2", "0.4"]).replace(
+            "</table>", "<tr><td>P1</td><td>Top</td><td colspan=2>12.0</td><td>11.2</td><td>0.4</td></tr></table>")
+        row = rows_in(text)[1]
+        self.assertEqual(("unreadable", "unreadable", "11.2"), (row["nominal"], row["previous"], row["current"]))
+
+    def test_an_empty_cell_moves_no_number(self):
+        pipes = "| Point | Location | Nominal | Previous | Current | Loss |\n|---|---|---|---|---|---|\n|| Top | 12.0 | 11.6 | 11.2 | 0.4 |\n| P2 | Side | 12.0 || 11.2 | 0.4 |"
+        first, second = rows_in(pipes)
+        self.assertEqual(("", "12.0", "11.2"), (first["point_id"], first["nominal"], first["current"]))
+        self.assertEqual(("", "11.2"), (second["previous"], second["current"]))
+        short = rows_in(table(["Point", "Location", "Nominal", "Previous", "Current", "Loss"], ["P1", "Top", "12.0", "11.6", "11.2", "0.4"], ["P2", "Side", "11.6", "11.2", "0.4"]))[1]
+        self.assertEqual({"unreadable"}, {short[f] for f in ("nominal", "previous", "current", "printed_loss")})
+        self.assertNotIn("previous_date", facts_in("| Previous | Current | Tag |\n|| 2021-03-12 | V-301 |"))
+
+    def test_other_dates_and_two_dates_are_not_inspection_dates(self):
+        for line in ["Next scheduled inspection date: 2027-01-01", "Report submission date: 2025-01-01", "Previous inspection: 2024-01-01 / 2025-01-01"]:
+            with self.subTest(line):
+                self.assertEqual({}, facts_in(line))
+
+    def test_more_ways_to_write_a_date_and_a_unit(self):
+        for written in ["1Jan2025", "2025 01 01", "1 January 2025", "01-Jan-2025"]:
+            with self.subTest(written):
+                self.assertEqual("2025-01-01", clean({"header": facts_in(f"Current inspection: {written}"), "rows": []})["header"]["current_date"])
+        for written in ["(mm)", "[mm]", "millimetres"]:
+            self.assertEqual({"unit": "mm"}, facts_in(f"Unit: {written}"))
+
+    def test_words_run_together_and_short_names(self):
+        self.assertEqual({"equipment_tag": "V-301", "previous_date": "2021-03-12", "required_thickness": "6.0"},
+                         facts_in("TagNo: V-301\nPreviousInspectionDate: 2021-03-12\nrequiredmin: 6.0"))
+        for heading, field in [("Tnom", "nominal"), ("Tprev", "previous"), ("Tact", "current"), ("previousreading", "previous"), ("\u0394 (mm)", "printed_loss"),
+                               ("Prev - curr", "printed_loss"), ("Remaining thickness", "current")]:
+            self.assertEqual(field, column_of(heading), heading)
+        self.assertIsNone(column_of("Remaining life"))
+        for label, field in [("Retirement thickness", "required_thickness"), ("MAWT", "required_thickness"), ("Least permitted", "required_thickness"),
+                             ("Previously inspected", "previous_date"), ("Measured on", "current_date"), ("Made of", "material"), ("Plant owner", "organisation")]:
+            self.assertEqual(field, field_of(label), label)
+        for label in ["Lowest reading", "Minimum found", "ID", "Ref"]:
+            self.assertIsNone(field_of(label), label)
+
+    def test_dates_and_units_on_a_row_of_their_own_below_the_columns(self):
+        text = table(["Point", "Location", "Nominal", "Previous", "Current", "Loss"], ["", "", "mm", "2021-03-12", "2025-01-12", "mm"], ["P1", "Top", "12.0", "11.6", "11.2", "0.4"])
+        found = clean(sheet_in("", text))
+        self.assertEqual(("mm", "2021-03-12", "2025-01-12"), tuple(found["header"][f] for f in ("unit", "previous_date", "current_date")))
+        self.assertEqual(["P1"], [row["point_id"] for row in found["rows"]])
+
+    def test_readings_in_two_parts(self):
+        heading = ["Point", "Location", "Nominal", "Previous", "Current", "Loss"]
+        first, second = ["P1", "Top", "12.0", "11.6", "11.2", "0.4"], ["P2", "Side", "12.0", "11.5", "11.1", "0.4"]
+        self.assertEqual(["P1", "P2"], [r["point_id"] for r in rows_in(table(heading, first) + table(heading, second))])
+        lines = "\n".join(" ".join(row) for row in (heading, first, heading, second))
+        self.assertEqual(["P1", "P2"], [r["point_id"] for r in sheet_in(lines, "")["rows"]])
+
+    def test_columns_readings_and_html_are_never_a_value(self):
+        for text in ["Tag:\nPOINT ID", "Tag:\nP1 Top 12.0 11.6 11.2", "Tag: &lt;td&gt;", "Material: &lt;b&gt;steel"]:
+            with self.subTest(text):
+                self.assertEqual({}, facts_in(text))
+
+    def test_a_cell_with_a_broken_tag_is_not_sure(self):
+        text = table(["Point", "Location", "Nominal", "Previous", "Current"], ["P1", "Top", "12.0", "11.6", "11.2"])
+        self.assertEqual("unreadable", rows_in(text.removesuffix("td></tr></table>"))[0]["current"])
+
+    def test_odd_text_takes_no_long_time_and_breaks_nothing(self):
+        began = time.monotonic()
+        facts_in("Report " * 24)
+        facts_in("<table><tr><td colspan=" + "9" * 4301 + ">x</td></tr></table>")
+        self.assertLess(time.monotonic() - began, 5)
 
 
 if __name__ == "__main__":

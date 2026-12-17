@@ -22,6 +22,25 @@ def changed(n, **values):
     return made
 
 
+class MinimumAndUnreadableTests(unittest.TestCase):
+    def both(self, a, b, field="equipment_tag"):
+        merged = merge(clean(sheet(**{field: a})), clean(sheet(**{field: b})))
+        return merged["sheet"]["header"][field], [(d["seen"], d["suggestion"]) for d in merged["doubts"] if d["field"] == field]
+
+    def test_a_reader_that_could_not_read_a_fact_did_not_see_it(self):
+        self.assertEqual((None, [([None, "V-301"], "V-301")]), self.both("unreadable", "V-301"))
+        self.assertEqual((None, [(["2021-03-12", None], "2021-03-12")]), self.both("2021-03-12", "unreadable", "previous_date"))
+        for a, b in [("unreadable", "unreadable"), ("unreadable", None), (None, "unreadable")]:
+            self.assertEqual(("unreadable", []), self.both(a, b))
+
+    def test_only_clear_ways_to_write_a_minimum_are_tidied(self):
+        for written, kept in [("\u2265 6.0", "6.0"), (">= 6.0", "6.0"), ("min. 6.0", "6.0"), ("6.0 min.", "6.0"), ("> 6.0", "> 6.0"), ("min.5 mm", "min.5 mm"), ("min .5", "0.5")]:
+            with self.subTest(written):
+                found = clean(sheet(required_thickness=written))
+                self.assertEqual(kept, found["header"]["required_thickness"])
+                self.assertEqual(kept != written or written == "6.0", not any(f[2] == "required_thickness" for f in flags(found)))
+
+
 class CheckTests(unittest.TestCase):
     def test_clean_sheet_has_no_flags(self):
         self.assertEqual([], flags(sheet()))

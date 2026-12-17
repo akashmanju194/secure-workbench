@@ -42,6 +42,11 @@ class DraftTests(unittest.TestCase):
             self.assertIn("a sentence of its own", " ".join(self.problems(findings="This note covers {points}. " + nonsense)))
         self.assertTrue(self.problems(findings=DRAFT["findings"] + " The points were not used."))
         self.assertTrue(self.problems(request=""))
+        # Who confirmed and approved it is for the job record to say, never for the model.
+        for claim in ["A person confirmed the readings and approved the note.", "The readings have been verified.", "The confirmed readings are listed.", "Approval was granted."]:
+            self.assertIn("who confirmed or approved", " ".join(self.problems(request=add(claim))), claim)
+        for plain in ["The method has not yet been reviewed by a qualified engineer.", "The readings may then be accepted as a record."]:
+            self.assertEqual([], self.problems(request=add(plain)), plain)
         for wrong in [None, [], {}, {"background": 1}, "text"]:
             self.assertTrue(draft_problems(wrong, FOUND))
 

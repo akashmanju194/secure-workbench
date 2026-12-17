@@ -15,7 +15,7 @@ import json
 import re
 from typing import Any, Dict, List, Optional, Tuple
 
-from server.heading import AROUND, DATE, Cell, column_of, facts_in, field_of, pieces_of, without_unit, words_of
+from server.heading import Cell, column_of, columns_in, facts_and_conflicts, facts_in, field_of, is_subheading, pieces_of, without_unit
 from server.ollama import ChatStream, OllamaClient, OllamaError
 from server.readings import HEADER, MAX_ROWS, NUMBERS, ROW, clean, iso_date, measurement, tidy, unit_of
 
@@ -86,8 +86,8 @@ def sheet_in(page: str, table: str) -> Dict[str, Any]:
         rows, unit = table_of(page)
     if not rows:
         rows, unit = table_in_lines(page)
-    header = facts_in(page, table)
-    if unit and "unit" not in header:
+    header, conflicts = facts_and_conflicts(page, table)
+    if unit and "unit" not in header and "unit" not in conflicts:
         header["unit"] = unit
     return {"header": header, "rows": rows}
 
@@ -107,10 +107,20 @@ def rows_in(text: str) -> List[Dict[str, str]]:
 
 def table_of(text: str) -> Tuple[List[Dict[str, str]], Optional[str]]:
     """The readings, and the unit in the headings of the columns if they all name the same one."""
+    rows, named, seen = [], set(), []
     for table in pieces_of(text):
-        if isinstance(table, str):
-            continue
-        grid = laid_out(table)
+        if not isinstance(table, str) and table not in seen:  # A long sheet may have its readings in two tables.
+            seen.append(table)
+            found, units = readings_in(table)
+            rows += found
+            named |= units
+    return rows, named.pop() if len(named) == 1 else None
+
+
+def readings_in(table: List[List[Cell]]) -> Tuple[List[Dict[str, str]], set]:
+    """The readings in one table, and every unit named in the headings of its columns of numbers."""
+    grid = laid_out(table)
+    if grid:
         for start in range(len(grid)):
             # Two rows may share the heading: "Thickness (mm)" above "Nominal", "Previous" and "Current".
             for heading, first in [(joined(table, grid, start), start + 2), ([cell.text for cell in grid[start]], start + 1)]:
@@ -120,9 +130,8 @@ def table_of(text: str) -> Tuple[List[Dict[str, str]], Optional[str]]:
                     continue
                 units = [without_unit(cell)[1] for cell in heading]
                 named = {unit_of(unit) for field, unit in zip(fields, units) if field in NUMBERS and unit}
-                return [row_from(cells, fields, units) for cells in grid[first:] if is_reading(cells, fields, heading)], \
-                    named.pop() if len(named) == 1 else None
-    return [], None
+                return [row_from(cells, fields, units) for cells in grid[first:] if is_reading(cells, fields, heading)], named
+    return [], set()
 
 
 def table_in_lines(text: str) -> Tuple[List[Dict[str, str]], Optional[str]]:
@@ -137,18 +146,18 @@ def table_in_lines(text: str) -> Tuple[List[Dict[str, str]], Optional[str]]:
     for line in pieces_of(text):
         words = line.replace("\t", " ").split() if isinstance(line, str) else []
         if heading := headings_in_line(words):
-            if rows:
+            if rows and [column_of(name) for name in heading] != fields:
                 break
             fields, units = [column_of(name) for name in heading], [without_unit(name)[1] for name in heading]
             continue
-        if not fields or len(words) < len(fields):
+        if not fields or len(words) < len(fields) or "\t\t" in line:  # Two gaps side by side are an empty cell.
             continue
         at = fields.index("location") if "location" in fields else None
         after = len(fields) - at - 1 if at is not None else 0
         cells = words if at is None else [*words[:at], " ".join(words[at:len(words) - after]), *words[len(words) - after:]]
         row = dict(zip(fields, cells))
         if len(cells) == len(fields) and re.search(r"\d", row["point_id"]) and all(re.fullmatch(r"-?\d{1,4}\.\d{1,5}", row[f]) for f in NUMBERS if f in row) \
-                and re.search(r"[A-Za-z]", row.get("location", "A")):
+                and re.search(r"[A-Za-z]", row.get("location", "A")) and not re.search(r"\d\.\d", row.get("location", "")):
             rows.append({field: with_unit(cell, unit) if field in NUMBERS else cell for field, cell, unit in zip(fields, cells, units)})
     named = {unit_of(unit) for field, unit in zip(fields, units) if field in NUMBERS and unit}
     return rows, named.pop() if rows and len(named) == 1 else None
@@ -195,8 +204,8 @@ def laid_out(table: List[List[Cell]]) -> List[List[Cell]]:
 
 
 def joined(table: List[List[Cell]], grid: List[List[Cell]], start: int) -> Optional[List[str]]:
-    """The headings of two rows read together, or None if the first does not span anything."""
-    if start + 1 >= len(grid) or not any(cell.across > 1 for cell in table[start]):
+    """The headings of two rows read together, or None if the second row is not a part of the heading."""
+    if start + 1 >= len(grid) or not (any(cell.across > 1 for cell in table[start]) or is_subheading(table[start + 1])):
         return None
     upper, lower = grid[start], list(grid[start + 1])
     if len(lower) < len(upper):  # The reader left out that the other headings reach down into the second row.
@@ -210,24 +219,6 @@ def joined(table: List[List[Cell]], grid: List[List[Cell]], start: int) -> Optio
     return [a.text if a is b else f"{a.text} {b.text}" for a, b in zip(upper, lower)]
 
 
-def columns_in(heading: List[str]) -> Optional[List[Optional[str]]]:
-    """The field of each column, or None if this is not the heading of the readings."""
-    fields = [column_of(cell) for cell in heading]
-    if fields.count("point_id") > 1:  # A running number beside the name of the point.
-        counts = [f == "point_id" and "".join(words_of(cell)) in ("no", "sno", "srno", "slno", "number", "item") for f, cell in zip(fields, heading)]
-        if counts.count(True) == fields.count("point_id") - 1:
-            fields = [None if count else f for f, count in zip(fields, counts)]
-    if "current" not in fields and fields.count("nominal") == 2:  # "Old" and "New" beside the nominal thickness.
-        fields = ["current" if "".join(words_of(cell)) == "new" else f for f, cell in zip(fields, heading)]
-    if not {"previous", "current"} & set(fields):  # Two columns with nothing but a date: the later one is the current reading.
-        dated = sorted((day, n) for n, cell in enumerate(heading) if not fields[n] and (found := DATE.search(cell))
-                       and not set(words_of(DATE.sub(" ", cell))) - AROUND - {"mm", "inch"} and (day := iso_date(found[1])))
-        if len(dated) == 2 and dated[0][0] < dated[1][0]:
-            fields[dated[0][1]], fields[dated[1][1]] = "previous", "current"
-    known = [f for f in fields if f]
-    return fields if "current" in known and len(known) >= 3 and len(set(known)) == len(known) else None
-
-
 def is_reading(cells: List[Cell], fields: List[Optional[str]], heading: List[str]) -> bool:
     """Whether a row below the heading is a reading, and not the heading again or a fact written in the same table."""
     texts = [cell.text for cell in cells]
@@ -239,10 +230,12 @@ def is_reading(cells: List[Cell], fields: List[Optional[str]], heading: List[str
 
 
 def row_from(cells: List[Cell], fields: List[Optional[str]], units: List[str]) -> Dict[str, str]:
-    texts = [cell.text for cell in cells]
-    if any(texts[len(fields):]):  # More values than columns, so which belongs where is not sure.
-        texts = [text if field in ("point_id", "location") else UNSURE for field, text in zip(fields, texts)]
-    texts += [UNSURE] * (len(fields) - len(texts))
+    # A number in a cell that covers several places belongs to one of them, and which one is not sure.
+    texts = [UNSURE if cell.text and field in NUMBERS and (cell.across > 1 or cell.down > 1) else cell.text
+             for cell, field in zip(cells, [*fields, *[None] * len(cells)])]
+    if len(texts) < len(fields) or any(texts[len(fields):]):  # Too few or too many, so which number belongs where is not sure.
+        texts += [UNSURE] * (len(fields) - len(texts))
+        texts = [UNSURE if field in NUMBERS else text for field, text in zip(fields, texts)]
     return {field: with_unit(text, unit) if field in NUMBERS else text for field, text, unit in zip(fields, texts, units) if field}
 
 

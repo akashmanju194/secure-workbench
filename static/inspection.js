@@ -7,6 +7,7 @@ const WORDS = { background: 'Background', findings: 'Findings', request: 'Approv
 const EXTRAS = { department: 'Department', ref_no: 'Reference file number', cost: 'Cost and shutdown impact', prepared_by: 'Prepared by', reviewed_by: 'Reviewed by', approved_by: 'Approved by' };
 const STEPS = { upload: 'Keep the original file', read: 'Read the scan', check: 'Check the readings', confirm: 'Your answers', calculate: 'Calculate', draft: 'Write the note', 'check draft': 'Check the note', edit: 'Check the words again', approve: 'Your approval', reject: 'Your rejection', files: 'Make the files' };
 
+const AUTOMATED_STEPS = { confirm: 'Answers given automatically', approve: 'Approved automatically for a test', reject: 'Rejected automatically for a test' };
 const AUTOMATED = 'This is an automated test. No person confirms or approves anything here, and the files say so.';
 
 let job = null;       // The open job, as the server last sent it.
@@ -157,7 +158,7 @@ function showJob(found) {
   const screens = {
     confirm: confirmScreen, approve: approveScreen, ask: askScreen, done: doneScreen,
     read_failed: () => [element('p', '', 'The scan was not read, so there is nothing to confirm.'), button('Read it again', (b) => act('again', {}, b), 'primary'), stepList(found), scanPicture()],
-    rejected: () => [element('p', '', 'You rejected this note. No files were made.'), button('Write a new draft', (b) => act('again', {}, b), 'primary'), button('Change the readings', changeReadings), stepList(found)],
+    rejected: () => [element('p', '', found.automated ? 'This note was rejected automatically for a test. No files were made.' : 'You rejected this note. No files were made.'), button('Write a new draft', (b) => act('again', {}, b), 'primary'), button('Change the readings', changeReadings), stepList(found)],
   };
   body.replaceChildren(...screens[found.phase]());
 }
@@ -188,7 +189,7 @@ function stepList(found) {
     const end = step.finished ? Date.parse(step.finished) : Date.now();
     const person = ['confirm', 'approve', 'reject', 'edit'].includes(step.name);
     const took = person ? '' : `${((end - Date.parse(step.started)) / 1000).toFixed(1)} s`;
-    list.append(row(STEPS[step.name] || step.name, [step.model, took, step.error].filter(Boolean).join('. '),
+    list.append(row((step.automated && AUTOMATED_STEPS[step.name]) || STEPS[step.name] || step.name, [step.model, took, step.error].filter(Boolean).join('. '),
       { running: 'Working', done: 'Done', stopped: step.name === 'confirm' ? 'Needs answers' : 'Stopped', failed: 'Not passed' }[step.state], step.state === 'done'));
   }
   box.append(list);
@@ -442,7 +443,7 @@ function noteEditor() {
 }
 
 function approveScreen() {
-  return [...(job.automated ? [element('p', 'warn', AUTOMATED)] : []), element('p', 'note', 'A model wrote these words. Code put in every number and traced it to your readings or the calculation. Read it before you approve. Only your approval makes the files.'), resultTable(), ...noteEditor(), stepList(job)];
+  return [...(job.automated ? [element('p', 'warn', AUTOMATED)] : []), element('p', 'note', `A model wrote these words. Code put in every number and traced it to ${job.automated ? 'the readings' : 'your readings'} or the calculation. ${job.automated ? 'The files are made only after an approval, here an automatic one.' : 'Read it before you approve. Only your approval makes the files.'}`), resultTable(), ...noteEditor(), stepList(job)];
 }
 
 function askScreen() {
