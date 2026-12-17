@@ -19,7 +19,7 @@ SCRIPTED = [
 ]
 INVENTED = [
     r"A\. ?K\. Sharma", r"V\. ?S\. Raman", r"Mukherjee", r"R\. ?C\. Verma", r"M\. ?K\. Sen",
-    r"IOCL", r"IRPC", r"Indian Refining", r"48\.5", r"OISD", r"7\.1\.2\(c\)",
+    r"IOCL", r"IRPC", r"Indian Refining", r"(?<![\d.])48\.5(?!\d)", r"OISD", r"7\.1\.2\(c\)",
     r"Retire in Next Shutdown", r"SAFE ?/ ?COMPLIANT", r"CRITICAL ?/ ?RETIRE", r"Continue Service",
     r"API[ _-]?570", r"B31\.3", r"thermal relief", r"RESTRICTED //", r"SECURITY GRADE",
 ]
