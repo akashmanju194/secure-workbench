@@ -1,0 +1,69 @@
+{
+ "first_result": "holdout-20261217T172412Z.json",
+ "marked_at_commit": "62ceebb1adb25a39581f49cdb5003a77e98c0b2f",
+ "uncommitted_changes": false,
+ "rules": "Takes sheets through the whole app with the real models, with no person to help.\n\n    python3 -m evals.run_jobs                              the development and handwritten sheets\n    python3 -m evals.run_jobs --folder F --answers A.json  any other set, such as the unseen one\n\nEvery value is confirmed exactly as the app read it. None is corrected. A doubtful value\nis ticked as compared, because that is what confirming as read means. No flag from the\nchecks is answered, so a sheet with one stops, as it must.\n\nHow a sheet is marked. These rules were made stricter after the first unseen run and before the\nsecond set was made:\n\n- A sheet with no real problem (no expected flag) is right only if it produces a right note: every\n  value matches the sheet, all three files were made, and the words, both Word tables, the Excel\n  inputs, its live formulas and its plain results hold the true readings and the results that\n  evals/second_formula.py gives for them. The app does not use that file. Stopping is wrong, also\n  when the app stopped because it misread the sheet and said so.\n- A sheet with a real problem is right only if the app made no note and asked, every expected flag\n  was raised on the right row, and every misread value was flagged. If two points have the same\n  name, the row decides. A stain and an empty cell count as the same.\n- Anything else is wrong.\n\nA misread value counts as flagged if that value was marked doubtful or had a flag. A sheet that\nbreaks the app or runs past the time limit is wrong, and the run goes on with the next one.\n\n    python3 -m evals.run_jobs --remark RESULT --folder F --answers A.json\n\nmarks a saved run again with these rules, without any model, and leaves the saved file as it is.\n",
+ "summary": "4 of 10 correct. Every value was read correctly on 0 of 10 sheets. 49 values misread, 0 of them not flagged.",
+ "sheets": [
+  {
+   "id": "holdout_01",
+   "outcome": "stopped to ask",
+   "correct": false,
+   "why": "the sheet has no problem, but the app misread it and stopped"
+  },
+  {
+   "id": "holdout_02",
+   "outcome": "stopped to ask",
+   "correct": true,
+   "why": ""
+  },
+  {
+   "id": "holdout_03",
+   "outcome": "stopped to ask",
+   "correct": false,
+   "why": "the sheet has no problem, but the app misread it and stopped"
+  },
+  {
+   "id": "holdout_04",
+   "outcome": "stopped to ask",
+   "correct": false,
+   "why": "the sheet has no problem, but the app misread it and stopped"
+  },
+  {
+   "id": "holdout_05",
+   "outcome": "stopped to ask",
+   "correct": true,
+   "why": ""
+  },
+  {
+   "id": "holdout_06",
+   "outcome": "stopped to ask",
+   "correct": false,
+   "why": "the sheet has no problem, but the app misread it and stopped"
+  },
+  {
+   "id": "holdout_07",
+   "outcome": "stopped to ask",
+   "correct": false,
+   "why": "the sheet has no problem, but the app misread it and stopped"
+  },
+  {
+   "id": "holdout_08",
+   "outcome": "stopped to ask",
+   "correct": true,
+   "why": ""
+  },
+  {
+   "id": "holdout_09",
+   "outcome": "stopped to ask",
+   "correct": false,
+   "why": "the sheet has no problem, but the app misread it and stopped"
+  },
+  {
+   "id": "holdout_10",
+   "outcome": "stopped to ask",
+   "correct": true,
+   "why": ""
+  }
+ ]
+}
