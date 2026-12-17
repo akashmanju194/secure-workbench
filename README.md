@@ -149,7 +149,16 @@ On 17 December 2026 the whole inspection job ran on the 13 invented development 
 them handwritten, with every value confirmed exactly as it was read. All 13 came out right: 7 notes,
 and 6 stops on sheets that have a problem. Two values were misread, and both were flagged. A sheet
 took 88 to 181 seconds. Three scans with a hidden instruction were all flagged and stopped. The app
-was built with these sheets in view, so this does not show how it does on new ones.
+was built with these sheets in view.
+
+**On ten unseen sheets, run once the same day, the app made no note at all.** It read the table on
+every sheet without a mistake, but left the equipment tag, unit, dates and required minimum empty, so
+it stopped and asked each time. Four of the sheets have a real problem, and the app found each one.
+The other six should have become notes. All 49 wrong values were empty cells, and each one was
+flagged. The script prints "10 of 10 correct" for this run, because its rule accepts a stop that the
+app's own misreading caused. That rule is too kind, and 4 of 10 is the fair count. The likely cause:
+code looks for "Name: value" in the text GLM-OCR gives, and finds nothing when a sheet is laid out
+another way. The first result is kept in `evals/results/`.
 
 ## Folders
 
