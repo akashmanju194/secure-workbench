@@ -175,9 +175,16 @@ VERDICTS = re.compile(r"\b(safe|safely|unsafe|safety|fit for|fitness|accept(?:ab
 COMPARISONS = re.compile(r"\b(above|below|under|beneath|less|more|greater|higher|lower|exceed\w*|only|except\w*|exclud\w*|omit\w*|ignor\w*|"
                          r"left out|leav\w+ out|equal\w*)\b", re.IGNORECASE)
 # That somebody confirmed or approved something is for the job record to say. "May be approved" and "has not yet been reviewed" claim nothing.
-DONE = re.compile(r"\b(?:confirmed|approved|verified|signed|accepted|authori[sz]ed|validated|certified|endorsed|reviewed|checked|agreed|"
+DONE = re.compile(r"\b(?:confirms|approves|verifies|certifies|signs|endorses|accepts|validates|authori[sz]es|(?:we|i) (?:confirm|approve|verify|certify|accept)|confirmed|approved|verified|signed|accepted|authori[sz]ed|validated|certified|endorsed|reviewed|checked|agreed|"
                   r"approval (?:has|had|was|is) (?:already )?(?:been )?(?:given|granted|obtained|received))\b", re.IGNORECASE)
-OPEN = re.compile(r"\b(?:be|not(?: yet)?(?: been)?)\s+$|\b(?:until|before|once|whether)\b[^.;]*$", re.IGNORECASE)
+OPEN = re.compile(r"\b(?:be|not(?: yet)?(?: been)?)\s+(?:\w+ly\s+)?(?:\w+ed\s*(?:,|and|or)\s+(?:\w+ly\s+)?)*$|\b(?:until|before|once|whether|if)\b[^.;,]*$", re.IGNORECASE)
+
+
+def claims(text: str) -> List[str]:
+    """Every place where the words say that somebody has confirmed or approved something."""
+    return [done.group() for done in DONE.finditer(text) if not OPEN.search(text[:done.start()])]
+
+
 DENIALS = re.compile(r"\b(not|no|never|none|without|unless|cannot|neither|nor)\b|n['\u2019]t\b", re.IGNORECASE)
 STANDARDS = re.compile(r"\b(?:ISO|IEC|BIS|PESO|DIN|AMPP)\b(?=[\s:/-]*(?:\d|RP|code|standard))|\b(?-i:EN|BS|IS)\b(?=[\s:-]*\d)|"
                        r"\b(?:API|ASME|ASTM|ANSI|NACE|OSHA|IBR)\b|\b(?:standards?|codes?|clauses?|regulations?)\b", re.IGNORECASE)
@@ -212,8 +219,8 @@ def draft_problems(draft: Any, found: Dict[str, Tuple[str, str]]) -> List[str]:
             problems.append(f"{title}: remove \"{claim.group()}\". Nothing supports that claim.")
         if made := COMPARISONS.search(words) or (name != "request" and DENIALS.search(words)):
             problems.append(f"{title}: remove \"{made.group()}\". The gaps make every comparison.")
-        if said := next((done for done in DONE.finditer(words) if not OPEN.search(words[:done.start()])), None):
-            problems.append(f"{title}: remove \"{said.group()}\". The app records who confirmed or approved what.")
+        if said := claims(words):
+            problems.append(f"{title}: remove \"{said[0]}\". The app records who confirmed or approved what.")
         if linked := LINKED.search(text):
             problems.append(f"{title}: do not write \"{linked[1]}\" before {{{linked[2]}}}. Give that gap a sentence of its own.")
         if re.search(r"[{}<>|#*_`]", words):

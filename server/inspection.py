@@ -264,7 +264,7 @@ class Inspections:
                 "id": job_id, "title": job["title"], "busy": busy, "version": job["steps"][-1]["id"] if job["steps"] else 0, "phase": "read_failed", "message": None, "sheet": None,
                 "doubts": [], "flags": [], "open": [], "notes": [], "start_date": None, "left_out": {}, "accepted": {},
                 "checked": [], "results": None, "words": None, "problems": [], "extras": {}, "files": [],
-                "read_sheet": None, "limits": None, "readers": [], "automated": False}
+                "read_sheet": None, "limits": None, "readers": [], "automated": False, "confirmed_by_test": False, "approved_by_test": False}
             for step in job["steps"]:
                 done, details = step["state"] == "done", step["details"]
                 name = step["name"]
@@ -279,6 +279,7 @@ class Inspections:
                                    flags=self._keyed(details["flags"]), limits=details.get("limits"), readers=details.get("readers", []))
                         now["open"] = [f["key"] for f in now["flags"]] + [doubt_key(d) for d in details["doubts"]]
                 elif name == "confirm":
+                    now["confirmed_by_test"] = bool(details.get("automated"))
                     now.update(phase="confirm", message=step["error"] or "The app stopped before it could calculate. Confirm the readings again.",
                                results=None, words=None, problems=[])
                     if "sheet" in details:
@@ -296,7 +297,7 @@ class Inspections:
                 elif name == "reject":
                     now.update(phase="rejected", message=None)
                 elif name == "approve":
-                    now.update(extras=details.get("extras", {}))
+                    now.update(extras=details.get("extras", {}), approved_by_test=bool(details.get("automated")))
                 elif name == "files":
                     now.update(phase="done" if done else "approve", message=step["error"], files=step["files"] if done else [])
             if now["phase"] not in ("done", "rejected"):  # A finished job stays what it was. In any other, the next answer is automatic.

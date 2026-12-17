@@ -15,9 +15,9 @@ import json
 import re
 from typing import Any, Dict, List, Optional, Tuple
 
-from server.heading import Cell, column_of, columns_in, facts_and_conflicts, facts_in, field_of, is_subheading, pieces_of, without_unit
+from server.heading import DATE, TWO, Cell, column_of, columns_in, facts_and_conflicts, has_dates_below, facts_in, field_of, is_subheading, pieces_of, when, without_unit
 from server.ollama import ChatStream, OllamaClient, OllamaError
-from server.readings import HEADER, MAX_ROWS, NUMBERS, ROW, clean, iso_date, measurement, tidy, unit_of
+from server.readings import HEADER, MAX_ROWS, NUMBERS, ROW, clean, iso_date, measurement, plain, tidy, unit_of
 
 OPTIONS = {"temperature": 0, "seed": 42, "num_ctx": 8192, "num_predict": 4096}
 
@@ -82,14 +82,21 @@ def read_form(client: OllamaClient, model: str, picture: bytes, started=lambda s
 def sheet_in(page: str, table: str) -> Dict[str, Any]:
     """The facts and the readings in what GLM-OCR wrote down: the text of the page, and its table."""
     rows, unit = table_of(table)
-    if not rows:  # With two tables on a sheet, the table answer may hold only the first.
-        rows, unit = table_of(page)
-    if not rows:
-        rows, unit = table_in_lines(page)
+    for more, named in (table_of(page), table_in_lines(page)):
+        rows, unit = (more, named) if not rows else (with_more(rows, more), unit)
     header, conflicts = facts_and_conflicts(page, table)
     if unit and "unit" not in header and "unit" not in conflicts:
         header["unit"] = unit
     return {"header": header, "rows": rows}
+
+
+def with_more(rows: List[Dict[str, str]], page: List[Dict[str, str]]) -> List[Dict[str, str]]:
+    """The rows, and any that only the text of the page has. With two tables on a sheet, the table answer may hold only the first."""
+    names = [[plain(row.get("point_id")) for row in some] for some in (rows, page)]
+    if len(page) <= len(rows) or not all(all(some) and len(set(some)) == len(some) for some in names) or not set(names[0]) < set(names[1]):
+        return rows
+    known = dict(zip(names[0], rows))
+    return [known.get(name, row) for name, row in zip(names[1], page)]
 
 
 def read_text(client: OllamaClient, model: str, picture: bytes, started=lambda stream: None) -> Dict[str, Any]:
@@ -125,8 +132,12 @@ def readings_in(table: List[List[Cell]]) -> Tuple[List[Dict[str, str]], set]:
             # Two rows may share the heading: "Thickness (mm)" above "Nominal", "Previous" and "Current".
             for heading, first in [(joined(table, grid, start), start + 2), ([cell.text for cell in grid[start]], start + 1)]:
                 fields = heading and columns_in(heading)
+                while fields and first < len(grid) and len(grid[first]) == len(heading) and is_subheading(grid[first]):  # Dates or units on rows of their own.
+                    heading = [with_below(a, b.text) for a, b in zip(heading, grid[first])]
+                    first += 1
+                    fields = columns_in(heading)
                 below = [len(table[n]) and len(grid[n]) for n in range(first, len(grid))]
-                if not fields or (below and max(set(below), key=below.count) > len(fields)):
+                if not fields or first < len(grid) and has_dates_below(heading, grid[first]) or (below and max(set(below), key=below.count) > len(fields)):
                     continue
                 units = [without_unit(cell)[1] for cell in heading]
                 named = {unit_of(unit) for field, unit in zip(fields, units) if field in NUMBERS and unit}
@@ -146,9 +157,9 @@ def table_in_lines(text: str) -> Tuple[List[Dict[str, str]], Optional[str]]:
     for line in pieces_of(text):
         words = line.replace("\t", " ").split() if isinstance(line, str) else []
         if heading := headings_in_line(words):
-            if rows and [column_of(name) for name in heading] != fields:
+            if rows and columns_in(heading) != fields:
                 break
-            fields, units = [column_of(name) for name in heading], [without_unit(name)[1] for name in heading]
+            fields, units = columns_in(heading), [without_unit(name)[1] for name in heading]
             continue
         if not fields or len(words) < len(fields) or "\t\t" in line:  # Two gaps side by side are an empty cell.
             continue
@@ -158,28 +169,35 @@ def table_in_lines(text: str) -> Tuple[List[Dict[str, str]], Optional[str]]:
         row = dict(zip(fields, cells))
         if len(cells) == len(fields) and re.search(r"\d", row["point_id"]) and all(re.fullmatch(r"-?\d{1,4}\.\d{1,5}", row[f]) for f in NUMBERS if f in row) \
                 and re.search(r"[A-Za-z]", row.get("location", "A")) and not re.search(r"\d\.\d", row.get("location", "")):
-            rows.append({field: with_unit(cell, unit) if field in NUMBERS else cell for field, cell, unit in zip(fields, cells, units)})
+            rows.append({field: with_unit(cell, unit) if field in NUMBERS else cell for field, cell, unit in zip(fields, cells, units) if field})
     named = {unit_of(unit) for field, unit in zip(fields, units) if field in NUMBERS and unit}
     return rows, named.pop() if rows and len(named) == 1 else None
 
 
 def headings_in_line(words: List[str]) -> Optional[List[str]]:
-    """The names of the columns in a line that holds nothing else, or None. No column may come twice."""
+    """The names of the columns in a line that holds nothing else, or None."""
     best: List[str] = []
+    steps = 0
 
-    def split(n: int, names: List[str], seen: frozenset) -> None:
-        nonlocal best
-        if n == len(words):
-            best = max(best, names, key=len)
+    def split(n: int, names: List[str], seen: frozenset, twice: bool) -> None:
+        nonlocal best, steps
+        steps += 1
+        if steps > 5000:
+            return
+        if n == len(words) and len(names) > len(best) and "point_id" in (columns_in(names) or []):
+            best = names
         for size in range(1, min(4, len(words) - n) + 1):
             name = " ".join(words[n:n + size])
-            if not name.startswith("(") and (field := column_of(name)) and field not in seen:
-                split(n + size, names + [name], seen | {field})
+            field = column_of(name) or (twice and when(name))
+            if field and not name.startswith("(") and (twice or field not in seen):
+                split(n + size, names + [name], seen | {field}, twice)
 
     if len(words) <= 20:
-        split(0, [], frozenset())
-    fields = columns_in(best) if best else None
-    return best if fields and "point_id" in fields else None
+        split(0, [], frozenset(), False)
+        if not best:  # "Nominal Old New", "Position Zone" and "2021 2024" get their meaning only from each other.
+            steps = 0
+            split(0, [], frozenset(), True)
+    return best or None
 
 
 def laid_out(table: List[List[Cell]]) -> List[List[Cell]]:
@@ -216,7 +234,16 @@ def joined(table: List[List[Cell]], grid: List[List[Cell]], start: int) -> Optio
         lower = [below.get(n, upper[n]) for n in range(len(upper))]
     if len(lower) != len(upper):
         return None
-    return [a.text if a is b else f"{a.text} {b.text}" for a, b in zip(upper, lower)]
+    return [a.text if a is b else with_below(a.text, b.text) for a, b in zip(upper, lower)]
+
+
+def with_below(upper: str, lower: str) -> str:
+    """The name of a column and what stands below it. Two different units there leave the unit open."""
+    name, unit = without_unit(upper)
+    _, other = without_unit(f"x ({lower})" if unit_of(lower) else lower)
+    if unit and other and (unit_of(unit) or unit.lower()) != (unit_of(other) or other.lower()):
+        return f"{name} {without_unit(DATE.search(lower)[0] if DATE.search(lower) else '')[0]} ({TWO})"
+    return f"{upper} {lower}"
 
 
 def is_reading(cells: List[Cell], fields: List[Optional[str]], heading: List[str]) -> bool:
@@ -244,6 +271,8 @@ def with_unit(cell: str, unit: str) -> str:
     number, own = measurement(tidy(cell))
     if number is None or not unit:
         return cell
+    if unit == TWO:
+        return UNSURE
     return f"{number} {unit}" if own is None else cell if own == (unit_of(unit) or unit.lower()) else UNSURE
 
 

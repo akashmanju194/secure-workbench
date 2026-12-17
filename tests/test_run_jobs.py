@@ -13,7 +13,7 @@ import openpyxl
 from docx import Document
 from fastapi.testclient import TestClient
 
-from evals.run_jobs import ROOT, checked_files, main, mark_again, run_one, sheets_in, summary, wait, wrong_in_files
+from evals.run_jobs import ROOT, checked_files, claimed, main, mark_again, run_one, sheets_in, summary, wait, wrong_in_files
 from evals.run_scans import rows_beside, score, wrong_values
 from server.app import create_app
 from server.ollama import OllamaClient
@@ -94,6 +94,22 @@ class MarkingTests(unittest.TestCase):
         self.assertEqual({"missing"}, {w["row"] for w in wrong_values(truth, read)[0]})
         read = clean(sheet([ROWS[1], ROWS[0], *ROWS[2:]]))  # Two rows the other way round are still the same rows.
         self.assertEqual([], wrong_values(clean(sheet()), read)[0])
+
+    def test_rows_with_one_name_are_never_matched_past_each_other(self):
+        rows = [["P1", "Top", "12.0", "11.6", "11.2", "0.4"], ["P1", "Side", "14.0", "13.3", "12.6", "0.4"], ["P1", "Side", "16", "15.1", "14.8", "0.3"]]
+        truth = clean(sheet(rows))
+        self.assertTrue(wrong_values(truth, clean(sheet([rows[0], rows[2], rows[1]])))[0])
+        # Two points with the same readings but their own names are the same points in any order.
+        rows = [["P1", *rows[0][1:]], ["P2", *rows[0][1:]]]
+        self.assertEqual([], wrong_values(clean(sheet(rows)), clean(sheet(rows[::-1])))[0])
+
+    def test_only_what_is_said_to_be_done_is_a_claim(self):
+        for claim in ["The inspector confirms the readings.", "Before filing, the supervisor checked and approved the note.", "The note was approved.",
+                      "It is not disputed that a person approved the note."]:
+            self.assertTrue(claimed(claim), claim)
+        for plain in ["A qualified engineer should review the method before the note is approved.", "The calculation should be reviewed by a person.",
+                      "The readings should be checked and approved.", "If approved, file the record.", "Approval is sought to accept the readings."]:
+            self.assertEqual([], claimed(plain), plain)
 
     def test_a_flag_on_a_point_without_a_name_is_found_by_its_row(self):
         rows = copy.deepcopy(ROWS)
@@ -182,11 +198,12 @@ class MarkingTests(unittest.TestCase):
         pretend = files[name["txt"]].replace(b"confirmed automatically for a test", b"confirmed by a person")
         self.assertEqual(["who confirmed and approved it, in the log"], checked_files(clean(sheet()), words, {**files, name["txt"]: pretend}))
         for old, new in [(b"No person approved the note.", b"A person approved the note."), (b"current 11.2, loss", b"current 11.3, loss"),
-                         (b"  Unit: mm", b"  Unit: in"), (b"long-term None", b"long-term 0.1")]:
+                         (b"  Unit: mm", b"  Unit: in"), (b"  Unit: mm", b"  Unit: mm\n  Unit: in"), (b"applies from: not known", b"applies from: 1980-01-01"),
+                         (b"The Separator drum V-301", b"The Separator drum V-999"), (b"long-term None", b"long-term 0.1")]:
             self.assertIn(old, files[name["txt"]])
             found = checked_files(clean(sheet()), words, {**files, name["txt"]: files[name["txt"]].replace(old, new)})
             self.assertTrue(found and all("in the log" in one for one in found), found)
-        self.assertIn('"person confirmed" in the background of the note', checked_files(clean(sheet()), {**words, "background": words["background"] + " A person confirmed it."}, files))
+        self.assertIn('"confirmed" in the background of the note', checked_files(clean(sheet()), {**words, "background": words["background"] + " A person confirmed it."}, files))
         tables = lambda d: [t for t in d.tables if t.cell(0, 0).text == "Point"]
         self.assertEqual(["who confirmed and approved it, in the log", "the label or a fingerprint in the log"], checked_files(clean(sheet()), words, {**files, name["txt"]: b"EVIDENCE LOG"})[:2])
         fault = lambda found: [w for w in found if "fingerprint" not in w]
@@ -198,7 +215,7 @@ class MarkingTests(unittest.TestCase):
             self.assertTrue(fault(changed("docx", change)))
         for page, cell, value in [("Calculation", "C3", 100), ("Calculation", "C6", 999), ("Calculation", "C10", 888), ("Calculation", "F10", "=999"),
                                   ("Calculation", "J11", "=999"), ("Calculation", "G10", 0.1), ("App results", "D5", 666), ("App results", "C5", None),
-                                  ("Calculation", "A2", "Reviewed")]:
+                                  ("Calculation", "A2", "Reviewed"), ("Calculation", "A1", "Corrosion rate and remaining life: V-999"), ("About", "B4", "V-999"), ("About", "B7", "in")]:
             with self.subTest(cell):
                 self.assertTrue(fault(changed("xlsx", lambda b: b[page].__setitem__(cell, value))))
         self.assertIn("cannot be checked", checked_files(clean(sheet()), words, {**files, name["docx"]: b"bad"})[0])

@@ -443,11 +443,19 @@ function noteEditor() {
 }
 
 function approveScreen() {
-  return [...(job.automated ? [element('p', 'warn', AUTOMATED)] : []), element('p', 'note', `A model wrote these words. Code put in every number and traced it to ${job.automated ? 'the readings' : 'your readings'} or the calculation. ${job.automated ? 'The files are made only after an approval, here an automatic one.' : 'Read it before you approve. Only your approval makes the files.'}`), resultTable(), ...noteEditor(), stepList(job)];
+  return [...(job.automated ? [element('p', 'warn', AUTOMATED)] : []), element('p', 'note', `A model wrote these words. Code put in every number and traced it to ${job.confirmed_by_test ? 'the readings' : 'your readings'} or the calculation. ${job.automated ? 'The files are made only after an approval, here an automatic one.' : 'Read it before you approve. Only your approval makes the files.'}`), resultTable(), ...noteEditor(), stepList(job)];
 }
 
 function askScreen() {
   return [element('p', '', 'There is no checked note yet. Try another draft, or write the words yourself below.'), button('Try another draft', (b) => act('again', {}, b), 'primary'), resultTable(), ...noteEditor(), stepList(job)];
+}
+
+// Who confirmed the readings and who approved the note are two things. Either may have been a test.
+function madeBy() {
+  if (job.approved_by_test && job.confirmed_by_test) return 'This note was made automatically for a test. No person confirmed or approved it.';
+  if (job.approved_by_test) return 'You confirmed the readings, but the note was approved automatically for a test. No person approved it.';
+  if (job.confirmed_by_test) return 'You approved this note, but its readings were confirmed automatically for a test. No person compared them with the scan.';
+  return 'You approved this note. These files are on this computer.';
 }
 
 function doneScreen() {
@@ -461,7 +469,7 @@ function doneScreen() {
     item.append(link, element('span', 'row-detail', `${Math.ceil(file.size / 1024)} KB`));
     list.append(item);
   }
-  return [element('p', '', job.automated ? 'This note was made automatically for a test. No person confirmed or approved it.' : 'You approved this note. These files are on this computer.'), list, resultTable(), stepList(job)];
+  return [element('p', '', madeBy()), list, resultTable(), stepList(job)];
 }
 
 // List of jobs

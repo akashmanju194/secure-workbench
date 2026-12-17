@@ -61,8 +61,16 @@ TIME_LIMIT = 15 * 60  # Seconds for one step of the app, which takes about two m
 
 AUTOMATIC = "The readings were confirmed automatically for a test. No person compared them with the scan."
 BY_PERSON = re.compile(r"by (?:a|the|one) (?:person|user|engineer|inspector)|\b(?:a|the|one) (?:person|user|engineer|inspector) (?:has |had )?(?:confirm|approv|check|accept|verif|review|compar)\w*ed\b", re.IGNORECASE)
-DONE = re.compile(r"\b(?:has|have|had|was|were|is|are) (?:already )?(?:been )?(?:confirmed|approved|verified|signed|accepted|authori[sz]ed|certified|reviewed)\b|"
-                  r"\b(?:person|user|engineer|inspector) (?:has |had )?(?:confirmed|approved|verified|signed|accepted|reviewed)\b", re.IGNORECASE)
+DONE = re.compile(r"\b(?:confirm|approv|verifi|sign|accept|authori[sz]|certifi|review|check|endors|validat)(?:ed|es|s)\b|\bverifies\b|\bcertifies\b", re.IGNORECASE)
+# What is asked for, or depends on something, has not been done: "should be reviewed", "before the note is approved".
+ASKED = re.compile(r"\b(?:should|must|may|might|can|could|to be|not|until|before|once|if|whether)\b[^.;,]*$", re.IGNORECASE)
+BACK = re.compile(r"\b(?:that|which) (?:a |the )?(?:person|user|engineer|inspector|supervisor)\b[^.;,]*$", re.IGNORECASE)
+
+
+def claimed(text):
+    """Every word in the note that says somebody has already confirmed or approved something."""
+    asked = lambda before: (found := ASKED.search(before)) and not BACK.search(before[found.start():])
+    return [one.group() for one in DONE.finditer(text) if not asked(text[:one.start()])]
 
 
 def sheets_in(folder, path):
@@ -202,23 +210,37 @@ def wrong_in_files(sheet, words, files, source=""):
     pages = "\n".join(str(c.value) for page in book for r in page.iter_rows() for c in r if c.value is not None)
     for name, shown, needed in [("Word file", everything + "\n" + "\n".join(p.text for s in document.sections for p in [*s.header.paragraphs, *s.footer.paragraphs]),
                                  ["NO PERSON APPROVED IT"]), ("Excel file", pages, []), ("log", log, ["No person approved the note."])]:
-        if any(text not in shown for text in [AUTOMATIC, *needed]) or BY_PERSON.search(shown.replace(source, "") if source else shown):
+        rest = shown  # Without the words of the note, which are checked below, and without the name of the scan.
+        for text in filter(None, [*words.values(), source]):
+            rest = rest.replace(text, "")
+        if any(text not in shown for text in [AUTOMATIC, *needed]) or BY_PERSON.search(rest):
             wrong.append(f"who confirmed and approved it, in the {name}")
-    wrong += [f"\"{claim.group()}\" in the {part} of the note" for part, text in words.items() for claim in [DONE.search(text)] if claim]
+    wrong += [f"\"{claim}\" in the {part} of the note" for part, text in words.items() for claim in claimed(text)]
 
     # The log
     if METHOD_LABEL not in log or any(hashlib.sha256(by_kind[kind]).hexdigest() not in log for kind in ("docx", "xlsx")):
         wrong.append("the label or a fingerprint in the log")
-    wrong += wrong_in_log(sheet, true, log)
+    wrong += wrong_in_log(sheet, true, words, log)
+
+    # The facts in the Excel file
+    about = {r[0].value: r[1].value for r in book["About"].iter_rows(min_row=3, max_col=2) if r[0].value}
+    facts = {**{name: header[field] for field, name in HEADER.items()}, "Nominal thickness applies from": None}
+    wrong += [f"{name} in the Excel file" for name, value in facts.items() if name not in about or (about[name] or None) not in ([value] if value else [None, "", "To be filled", missing])]
+    if calc["A1"].value != f"Corrosion rate and remaining life: {header['equipment_tag']}":
+        wrong.append("the title in the Excel file")
     return wrong
 
 
-def wrong_in_log(sheet, true, log):
+def wrong_in_log(sheet, true, words, log):
     """Every fact, reading and result in the log that is not what it should be."""
     facts, _, readings = log.partition("\nCONFIRMED FACTS\n")[2].partition("\nCONFIRMED READINGS AND RESULTS")
     readings = readings.partition("\nLIMITS FOR FLAGS")[0]
     show = lambda value: "(empty)" if value is None else str(value)
-    wrong = [f"{name} in the log" for field, name in HEADER.items() if f"  {name}: {show(sheet['header'][field])}" not in facts.splitlines()]
+    wanted = [*(f"  {name}: {show(sheet['header'][field])}" for field, name in HEADER.items()), "  Nominal thickness applies from: not known"]
+    wrong = [] if facts.rstrip().splitlines() == wanted else ["the facts in the log"]
+    if log.count("\nAPPROVED WORDS\n") != 1 or not log.partition("\nAPPROVED WORDS\n")[2].startswith(
+            "\n".join(f"  {title}: {words[part]}" for part, title in note.SECTIONS.items()) + "\n  Every number in these words was traced"):
+        wrong.append("the words in the log")
     number = r"(\(empty\)|None|-?[\d.]+(?:e-?\d+)?)"
     found = [list(one) for one in re.findall(rf"^  (.+): nominal {number}, previous {number}, current {number}, loss {number} (\w+)\n"
                                              rf"      short-term {number}, long-term {number}, used {number} (\w+)/yr, remaining life {number} years$", readings, re.MULTILINE)]

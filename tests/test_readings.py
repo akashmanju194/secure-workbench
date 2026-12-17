@@ -30,6 +30,8 @@ class MinimumAndUnreadableTests(unittest.TestCase):
     def test_a_reader_that_could_not_read_a_fact_did_not_see_it(self):
         self.assertEqual((None, [([None, "V-301"], "V-301")]), self.both("unreadable", "V-301"))
         self.assertEqual((None, [(["2021-03-12", None], "2021-03-12")]), self.both("2021-03-12", "unreadable", "previous_date"))
+        for empty in ["min. \u2014", "unreadable mm", "N/A min"]:
+            self.assertEqual((None, "6.0"), (self.both("6.0", empty, "required_thickness")[0], self.both("6.0", empty, "required_thickness")[1][0][1]), empty)
         for a, b in [("unreadable", "unreadable"), ("unreadable", None), (None, "unreadable")]:
             self.assertEqual(("unreadable", []), self.both(a, b))
 

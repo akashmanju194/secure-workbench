@@ -306,5 +306,85 @@ class ReviewFindingTests(unittest.TestCase):
         self.assertLess(time.monotonic() - began, 5)
 
 
+class SecondReviewTests(unittest.TestCase):
+    """What the check of those fixes found."""
+
+    def test_lines_that_give_no_fact(self):
+        for line in ["Least allowable pressure: 6", "Instrument tag: G-07", "Gauge tag: G-07", "Measured minimum 8.7 mm", "Wall loss limit 0.50 mm", "Alert limit 7.0",
+                     "Required minimum: 6.0 mm (shell) / 8.0 mm (head)", "Required minimum: 6.0 OR 8.0", "Tag: V-301 / V-302", "Tag: V-301, V-302", "Required minimum (mm/in): 6.0",
+                     "Measured on: 2024-06-15\nCurrent inspection: 2023-03-15"]:
+            with self.subTest(line):
+                self.assertEqual({}, facts_in(line))
+        self.assertEqual({"equipment_tag": "V-301"}, facts_in("Tag: V-301\nInstrument tag: G-07"))
+
+    def test_the_unit_of_the_minimum_is_never_lost(self):
+        for text in ["Minimum required in inches: 0.25", "Tag No.   Required minimum (in)\nP-100   0.25", "Required minimum: 0.25000\nRequired minimum: 0.25 in",
+                     "Required minimum: 0.25 in\nRequired minimum: 0.25000"]:
+            with self.subTest(text):
+                self.assertEqual("0.25 in", facts_in("Unit: mm\n" + text)["required_thickness"])
+
+    def test_facts_that_are_there(self):
+        for text, wanted in [("MeasuredOn: 2024-02-18", {"current_date": "2024-02-18"}), ("NewInspectionDate: 2024-03-15", {"current_date": "2024-03-15"}),
+                             ("Inspection date (YYYY-MM-DD): 2024-02-12", {"current_date": "2024-02-12"}), ("Required minimum:\n(mm)\n6.0", {"required_thickness": "6.0 mm"}),
+                             ("Tag V-301 Unit mm Required min 6.0", {"equipment_tag": "V-301", "unit": "mm", "required_thickness": "6.0"}),
+                             ("Example Works Inspection date: 2024-02-12", {"current_date": "2024-02-12"}), ("Tag: P-101 A/B", {"equipment_tag": "P-101 A/B"}),
+                             ("Date: 2024-01-01\nCurrent inspection: 2024-01-02", {"current_date": "2024-01-02"})]:
+            with self.subTest(text):
+                self.assertEqual(wanted, {k: v for k, v in facts_in(text).items() if k != "organisation"})
+        labels = "|Tag|Unit|Required minimum|Previous inspection date|Current inspection date|\n|V-301|mm|6.0|2020-03-12|2024-03-12|"
+        self.assertEqual({"header": {"equipment_tag": "V-301", "unit": "mm", "required_thickness": "6.0", "previous_date": "2020-03-12", "current_date": "2024-03-12"}, "rows": []},
+                         sheet_in(labels, ""))
+
+    def test_a_row_of_labels_with_dates_below_is_not_the_heading_of_the_readings(self):
+        text = table(["Tag", "Prior survey", "This survey", "Description"], ["HX12", "May 13, 2015", "2025/09/19", "Cooling water header"])
+        rows = table(["Point", "Location", "Nominal", "Previous", "Current"], ["P1", "Top", "12.0", "11.6", "11.2"])
+        found = clean(sheet_in(text + rows, text))
+        self.assertEqual(("HX12", "2015-05-13", "2025-09-19", "Cooling water header"), tuple(found["header"][f] for f in ("equipment_tag", "previous_date", "current_date", "equipment_type")))
+        self.assertEqual(["P1"], [row["point_id"] for row in found["rows"]])
+
+    def test_inches_in_the_headings_do_not_make_them_labels_of_the_unit(self):
+        row = rows_in(table(["Test point", "Description", "Design wall (in)", "Reading (in)", "Earlier (in)"], ["P1", "Top", "0.625", "0.508", "0.525"]))[0]
+        self.assertEqual(("0.525 in", "0.508 in"), (row["previous"], row["current"]))
+
+    def test_inches_below_their_label_in_one_cell(self):
+        for label in ["Measured in", "Units of measure", "All thickness in"]:
+            self.assertEqual({"unit": "in", "equipment_tag": "K92"}, facts_in(table([f"{label}<br>in", "Tag<br>K92"], ["Material<br>(mm)", ""])))
+
+    def test_columns_named_by_months_are_put_in_the_right_order(self):
+        for late, early in [("2024-12", "Mar 2024"), ("12/2024", "03/2024"), ("Dec 2024", "2024-03-01")]:
+            with self.subTest(late):
+                row = rows_in(f"|Point|Location|Nominal|{late}|{early}|Loss|\n|P1|Top|12|11.2|11.6|0.4|")[0]
+                self.assertEqual(("11.6", "11.2"), (row["previous"], row["current"]))
+        for heading in ["2021-01-15 / 2023-11-20|2022-01-23", "15/02/2021|03/04/2023|15/02/2025", "2024|Mar 2024"]:
+            with self.subTest(heading):
+                self.assertEqual({"header": {}, "rows": []}, sheet_in(f"|Point|{heading}|\n|P1|11.6|11.4|11.2|", ""))
+
+    def test_two_units_for_one_column_leave_its_readings_unsure(self):
+        found = sheet_in("|Point|Location|Nominal|Previous (mm)|Current (mm)|Loss|\n||||in|in||\n|P1|Top|12|11.6|11.2|0.4|", "")
+        self.assertEqual(({}, "unreadable", "unreadable"), (found["header"], found["rows"][0]["previous"], found["rows"][0]["current"]))
+
+    def test_dates_with_units_and_units_alone_below_the_columns(self):
+        for below in ["||2021-01-15 (mm)|2024-09-14 (mm)|", "||2021-01-15|2024-09-14|\n||mm|mm|"]:
+            found = clean(sheet_in(f"|Point|Previous|Current|\n{below}\n|P1|11.6|11.2|", ""))
+            self.assertEqual(("2021-01-15", "2024-09-14", "mm", 1), (*(found["header"][f] for f in ("previous_date", "current_date", "unit")), len(found["rows"])))
+
+    def test_headings_in_plain_text_that_explain_each_other(self):
+        for text, wanted in [("Point Location Old New Loss\nP1 Top 11.5 11.2 0.3", ("11.5", "11.2")), ("Position Zone Old New\nP1 Top 11.6 11.2", ("11.6", "11.2")),
+                             ("Point 2021 2024\nP1 11.6 11.2", ("11.6", "11.2")), ("Point Location Nominal Old New\nP1 Top 12.0 11.5 11.2", ("11.5", "11.2")),
+                             ("|Point|OldThickness|NewThickness|\n|P1|11.6|11.2|", ("11.6", "11.2"))]:
+            with self.subTest(text):
+                row = sheet_in(text, "")["rows"][0]
+                self.assertEqual(wanted, (row["previous"], row["current"]))
+
+    def test_a_raised_or_crossed_out_digit_is_not_a_part_of_the_reading(self):
+        for cell in ["11.2<sup>1</sup>", "11.<del>3</del>2"]:
+            self.assertEqual("unreadable", rows_in(table(["Point", "Previous", "Current"], ["P1", "11.6", cell]))[0]["current"])
+
+    def test_a_second_table_that_only_the_page_has_is_kept(self):
+        first, second = table(["Point", "Previous", "Current"], ["P1", "11.6", "11.2"]), table(["Point", "Previous", "Current"], ["P2", "11.2", "11.1"])
+        self.assertEqual(["P1", "P2"], [r["point_id"] for r in sheet_in(first + second, first)["rows"]])
+        self.assertEqual(["P1"], [r["point_id"] for r in sheet_in(second, first)["rows"]])  # Another name may be a misread one.
+
+
 if __name__ == "__main__":
     unittest.main()

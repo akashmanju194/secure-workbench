@@ -523,6 +523,19 @@ class InspectionTests(unittest.TestCase):
         self.assertEqual((False, False), (opened["automated"], any(step["automated"] for step in opened["steps"])))
         self.assertTrue(self.client.get(f"/api/inspections/{waiting['id']}").json()["automated"])  # Its answers are still to come.
 
+    def test_a_person_and_a_test_are_told_apart_in_one_job(self):
+        for confirmed, approved in [(True, False), (False, True)]:
+            with self.subTest(confirmed=confirmed):
+                self.app.state.inspections.automated = confirmed
+                view = self.confirm(self.upload())
+                self.app.state.inspections.automated = approved
+                view = self.approve(view)
+                self.assertEqual((confirmed, approved), (view["confirmed_by_test"], view["approved_by_test"]))
+                log = self.made(view)["txt"].decode()
+                self.assertIn("confirmed automatically for a test" if confirmed else "The readings were confirmed by a person.", log)
+                self.assertEqual(approved, "No person approved the note." in log)
+                self.assertIn("FILLED IN AUTOMATICALLY FOR A TEST" if approved else "FILLED IN BY A PERSON", log)
+
     def test_every_file_says_who_confirmed_the_readings(self):
         self.readers.form["rows"][0]["current"] = "11.3"  # One doubtful value.
         for automated, right, wrong in [(False, "confirmed by a person", "automatically"), (True, "confirmed automatically for a test", "by a person")]:

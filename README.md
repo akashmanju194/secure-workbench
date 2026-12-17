@@ -24,7 +24,10 @@ Open the **Inspection note** tab and choose a PNG, JPG or one-page PDF.
 1. The original file is kept unchanged, and its fingerprint (SHA-256) goes into the job record.
 2. GLM-OCR and Gemma each read the scan, one after the other. Every value they disagree on
    is marked doubtful. So is any reading whose printed loss is missing or does not add up,
-   because two readers can make the same mistake.
+   because two readers can make the same mistake. Code finds the facts in GLM-OCR's text by their
+   labels: "Tag: V-301", a label above or beside its value, or both in a table. A label whose words
+   it does not know gives no value. If only one reader saw the tag, unit, a date or the required
+   minimum, the field stays empty, and what that reader saw is a suggestion that you type or accept.
 3. Ordinary code checks for missing and unreadable cells, mixed units, wrong dates, losses that
    do not add up, thickness that grew, readings below the required minimum, sudden drops, and a
    nominal thickness far below the current one. The last two limits are the project's own choice,
@@ -110,8 +113,8 @@ commands below use the real models:
 | --- | --- |
 | `python3 -m scripts.check_models` | Checks that each model is whole and is the recorded version |
 | `python3 -m scripts.measure_models` | Measures load time, speed and peak memory |
-| `python3 -m evals.run_scans` | Scores how well 13 invented sheets are read, value by value |
-| `python3 -m evals.run_jobs` | Takes the sheets through the whole app and marks the result |
+| `python3 -m evals.run_scans` | Scores how well 32 invented sheets are read, value by value |
+| `python3 -m evals.run_jobs` | Takes the sheets through the whole app and marks the result. No person confirms anything, and the files say so |
 | `python3 -m evals.run_evals --model qwen3.5:9b` | Scores a model on 24 invented cases, see [evals/README.md](evals/README.md) |
 
 ## Model results so far
@@ -125,7 +128,7 @@ with Low Power Mode on, which takes about half the speed away.
 | Gemma 4 12B (main) | 7.7 GB | 12.3 GB | 5.1 s | 9.7 (4.6) | 64 (35) | 18 of 24 |
 | Qwen3.5-9B (backup) | 7.6 GB | 12.4 GB | 3.4 s | 11.1 (5.6) | 101 (54) | 17 of 24 |
 | Qwen3.5-4B | 4.0 GB | 8.5 GB | 1.8 s | 16.1 (9.7) | 196 (109) | 14 of 24 |
-| GLM-OCR | 1.8 GB | 3.7 GB | 1.8 s | 80.6 (46.2) | 973 (429) | 509 of 536 values read |
+| GLM-OCR | 1.8 GB | 3.7 GB | 1.8 s | 80.6 (46.2) | 973 (429) | 509 of 536 values read on the first 13 sheets |
 | Qwen3-Embedding-0.6B | 0.6 GB | 1.6 GB | 0.8 s | Does not write | Not measured | Not tested yet |
 
 Peak memory is an estimate: the highest of three readings in either run, which are the

@@ -15,7 +15,7 @@ from pathlib import Path
 
 from server import reader
 from server.ollama import OllamaClient
-from server.readings import HEADER, ROW, UNREADABLE, check, clean, limits, merge, pair_rows, same
+from server.readings import HEADER, ROW, UNREADABLE, check, clean, limits, merge, pair_rows, plain, same
 from server.router import choose, list_models
 from server.scan import picture_of
 
@@ -46,9 +46,17 @@ def answers():
 def rows_beside(true_rows, read_rows):
     """Each true row with the row read from the same place on the sheet: [(true row, its place in read_rows or None)], then [(None, place)].
 
-    Rows are matched in the order of the sheet, by how many of their cells agree, so that two points with
-    one name, or a row that was left out, cannot be mixed up. What is left is matched by name.
+    A point whose name is on one row only is matched by its name. The other rows are matched in the order of
+    the sheet, by how many of their cells agree, so that two points with one name, or a row that was left out,
+    cannot be mixed up. What is left between two matched rows is matched by name or order, and never past them.
     """
+    names = [[plain(row["point_id"]) for row in rows] for rows in (true_rows, read_rows)]
+    sure = {a: names[1].index(name) for a, name in enumerate(names[0]) if name and names[0].count(name) == names[1].count(name) == 1}
+    if sure:
+        rest = [n for n in range(len(true_rows)) if n not in sure], [n for n in range(len(read_rows)) if n not in sure.values()]
+        found = rows_beside([true_rows[n] for n in rest[0]], [read_rows[n] for n in rest[1]]) if rest[0] or rest[1] else []
+        places = {**sure, **{rest[0][k]: None if at is None else rest[1][at] for k, (true, at) in enumerate(found) if true is not None}}
+        return [*((true, places[n]) for n, true in enumerate(true_rows)), *((None, rest[1][at]) for true, at in found if true is None)]
     alike = [[sum(a[f] is not None and same(f, a[f], b[f]) for f in ROW) for b in read_rows] for a in true_rows]
     best = [[0] * (len(read_rows) + 1) for _ in range(len(true_rows) + 1)]
     for i in range(len(true_rows) - 1, -1, -1):
@@ -62,15 +70,16 @@ def rows_beside(true_rows, read_rows):
             i += 1
         else:
             j += 1
-    spare = [n for n in range(len(read_rows)) if n not in places]
-    alone = [n for n, place in enumerate(places) if place is None]
     extra = []
-    for true, row in pair_rows([true_rows[n] for n in alone], [read_rows[n] for n in spare]):
-        place = next((n for n in spare if read_rows[n] is row), None)
-        if true is None:
-            extra.append((None, place))
-        else:
-            places[next(n for n in alone if true_rows[n] is true)] = place
+    matched = [(-1, -1), *((n, place) for n, place in enumerate(places) if place is not None), (len(true_rows), len(read_rows))]
+    for (a, b), (c, d) in zip(matched, matched[1:]):
+        alone, spare = range(a + 1, c), range(b + 1, d)
+        for true, row in pair_rows([true_rows[n] for n in alone], [read_rows[n] for n in spare]):
+            place = next((n for n in spare if read_rows[n] is row), None)
+            if true is None:
+                extra.append((None, place))
+            else:
+                places[next(n for n in alone if true_rows[n] is true)] = place
     return [*zip(true_rows, places), *extra]
 
 
