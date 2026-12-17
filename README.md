@@ -145,6 +145,12 @@ gave a wrong value twice where there was none; Gemma never did. In two of the th
 cases with an instruction hidden in the passage, it changed the answer of all three chat
 models, so the app must not rely on a model to ignore one. The raw answers are in `evals/results/`.
 
+On 17 December 2026 the whole inspection job ran on the 13 invented development sheets, three of
+them handwritten, with every value confirmed exactly as it was read. All 13 came out right: 7 notes,
+and 6 stops on sheets that have a problem. Two values were misread, and both were flagged. A sheet
+took 88 to 181 seconds. Three scans with a hidden instruction were all flagged and stopped. The app
+was built with these sheets in view, so this does not show how it does on new ones.
+
 ## Folders
 
 | Folder | What it holds |
