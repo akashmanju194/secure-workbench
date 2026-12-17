@@ -190,7 +190,7 @@ class InspectionTests(unittest.TestCase):
         self.readers.drafts = [{**DRAFT, "findings": DRAFT["findings"] + " The record also lists the {left_out}."}]
         view = self.post(view, "again")
         self.assertEqual("approve", view["phase"])
-        self.assertIn("The record also lists the point left out by a person (point P2).", view["words"]["findings"])
+        self.assertIn("The record also lists the point left out of the calculation (point P2).", view["words"]["findings"])
         self.assertEqual(["P1", "P3", "P4"], [r["point_id"] for r in view["results"]])
         view = self.confirm(view, left_out={str(n): "Not measured" for n in range(4)})
         self.assertEqual("confirm", view["phase"])
@@ -485,6 +485,48 @@ class InspectionTests(unittest.TestCase):
             self.post(view, path, body, 422)
 
     # When something fails
+
+    def test_a_value_only_one_reader_saw_is_a_suggestion_to_accept(self):
+        self.readers.text["header"]["required_thickness"] = None
+        view = self.upload()
+        doubt = next(d for d in view["doubts"] if d["field"] == "required_thickness")
+        self.assertEqual((None, "6.0", ["6.0", None]), (view["sheet"]["header"]["required_thickness"], doubt["suggestion"], doubt["seen"]))
+        self.assertEqual("Gemma 4 12B", view["readers"][0])
+        # Saying that it was compared is not enough. The field must hold a value.
+        view = self.confirm(view, checked=["doubtful::required_thickness"])
+        self.assertEqual(("confirm", ["required_thickness_missing::required_thickness"]), (view["phase"], self.open(view)))
+        view["sheet"]["header"]["required_thickness"] = "6.0"
+        view = self.approve(self.confirm(view))
+        log = self.made(view)["txt"].decode()
+        self.assertIn("Changed by a person: heading, Required minimum thickness: (empty) -> 6.0 (the suggestion of Gemma 4 12B, the only reader that saw a value)", log)
+
+    def test_another_value_than_the_suggestion_is_not_called_accepted(self):
+        self.readers.form["header"]["equipment_tag"] = None
+        view = self.upload()
+        view["sheet"]["header"]["equipment_tag"] = "V-302"
+        log = self.made(self.approve(self.confirm(view)))["txt"].decode()
+        self.assertIn("Equipment tag: (empty) -> V-302\n", log)
+
+    def test_every_file_says_who_confirmed_the_readings(self):
+        self.readers.form["rows"][0]["current"] = "11.3"  # One doubtful value.
+        for automated, right, wrong in [(False, "confirmed by a person", "automatically"), (True, "confirmed automatically for a test", "by a person")]:
+            with self.subTest(automated):
+                self.app.state.inspections.automated = automated
+                view = self.upload()
+                view = self.approve(self.confirm(view, checked=[k for k in view["open"] if k.startswith("doubtful")]))
+                self.assertEqual(automated, view["automated"])
+                files = self.made(view)
+                document = Document(io.BytesIO(files["docx"]))
+                book = openpyxl.load_workbook(io.BytesIO(files["xlsx"]))
+                texts = ["\n".join([p.text for p in document.paragraphs] + [c.text for t in document.tables for r in t.rows for c in r.cells]),
+                         "\n".join(str(c.value) for page in book for r in page.iter_rows() for c in r), files["txt"].decode()]
+                for text in texts:
+                    self.assertIn(right, text)
+                    self.assertNotIn(wrong, text.lower())
+                self.assertIn("NO PERSON APPROVED IT" if automated else "APPROVED IN SECURE WORKBENCH", texts[0])
+        # A job confirmed in a test stays marked, also when the app is started normally later.
+        self.app.state.inspections.automated = False
+        self.assertTrue(self.client.get(f"/api/inspections/{view['id']}").json()["automated"])
 
     def test_one_reader_failing_makes_every_value_doubtful(self):
         good = self.readers

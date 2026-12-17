@@ -26,6 +26,8 @@ HEADER = {"organisation": "Organisation", "equipment_tag": "Equipment tag", "equ
 NUMBERS = {"nominal": "Nominal", "previous": "Previous", "current": "Current", "printed_loss": "Loss on the sheet"}
 ROW = {"point_id": "Point", "location": "Location", **NUMBERS}
 DESCRIPTIONS = ("organisation", "equipment_type", "material", "location")  # These never change a result.
+KEY_FACTS = ("equipment_tag", "unit", "previous_date", "current_date", "required_thickness")
+ONE_SAW = "Only one reader saw a value here, so it was not filled in. Type what the scan shows, or accept the suggestion if it is right."
 NO_CROSS_CHECK = "There is no loss on the sheet to check this reading against."
 LOSS_DIFFERS = "The loss on the sheet is not previous minus current, so this reading may be wrong."
 MAX_ROWS = 60
@@ -86,8 +88,9 @@ def is_reason(text: Optional[str]) -> bool:
 
 
 def unit_of(text: Optional[str]) -> Optional[str]:
-    """"mm" or "in", or None when it is neither."""
-    return UNITS.get((text or "").strip(" .()[]").lower())
+    """"mm" or "in", or None when it is neither. "inches (in)" is "in"."""
+    words = [UNITS.get(word) for word in re.findall(r"[^\s.,()\[\]]+", (text or "").lower())]
+    return words[0] if words and len(set(words)) == 1 else None
 
 
 def measurement(text: Optional[str]) -> Tuple[Optional[str], Optional[str]]:
@@ -104,7 +107,8 @@ def measurement(text: Optional[str]) -> Tuple[Optional[str], Optional[str]]:
 
 def iso_date(text: Optional[str]) -> Optional[str]:
     """YYYY-MM-DD, or None if this is not a real date that can be read in only one way."""
-    text = (text or "").strip()
+    text = re.sub(r"^(?:(?:mon|tues?|wed(?:nes)?|thur?s?|fri|sat(?:ur)?|sun)(?:day)?[.,]? )", "", (text or "").strip(), flags=re.IGNORECASE)
+    text = re.sub(r"(?<=\w) ?([-/.]) ?(?=\w)", r"\1", text)  # "2021 - 03 - 12"
     if found := re.fullmatch(r"(\d{4})[-/. ](\d{1,2})[-/. ](\d{1,2})", text):
         year, month, day = map(int, found.groups())
     elif found := re.fullmatch(r"(\d{1,2})[-/. ](\d{1,2})[-/. ](\d{4})", text):
@@ -113,10 +117,12 @@ def iso_date(text: Optional[str]) -> Optional[str]:
             return None  # 03/04/2021 may be 3 April or 4 March.
         if month > 12:
             day, month = month, day
-    elif found := re.fullmatch(r"(\d{1,2})(?:st|nd|rd|th)?[-/. ]+([A-Za-z]+)[-/., ]+(\d{4})", text):
+    elif found := re.fullmatch(r"(\d{1,2})(?:st|nd|rd|th)?[-/. ]*([A-Za-z]+)[-/., ]*(\d{4})", text):
         day, month, year = int(found[1]), MONTHS.get(found[2].lower(), 0), int(found[3])
-    elif found := re.fullmatch(r"([A-Za-z]+)[. ]+(\d{1,2})(?:st|nd|rd|th)?,? +(\d{4})", text):
+    elif found := re.fullmatch(r"([A-Za-z]+)[-/. ]+(\d{1,2})(?:st|nd|rd|th)?(?:, ?|[-/ ]+)(\d{4})", text):
         day, month, year = int(found[2]), MONTHS.get(found[1].lower(), 0), int(found[3])
+    elif found := re.fullmatch(r"(\d{4})[-/. ]+([A-Za-z]+)[-/. ]+(\d{1,2})", text):
+        day, month, year = int(found[3]), MONTHS.get(found[2].lower(), 0), int(found[1])
     else:
         return None
     try:
@@ -136,6 +142,8 @@ def clean(sheet: Dict[str, Any], keep: int = 0) -> Dict[str, Any]:
         header[field] = iso_date(header[field]) or header[field]
     rows = [{field: tidy(row.get(field)) for field in ROW} for row in sheet.get("rows") or []]
     rows = [row for n, row in enumerate(rows) if n < keep or any(row.values())]
+    if header["required_thickness"]:  # ">= 14.1" and "14.1 min." are ways to write a minimum.
+        header["required_thickness"] = re.sub(r"^(?:\u2265|>=?|=|min\b\.?)\s*|\s*\bmin(?:imum)?\.?$", "", header["required_thickness"], flags=re.IGNORECASE) or None
     for place, field in [(header, "required_thickness"), *((row, field) for row in rows for field in NUMBERS)]:
         number, unit = measurement(place[field])
         # A unit the app cannot use stays beside its number, so that a change of unit cannot hide it.
@@ -207,6 +215,8 @@ def merge(first: Dict[str, Any], second: Optional[Dict[str, Any]]) -> Dict[str, 
     mix of their values adds up, that mix is shown instead. It stays doubtful. If one
     reader saw nothing where the other saw a value, the cell stays empty: it may be a guess.
     Only a description, such as the organisation, is shown when one reader saw it.
+    A tag, unit, date or required minimum that one reader saw is a suggestion: the field stays
+    empty, also when only one reader could be used, until a person types it or accepts it.
 
     Two readers can make the same mistake. The loss on the sheet catches that, so a
     reading with no loss beside it is doubtful even when both readers agree.
@@ -216,14 +226,17 @@ def merge(first: Dict[str, Any], second: Optional[Dict[str, Any]]) -> Dict[str, 
     second = second or {"header": dict.fromkeys(HEADER), "rows": []}
 
     def doubt(row: Optional[int], field: str, seen: List[Optional[str]]) -> None:
+        one = row is None and field in KEY_FACTS and (len(seen) == 1 or None in seen)
         doubts.append({"row": row, "field": field, "seen": seen,
-                       "why": "The two readers disagree." if len(seen) == 2 else "Only one reader could be used."})
+                       "why": ONE_SAW if one else "The two readers disagree." if len(seen) == 2 else "Only one reader could be used.",
+                       "suggestion": next(v for v in seen if v is not None) if one else None})
 
     header = {}
     for field in HEADER:
         a, b = first["header"][field], second["header"][field]
         agreed = both and same(field, a, b)
-        header[field] = a if agreed or None not in (a, b) or not both else (a or b) if field in DESCRIPTIONS else None
+        header[field] = (a if agreed or None not in (a, b) or (not both and field in DESCRIPTIONS)
+                         else (a or b) if field in DESCRIPTIONS else None)
         if not agreed and (a is not None or b is not None):
             doubt(None, field, [a, b] if both else [a])
     rows = []

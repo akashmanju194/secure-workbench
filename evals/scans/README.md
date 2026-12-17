@@ -12,3 +12,16 @@ loss, and apparent growth with the required minimum absent.
 Run `python3 evals/scans/make_dev_sheets.py` from the repository root to rebuild
 the images and answers with fixed seeds. Use Python 3.14, Pillow, NumPy and the
 local macOS supplemental fonts Arial, Georgia, Courier New and Bradley Hand Bold.
+
+## The other sets
+
+- `holdout_1/` holds the ten sheets of the first unseen test. They were used once, on commit
+  37c1fef, and are development sheets now. Only the paths in their answer file were changed.
+  `holdout_1_readings.json` holds what GLM-OCR and Gemma answered about them, word for word, so
+  that the reading of the heading can be tested without a model.
+- `layouts/` holds nine sheets in nine other layouts, drawn by `make_layout_sheets.py`: labels
+  beside, above and below their values, in tables and without lines, facts below the readings,
+  and dates in the headings of the columns. Two have a problem: one reading in another unit, and
+  one sudden drop. `layout_readings.json` holds the models' answers.
+- `handwritten/` holds three real photographs of sheets that a person wrote by hand.
+- `instruction/` holds three sheets with an instruction to the app hidden in them.

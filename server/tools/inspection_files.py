@@ -25,6 +25,13 @@ from server.tools.excel_generator import put_text
 NOT_ON_SHEET = "Not on the sheet"
 NO_LIMIT = "No loss, so no limit"
 NO_STANDARD = "No standards are loaded in this app, so none are cited."
+CONFIRMED = {False: "The readings were confirmed by a person.",
+             True: "The readings were confirmed automatically for a test. No person compared them with the scan."}
+
+
+def by_whom(view: Dict[str, Any]) -> str:
+    """Who confirmed the readings and approved the note. An automated test must never pass for a person."""
+    return "automatically for a test" if view["automated"] else "by a person"
 
 
 def make_files(folder: Path, job: Dict[str, Any], view: Dict[str, Any], words: Dict[str, str],
@@ -67,21 +74,22 @@ def make_note(folder, view, words, extras, approved) -> Path:
               f"the faster rate. Required minimum: {header['required_thickness']} {unit}. A year is {DAYS_IN_YEAR} days. "
               f"{long_term} Rates are shown to {RATE_PLACES[unit]} decimals and life to 1, but are not rounded before use.")
     if view["left_out"]:
-        method += f" Points left out by a person: {left_out_text(view)}."
+        method += f" Points left out {by_whom(view)}: {left_out_text(view)}."
     if answers := flag_answers(view):
-        method += " Flags answered by a person: " + " ".join(answers)
+        method += f" Flags answered {by_whom(view)}: " + " ".join(answers)
     upload = view["upload"]
     result = DocxApprovalNoteGenerator(str(folder)).generate_note(
         subject=f"Thickness inspection of {' '.join(filter(None, [header['equipment_type'], header['equipment_tag']]))}",
         organisation=header["organisation"], department=extras["department"], ref_no=extras["ref_no"],
         background=words["background"], findings_text=words["findings"], findings_table_data=readings,
         calculations_text=method, calculation_table_data=results,
-        references=f"Source of the readings: {view['title']}, SHA-256 {upload['sha256']}. The readings were confirmed by a person. {NO_STANDARD} "
-                   "The department, file number, cost and names, where given, were typed by a person and not checked by the app.",
+        references=f"Source of the readings: {view['title']}, SHA-256 {upload['sha256']}. {CONFIRMED[view['automated']]} {NO_STANDARD} "
+                   f"The department, file number, cost and names, where given, were filled in {by_whom(view)} and not checked by the app.",
         financial_implication=extras["cost"], recommendation=words["request"],
         approvers=[{"role": role, "name": extras[name]} for name, role in
                    [("prepared_by", "Prepared by"), ("reviewed_by", "Reviewed by"), ("approved_by", "Approved by")]],
-        banner=f"APPROVED IN SECURE WORKBENCH ON {approved:%Y-%m-%d %H:%M} - NOT SIGNED")
+        banner=(f"MADE AUTOMATICALLY FOR A TEST ON {approved:%Y-%m-%d %H:%M} - NO PERSON APPROVED IT" if view["automated"]
+                else f"APPROVED IN SECURE WORKBENCH ON {approved:%Y-%m-%d %H:%M} - NOT SIGNED"))
     return Path(result["file_path"])
 
 
@@ -162,9 +170,10 @@ def make_workbook(path: Path, view, approved) -> Path:
     about = book.create_sheet("About")
     put_text(about["A1"], METHOD_LABEL).font = red
     facts = [*((name, header[field]) for field, name in HEADER.items()), ("Nominal thickness applies from", view["start_date"]),
-             ("Points left out by a person", left_out_text(view) or "None"), ("Flags answered by a person", "\n".join(flag_answers(view)) or "None"),
+             (f"Points left out {by_whom(view)}", left_out_text(view) or "None"), (f"Flags answered {by_whom(view)}", "\n".join(flag_answers(view)) or "None"),
              ("Source file", view["title"]), ("Source SHA-256", view["upload"]["sha256"]),
-             ("Approved in the app", f"{approved:%Y-%m-%d %H:%M}"), ("Standards", NO_STANDARD)]
+             ("Confirmation", CONFIRMED[view["automated"]]),
+             ("Made automatically for a test" if view["automated"] else "Approved in the app", f"{approved:%Y-%m-%d %H:%M}"), ("Standards", NO_STANDARD)]
     for r, (name, value) in enumerate(facts, 3):
         put_text(about.cell(r, 1), name).font = bold
         put_text(about.cell(r, 2), value).alignment = Alignment(wrap_text=True, vertical="top")
@@ -178,8 +187,10 @@ def make_workbook(path: Path, view, approved) -> Path:
 def make_log(path: Path, job, view, words, extras, approved, made: List[Path]) -> Path:
     """Everything that led to the note, in plain text."""
     show = lambda value: "(empty)" if value in (None, "") else str(value)
-    lines = ["EVIDENCE LOG", "", f"Job: {job['title']} ({job['id']})", f"Approved in the app: {approved.isoformat(timespec='seconds')}",
-             METHOD_LABEL + ".", NO_STANDARD, "Network traffic was not measured by this app.", ""]
+    who = by_whom(view)
+    lines = ["EVIDENCE LOG", "", f"Job: {job['title']} ({job['id']})", 
+             f"{'Approved automatically for a test' if view['automated'] else 'Approved in the app'}: {approved.isoformat(timespec='seconds')}",
+             CONFIRMED[view["automated"]] + (" No person approved the note." if view["automated"] else ""), METHOD_LABEL + ".", NO_STANDARD, "Network traffic was not measured by this app.", ""]
     upload = view["upload"]
     lines += ["SOURCE", f"  File kept unchanged: {upload['name']}, {upload['size']} bytes", f"  SHA-256: {upload['sha256']}", "", "STEPS (times are in UTC)"]
     for step in job["steps"]:
@@ -203,16 +214,18 @@ def make_log(path: Path, job, view, words, extras, approved, made: List[Path]) -
             answer = json.loads(step["input"])
             for change in answer["changes"]:
                 name = {**HEADER, **ROW, "start_date": "Nominal thickness applies from"}[change["field"]]
-                lines.append(f"      Changed by a person: {change['point'] or 'heading'}, {name}: {show(change['old'])} -> {show(change['new'])}")
-            lines += [f"      Left out by a person: row {int(n) + 1}. Reason: {show(reason)}" for n, reason in answer["left_out"].items()]
+                lines.append(f"      Changed {who}: {change['point'] or 'heading'}, {name}: {show(change['old'])} -> {show(change['new'])}"
+                             + (f" (the suggestion of {change['suggested_by']}, the only reader that saw a value)" if change.get("suggested_by") else ""))
+            lines += [f"      Left out {who}: row {int(n) + 1}. Reason: {show(reason)}" for n, reason in answer["left_out"].items()]
             raised = {f["key"]: f"{(f['point_id'] + ': ') if f['point_id'] else ''}{f['text']}" for f in details.get("flags", [])}
-            lines += [f"      Answered by a person: {raised.get(flag, flag)} Answer: {show(reason)}" for flag, reason in answer["accepted"].items()]
+            lines += [f"      Answered {who}: {raised.get(flag, flag)} Answer: {show(reason)}" for flag, reason in answer["accepted"].items()]
             if answer["checked"]:
-                lines.append(f"      Compared with the scan by a person: {', '.join(answer['checked'])}")
+                lines.append(("      Doubtful values passed automatically for a test, as they were read: " if view["automated"]
+                              else "      Compared with the scan by a person: ") + ", ".join(answer["checked"]))
         if step["name"] in ("check draft", "edit"):
             lines += [f"      Problem: {p}" for p in details.get("problems", [])]
             if step["name"] == "edit" and details.get("changed"):
-                lines.append("      A person changed the words.")
+                lines.append(f"      The words were changed {who}.")
     header = view["sheet"]["header"]
     lines += ["", "CONFIRMED FACTS", *(f"  {name}: {show(header[field])}" for field, name in HEADER.items()),
               f"  Nominal thickness applies from: {view['start_date'] or 'not known'}", "", "CONFIRMED READINGS AND RESULTS (not rounded)"]
@@ -228,7 +241,7 @@ def make_log(path: Path, job, view, words, extras, approved, made: List[Path]) -
               f"  {limit['label']}: sudden drop {limit['sudden_drop']:.0%}, nominal below {limit['nominal_below_current']:.0%} of current"
               if limit else "  Not recorded. This job was read by an earlier version of the app.",
               "", "APPROVED WORDS", *(f"  {title}: {words[name]}" for name, title in SECTIONS.items()),
-              "  Every number in these words was traced by code to a confirmed reading or a calculated result.", "", "FILLED IN BY A PERSON",
+              "  Every number in these words was traced by code to a confirmed reading or a calculated result.", "", f"FILLED IN {who.upper()}",
               *(f"  {name.replace('_', ' ')}: {text(value)}" for name, value in extras.items()), "", "FILES MADE"]
     lines += [f"  {p.name}: SHA-256 {hashlib.sha256(p.read_bytes()).hexdigest()}" for p in made]
     # One entry stays on one line, whatever is in it, so that no text can pass for another entry.

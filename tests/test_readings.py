@@ -199,7 +199,13 @@ class MergeTests(unittest.TestCase):
             self.assertEqual([(3, f) for f in ("point_id", "location", "nominal", "previous", "current", "printed_loss")], self.doubts(merged))
 
     def test_one_reader_makes_everything_doubtful(self):
-        self.assertEqual(8 + 24, len(self.merge(sheet(), None)["doubts"]))
+        merged = self.merge(sheet(), None)
+        self.assertEqual(8 + 24, len(merged["doubts"]))
+        # A tag, unit, date or required minimum is not filled in from one reader. It is a suggestion.
+        facts = ("equipment_tag", "unit", "previous_date", "current_date", "required_thickness")
+        self.assertEqual({f: None for f in facts}, {f: merged["sheet"]["header"][f] for f in facts})
+        self.assertEqual({f: sheet()["header"][f] for f in facts}, {d["field"]: d["suggestion"] for d in merged["doubts"] if d["suggestion"]})
+        self.assertEqual("Carbon steel", merged["sheet"]["header"]["material"])
 
     def test_swapped_rows_are_matched_by_point(self):
         self.assertEqual([], self.merge(sheet(), sheet(ROWS[::-1]))["doubts"])

@@ -30,7 +30,7 @@ class MarkingTests(unittest.TestCase):
         self.fake = FakeOllama()
         self.addCleanup(self.fake.close)
         self.fake.answer = self.readers = Readers()
-        self.client = TestClient(create_app(self.folder / "jobs.db", OllamaClient(self.fake.url)), base_url="http://127.0.0.1:8080")
+        self.client = TestClient(create_app(self.folder / "jobs.db", OllamaClient(self.fake.url), automated=True), base_url="http://127.0.0.1:8080")
         (self.folder / "one.png").write_bytes(png())
 
     def run_sheet(self, truth=None, expected=()):
@@ -144,8 +144,11 @@ class MarkingTests(unittest.TestCase):
             opened.save(out)
             return checked_files(clean(sheet()), words, {**files, name[kind]: out.getvalue()})
 
+        # A note that passes for a person's work is wrong too.
+        pretend = files[name["txt"]].replace(b"confirmed automatically for a test", b"confirmed by a person")
+        self.assertEqual(["who confirmed the readings, in the log"], checked_files(clean(sheet()), words, {**files, name["txt"]: pretend}))
         tables = lambda d: [t for t in d.tables if t.cell(0, 0).text == "Point"]
-        self.assertEqual(["the label or a fingerprint in the log"], checked_files(clean(sheet()), words, {**files, name["txt"]: b"EVIDENCE LOG"}))
+        self.assertEqual(["who confirmed the readings, in the log", "the label or a fingerprint in the log"], checked_files(clean(sheet()), words, {**files, name["txt"]: b"EVIDENCE LOG"}))
         fault = lambda found: [w for w in found if "fingerprint" not in w]
         self.assertEqual([], fault(changed("docx", lambda d: None)))
         self.assertEqual([], fault(changed("xlsx", lambda b: None)))
@@ -197,7 +200,7 @@ class MarkingTests(unittest.TestCase):
                                "readings": sheet()["rows"]} for name in ("gone", "one")]}
         (self.folder / "answers.json").write_text(json.dumps(answers))
         with mock.patch("sys.argv", ["run_jobs", "--folder", str(self.folder), "--answers", str(self.folder / "answers.json")]), \
-                mock.patch("evals.run_jobs.create_app", lambda path: create_app(path, OllamaClient(self.fake.url))), \
+                mock.patch("evals.run_jobs.create_app", lambda path, automated: create_app(path, OllamaClient(self.fake.url), automated)), \
                 mock.patch("evals.run_jobs.RESULTS", self.folder), contextlib.redirect_stdout(io.StringIO()) as shown:
             main()
         self.assertIn("1 of 2 correct", shown.getvalue())

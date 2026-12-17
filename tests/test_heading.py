@@ -1,0 +1,196 @@
+"""Heading facts in the text GLM-OCR writes: every form they come in, and what must never be taken for one."""
+
+import json
+import unittest
+from pathlib import Path
+
+from server.heading import column_of, facts_in, field_of
+from server.reader import rows_in, sheet_in
+from server.readings import check, clean, limits, merge
+
+SCANS = Path(__file__).resolve().parent.parent / "evals" / "scans"
+WANTED = {"equipment_tag": "K92", "equipment_type": "Knockout drum", "material": "Mild steel", "unit": "mm",
+          "previous_date": "2020-01-23", "current_date": "2022-11-17", "required_thickness": "14.10"}
+ROWS = ("<tr><th>Zone</th><th>Ref</th><th>Nominal</th><th>Earlier</th><th>Wall loss</th><th>Latest</th></tr>"
+        "<tr><td>End B</td><td>Q-11</td><td>19.00</td><td>18.22</td><td>0.36</td><td>17.86</td></tr>")
+table = lambda *rows: "<table>" + "".join("<tr>" + "".join(f"<td>{cell}</td>" for cell in row) + "</tr>" for row in rows) + "</table>"
+
+
+class HeadingFormTests(unittest.TestCase):
+    def test_name_colon_value(self):
+        self.assertEqual(WANTED, facts_in("Tag: K92  Type: Knockout drum  Material: Mild steel\nUnit: mm Previous: 2020-01-23 Current: 2022-11-17\n"
+                                          "Required min.: 14.10"))
+
+    def test_label_above_value_on_separate_lines(self):
+        self.assertEqual(WANTED, facts_in("ASSET\nK92\nEQUIPMENT\nKnockout drum\nMETAL\nMild steel\nUNITS\nmm\nEARLIER INSPECTION\n2020-01-23\n"
+                                          "LATEST INSPECTION\n2022-11-17\nMINIMUM REQUIRED\n14.10\nZone\nRef\nNominal\nEarlier\nWall loss\nLatest\nEnd B\nQ-11\n19.00"))
+        self.assertEqual(WANTED, facts_in("Tag:\nK92\n\nEquipment:\nKnockout drum\nMaterial:\nMild steel\nUnit:\nmm\nLast inspected:\n2020-01-23\nInspected:\n"
+                                          "2022-11-17\nMinimum:\n14.10"))
+
+    def test_all_labels_first_and_then_all_values(self):
+        self.assertEqual(WANTED, facts_in("ASSET NO.\nTYPE\nMATERIAL\nUNIT\nK92\nKnockout drum\nMild steel\nmm\nPREVIOUS DATE\nCURRENT DATE\nMIN. REQ.\n"
+                                          "2020-01-23\n2022-11-17\n14.10"))
+
+    def test_label_beside_value_without_a_colon(self):
+        self.assertEqual(WANTED, facts_in("Equipment ID K92\nEquipment type Knockout drum\nMaterial Mild steel\nDimensions mm\nPrevious survey 2020-01-23\n"
+                                          "Present survey 2022-11-17\nMinimum thickness 14.10"))
+        self.assertEqual(WANTED, facts_in("Equip. no. K92 Equip. type Knockout drum\nMatl. Mild steel Units mm\nPrevious 2020-01-23 Current 2022-11-17\nT min 14.10"))
+
+    def test_label_and_value_in_one_cell(self):
+        html = ("<table><tr><td>ASSET<br>K92</td><td>EQUIPMENT<br/>Knockout drum</td><td colspan=2>METAL<br>Mild steel</td><td>UNITS<br>mm</td></tr>"
+                "<tr><td colspan='2'>EARLIER INSPECTION<br>2020-01-23</td><td>LATEST INSPECTION<br>2022-11-17</td><td>MINIMUM REQUIRED<br>14.10</td></tr>" + ROWS + "</table>")
+        self.assertEqual(WANTED, facts_in(html))
+        self.assertEqual(["Q-11"], [r["point_id"] for r in rows_in(html)])
+
+    def test_label_and_value_in_cells_side_by_side(self):
+        self.assertEqual(WANTED, facts_in(table(["Equipment No.", "K92", "Description", "Knockout drum"], ["Material of construction", "Mild steel", "Units of measurement", "mm"],
+                                                ["Date of last inspection", "2020-01-23", "Date of this inspection", "2022-11-17"], ["Min. allowable thickness", "14.10", "Drawing", "None"])))
+        self.assertEqual(WANTED, facts_in("| Tag no. | K92 |\n| --- | --- |\n| Type | Knockout drum |\n| Material | Mild steel |\n| Unit | mm |\n| Previous | 2020-01-23 |\n"
+                                          "| Current | 2022-11-17 |\n| Required min. | 14.10 |"))
+
+    def test_a_row_of_labels_above_a_row_of_values(self):
+        self.assertEqual(WANTED, facts_in(table(["Tag no.", "Type", "Material", "Unit", "Previous date", "Current date", "Min. req."], list(WANTED.values()))))
+        self.assertEqual(WANTED, facts_in(table(["ASSET", "EQUIPMENT", "METAL", "UNITS"], list(WANTED.values())[:4],
+                                                ["EARLIER INSPECTION", "LATEST INSPECTION", "MINIMUM REQUIRED"], list(WANTED.values())[4:])))
+
+    def test_a_line_of_labels_above_a_line_of_values(self):
+        found = facts_in("Tag no. Type Material Unit Previous date Current date Min. req.\nC-63 Column overhead line Stainless steel in 14-12-2018 15-12-2022 0.280")
+        self.assertEqual({"equipment_tag": "C-63", "unit": "in", "previous_date": "14-12-2018", "current_date": "15-12-2022", "required_thickness": "0.280"}, found)
+        self.assertEqual({"previous_date": "12 Mar 2020", "equipment_type": "Wash drum", "current_date": "9 May 2024"},
+                         facts_in("Previous inspection Equipment type Current inspection\n12 Mar 2020 Wash drum 9 May 2024"))
+        for line in ["C-63 14-12-2018 0.280", "C-63 in 14-12-2018", "in 14-12-2018 0.280", "", "C-63 in 14-12-2018 0.280 0.500"]:  # One value is missing, or one is too many.
+            self.assertEqual({}, facts_in("Tag no. Unit Previous date Min. req.\n" + line), line)
+
+    def test_facts_below_the_readings_and_the_unit_in_a_sentence(self):
+        found = facts_in("Spot Place Original Earlier Latest Metal loss\nP-1 Bottom 9.00 8.55 8.38 0.17\nAll thicknesses are in millimetres.\n"
+                         "Line no.: P-560 Type: Cooling water piping Material: Carbon steel\nEarlier inspection: 25 January 2020 Latest inspection: 17 January 2024\n"
+                         "Minimum required wall: 5.80 mm")
+        self.assertEqual({"unit": "mm", "equipment_tag": "P-560", "equipment_type": "Cooling water piping", "material": "Carbon steel",
+                          "previous_date": "25 January 2020", "current_date": "17 January 2024", "required_thickness": "5.80 mm"}, found)
+
+    def test_dates_and_unit_in_the_headings_of_the_columns(self):
+        html = ("<table><tr><th>CML</th><th>Location</th><th>Nominal<br>(mm)</th><th>Previous (mm)<br>22-Jul-2019</th><th>Current (mm)<br>14-Sep-2023</th><th>Loss<br>(mm)</th></tr>"
+                "<tr><td>V-1</td><td>Top</td><td>20.00</td><td>19.67</td><td>19.44</td><td>0.23</td></tr></table>")
+        found = clean(sheet_in("Asset no.: V-902", html))
+        self.assertEqual(("2019-07-22", "2023-09-14", "mm", "V-902"), tuple(found["header"][f] for f in ("previous_date", "current_date", "unit", "equipment_tag")))
+        self.assertEqual([{"point_id": "V-1", "location": "Top", "nominal": "20.00", "previous": "19.67", "current": "19.44", "printed_loss": "0.23"}], found["rows"])
+
+    def test_date_styles(self):
+        for date in ["12 Mar 2020", "12-Mar-2020", "March 12, 2020", "2020/03/12", "Mar 12, 2020", "12th March 2020", "Thu 12 Mar 2020", "2020 - 03 - 12", "2020-Mar-12"]:
+            for text in [f"Previous inspection: {date}", f"PREVIOUS INSPECTION\n{date}", table(["Previous inspection", date])]:
+                self.assertEqual("2020-03-12", clean({"header": facts_in(text)})["header"]["previous_date"], text)
+
+
+class NeverTakenTests(unittest.TestCase):
+    def test_no_html_label_or_reading_becomes_a_value(self):
+        for text in ["UNITS\nEARLIER INSPECTION\nLATEST INSPECTION\nMINIMUM REQUIRED\nZone\nRef\nNominal\n19.00", "<table><tr><td>ASSET<br></td><td>UNITS</td></tr>" + ROWS + "</table>",
+                     "Required minimum:\nPoint Location Nominal Previous Current Loss\nP1 Top 12.0 11.6 11.2 0.4",
+                     table(["Required minimum", ""], ["12.00", "11.60"]), "Minimum 8.32 8.20 0.12", "Required min.\nP1\n12.0", "Current 11.2 Previous 11.6",
+                     "Point\nLocation\nNominal\nPrevious\nCurrent\nMin. req.\n1\nTop\n12.0"]:
+            found = facts_in(text)
+            self.assertEqual({}, {k: v for k, v in found.items() if k != "organisation"}, text)
+
+    def test_an_unclosed_or_broken_table_gives_no_tags(self):
+        for text in ["<table><tr><td>ASSET<br>K92<td>UNITS<br>mm", "<table><tr><td>ASSET<br>K92</td><td>UNITS<br>mm</td></tr>", "<p>ASSET</p><p>K92</p><p>UNITS</p><p>mm</p>"]:
+            self.assertEqual({"equipment_tag": "K92", "unit": "mm"}, facts_in(text), text)
+
+    def test_a_lowest_reading_is_not_the_required_minimum(self):
+        for text in ["Point Location Nominal Previous Current Loss\nP1 Top 12.0 11.6 11.2 0.4\nMinimum: 11.2", table(["Point", "Nominal", "Previous", "Current"], ["P1", "12.0", "11.6", "11.2"], ["Minimum", "", "", "11.2"]),
+                     "Minimum reading: 11.2", "Min. measured thickness: 11.2"]:
+            self.assertNotIn("required_thickness", facts_in(text), text)
+
+    def test_labels_about_something_else(self):
+        found = facts_in("Next inspection: 2028-01-01\nNext inspection due: 2028-01-01\nReport no.: R-17\nDate of issue: 2024-01-01\nReport date: 2024-01-02\nCalibration date: 2024-01-03\n"
+                         "Corrosion allowance: 3.0 mm\nNominal thickness: 12.0 mm\nMax. allowable pressure: 16\nMin. design temperature: 14\nInspected by: A. Person\nType of inspection: Routine\nDate installed: 2001-01-01")
+        self.assertEqual({}, found)
+
+    def test_an_empty_place_is_not_filled_from_the_next_one(self):
+        self.assertEqual({}, facts_in("Previous inspection:\nCurrent inspection:\n2022-11-17\n"))
+        self.assertEqual({}, facts_in("PREVIOUS DATE\nCURRENT DATE\n2022-11-17"))  # It may belong to either.
+        self.assertEqual({"unit": "mm"}, facts_in(table(["Tag no.", "Unit", "Min. req."], ["", "mm", ""])))
+        self.assertEqual({"unit": "mm"}, facts_in(table(["Required min.", "", "Unit", "mm"], ["14.10", "", "", ""])))
+
+    def test_two_different_values_cancel_each_other(self):
+        self.assertNotIn("equipment_tag", facts_in("Tag: K92\nTag no.: K93"))
+        self.assertNotIn("required_thickness", facts_in("Required minimum: 14.1", "Required minimum: 11.0"))
+        self.assertEqual("14.1 mm", facts_in("Required minimum: 14.1 mm", "Required minimum: 14.10")["required_thickness"])
+        self.assertEqual("2022-11-17", facts_in("Date: 2022-12-01\nCurrent inspection: 2022-11-17")["current_date"])  # The clearer label counts.
+
+    def test_labels(self):
+        for label, field in [("Equipment Tag No.", "equipment_tag"), ("Vessel No.", "equipment_tag"), ("Date of previous inspection", "previous_date"), ("Last UT survey date", "previous_date"),
+                             ("This visit", "current_date"), ("Inspection date", "current_date"), ("t-min", "required_thickness"), ("Min. req'd thickness (mm)", "required_thickness"),
+                             ("Retirement limit", "required_thickness"), ("Measurement unit", "unit"), ("All readings in", "unit"), ("Plant / Site", "organisation"), ("Shell material", "material"),
+                             ("Metal loss", None), ("Asset designation", "equipment_tag"), ("Vessel ID", "equipment_tag"), ("Item under inspection", "equipment"), ("Construction material", "material"),
+                             ("Wall material", "material"), ("Values are in", "unit"), ("Measured in", "unit"), ("Previous campaign", "previous_date"), ("Inspected on", "current_date"),
+                             ("Minimum permitted wall", "required_thickness"), ("Least allowable thickness", "required_thickness"), ("Lowest thickness", None), ("Lowest reading", None),
+                             ("Baseline survey", "previous_date"), ("Name of company", "organisation"), ("Inspection company", None), ("Last calibration", "other"),
+                             ("Allowable pressure", None), ("Allowable", None), ("Previous and current inspection", None), ("Remaining life", None), ("in", None), ("", None)]:
+            self.assertEqual(field, field_of(label), label)
+
+    def test_columns(self):
+        for heading, field in [("Previous reading (mm)", "previous"), ("This visit", "current"), ("2020 survey", None), ("Wastage", "printed_loss"), ("Design thk.", "nominal"), ("Spot", "point_id"),
+                               ("TML No.", "point_id"), ("Test area", "location"), ("Point location", "location"), ("Location no.", "point_id"), ("Last, in", "previous"), ("Corrosion rate", None),
+                               ("Remaining life", None), ("Min. required", None), ("Loss since last", "printed_loss"), ("Remarks", None), ("Measured", "current"), ("Measuring point", "point_id"), ("Check point", "point_id"), ("Where measured", "location"),
+                               ("Previous minus current", "printed_loss"), ("Loss (prev. - curr.)", "printed_loss"), ("Previous loss", None), ("Initial thickness", "nominal"), ("t act", "current"),
+                               ("Position no.", "point_id"), ("Nominal wall, mm", "nominal"), ("Reading now", "current"), ("Wall lost", "printed_loss")]:
+            self.assertEqual(field, column_of(heading), heading)
+
+
+class TableTests(unittest.TestCase):
+    def test_a_heading_of_two_rows(self):
+        right = [{"point_id": "A1", "location": "Top", "nominal": "12.0 mm", "previous": "11.6 mm", "current": "11.2 mm", "printed_loss": "0.4"}]
+        spans = ("<table><tr><th rowspan=2>Point</th><th rowspan=2>Location</th><th colspan=3>Thickness (mm)</th><th rowspan=2>Loss</th></tr>"
+                 "<tr><th>Nominal</th><th>Previous</th><th>Current</th></tr><tr><td>A1</td><td>Top</td><td>12.0</td><td>11.6</td><td>11.2</td><td>0.4</td></tr></table>")
+        self.assertEqual(right, rows_in(spans))
+        self.assertEqual(right, rows_in(spans.replace(" rowspan=2", "")))  # The reader forgot that they reach down.
+        # Without any span, which number belongs to which heading is not sure.
+        self.assertEqual([], rows_in(spans.replace(" rowspan=2", "").replace(" colspan=3", "")))
+
+    def test_facts_in_the_same_table_are_not_readings(self):
+        html = "<table>" + ROWS + "<tr><td colspan=2>Minimum required</td><td>14.10</td></tr><tr><td colspan=6>All readings in mm</td></tr></table>"
+        self.assertEqual(1, len(rows_in(html)))
+        self.assertEqual({"required_thickness": "14.10", "unit": "mm"}, facts_in(html))
+
+    def test_a_running_number_beside_the_point(self):
+        self.assertEqual([{"point_id": "A1", "previous": "9.7", "current": "9.4"}], rows_in(table(["No.", "Point", "Previous", "Current"], ["1", "A1", "9.7", "9.4"])))
+
+    def test_columns_headed_only_by_a_date(self):
+        html = table(["Point", "Nominal", "14 Sep 2023", "22 Jul 2019"], ["A1", "12.0", "11.2", "11.6"])
+        self.assertEqual([{"point_id": "A1", "nominal": "12.0", "previous": "11.6", "current": "11.2"}], rows_in(html))
+
+    def test_more_values_than_columns_are_not_shifted_into_place(self):
+        rows = rows_in(table(["Point", "Previous", "Current"], ["A1", "9.7", "9.4"], ["A2", "9.6", "9.5"], ["A3", "9.6", "9.5", "9.1"]))
+        self.assertEqual(["9.4", "9.5", "unreadable"], [r["current"] for r in rows])
+
+
+class LinesTests(unittest.TestCase):
+    HEAD = "Point Location Nominal (mm) Previous reading Current reading Loss\n"
+
+    def test_readings_in_the_text_when_the_table_answer_holds_another_table(self):
+        found = sheet_in("Tag no. Unit\nC-63 mm\n" + self.HEAD + "1A North side 12.00 11.60 11.20 0.40\n2A Seam 1 12.00 11.50 11.40 0.10\nChecked by A. Person",
+                         table(["Tag no.", "Unit"], ["C-63", "mm"]))
+        self.assertEqual({"equipment_tag": "C-63", "unit": "mm"}, found["header"])
+        self.assertEqual([("1A", "North side", "12.00 mm", "11.60", "11.20", "0.40"), ("2A", "Seam 1", "12.00 mm", "11.50", "11.40", "0.10")], [tuple(r.values()) for r in found["rows"]])
+
+    def test_a_line_with_an_empty_cell_is_never_shifted_into_place(self):
+        for line in ["1A North side 12.00 11.60 11.20", "1A Seam 1 12.00 11.60 11.20", "1A North side 12.00 11.60 11.20 ok", "12.00 11.60 11.20 0.40", "1A 12.00 11.60 11.20 0.40"]:
+            self.assertEqual([], sheet_in(self.HEAD + line, "")["rows"], line)
+
+
+class OneReaderTests(unittest.TestCase):
+    def test_used_sheet_8_has_no_minimum_and_a_guess_is_only_a_suggestion(self):
+        """On this sheet Gemma gave 11.00, the nominal thickness, as the required minimum. GLM-OCR saw none."""
+        saved = json.loads((SCANS / "holdout_1_readings.json").read_text())["holdout_08"]
+        form = json.loads(saved["form"])
+        self.assertEqual("11.00", form["header"]["required_thickness"])
+        text = clean(sheet_in(saved["page"], saved["table"]))
+        self.assertIsNone(text["header"]["required_thickness"])
+        both = merge(clean(form), text)
+        self.assertIsNone(both["sheet"]["header"]["required_thickness"])
+        doubt = next(d for d in both["doubts"] if d["field"] == "required_thickness")
+        self.assertEqual(("11.00", ["11.00", None]), (doubt["suggestion"], doubt["seen"]))
+        self.assertIn(("required_thickness_missing", True), [(f["type"], f["fix"]) for f in check(both["sheet"], limits())])
+
+
+if __name__ == "__main__":
+    unittest.main()

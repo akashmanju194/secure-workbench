@@ -1,11 +1,12 @@
 """Takes sheets through the whole app with the real models, with no person to help.
 
-    python3 -m evals.run_jobs                              the development and handwritten sheets
+    python3 -m evals.run_jobs                              all 32 development sheets
     python3 -m evals.run_jobs --folder F --answers A.json  any other set, such as the unseen one
 
 Every value is confirmed exactly as the app read it. None is corrected. A doubtful value
 is ticked as compared, because that is what confirming as read means. No flag from the
-checks is answered, so a sheet with one stops, as it must.
+checks is answered, so a sheet with one stops, as it must. The files say that the readings were
+confirmed automatically for a test.
 
 How a sheet is marked. These rules were made stricter after the first unseen run and before the
 second set was made:
@@ -188,8 +189,14 @@ def wrong_in_files(sheet, words, files):
     if any(METHOD_LABEL not in [c.value for r in page.iter_rows() for c in r] for page in book):
         wrong.append("the label about the method in the Excel file")
 
-    # The log
+    # An automated run must not pass for a person's work, in any of the three files.
     log = by_kind["txt"].decode("utf-8")
+    pages = "\n".join(str(c.value) for page in book for r in page.iter_rows() for c in r if c.value is not None)
+    for name, shown in [("Word file", everything), ("Excel file", pages), ("log", log)]:
+        if "confirmed automatically for a test" not in shown or "by a person" in shown.lower():
+            wrong.append(f"who confirmed the readings, in the {name}")
+
+    # The log
     if METHOD_LABEL not in log or any(hashlib.sha256(by_kind[kind]).hexdigest() not in log for kind in ("docx", "xlsx")):
         wrong.append("the label or a fingerprint in the log")
     return wrong
@@ -322,7 +329,7 @@ def main():
               "rules": __doc__, "sheets": []}
     print(f"Commit {commit[:7]}{', with changes that are not committed' if changed else ''}")
     with tempfile.TemporaryDirectory() as folder:
-        client = TestClient(create_app(Path(folder) / "jobs.db"), base_url="http://127.0.0.1:8080")
+        client = TestClient(create_app(Path(folder) / "jobs.db", automated=True), base_url="http://127.0.0.1:8080")
         for one in sheets:
             try:
                 result = run_one(client, one, args.keep)

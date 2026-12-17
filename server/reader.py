@@ -13,55 +13,13 @@ writes is run or followed.
 import base64
 import json
 import re
-from html.parser import HTMLParser
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
+from server.heading import AROUND, DATE, Cell, column_of, facts_in, field_of, pieces_of, without_unit, words_of
 from server.ollama import ChatStream, OllamaClient, OllamaError
-from server.readings import HEADER, MAX_ROWS, NUMBERS, ROW, clean, measurement, tidy, unit_of
+from server.readings import HEADER, MAX_ROWS, NUMBERS, ROW, clean, iso_date, measurement, tidy, unit_of
 
 OPTIONS = {"temperature": 0, "seed": 42, "num_ctx": 8192, "num_predict": 4096}
-
-# What people call each column and fact. Compared after removing everything but letters.
-COLUMNS = {
-    "point_id": ["point", "pointid", "pointno", "pointnumber", "id", "tml", "cml", "tmlno", "cmlno", "no", "sno", "srno", "ref",
-                 "testpoint", "gridpoint", "tmlid", "cmlid", "reference", "pt", "ptno", "station", "stn", "number", "item"],
-    "location": ["location", "testarea", "position", "area", "place", "component", "description", "where", "part", "site",
-                 "section", "zone", "locationdescription", "measurementlocation"],
-    "nominal": ["nominal", "nom", "nominalthickness", "nominalthk", "nomthk", "design", "designthickness", "original",
-                "originalthickness", "new", "asbuilt", "nomthickness", "tnom", "specified", "spec"],
-    "previous": ["previous", "prev", "prior", "last", "previousreading", "previousthickness", "previousthk", "prevthk",
-                 "lastreading", "priorreading", "before", "old", "earlier", "lastinspection", "lasttime", "prevreading", "tprev",
-                 "tprevious", "past", "previousinspection", "then", "former"],
-    "current": ["current", "curr", "cur", "now", "today", "currentreading", "currentthickness", "currentthk", "present",
-                "measured", "actual", "latest", "reading", "thisinspection", "tactual", "tact", "measuredthickness", "recent",
-                "currentinspection", "presentreading", "latestreading", "thistime", "newreading", "found"],
-    "printed_loss": ["loss", "metalloss", "wallloss", "thicknessloss", "lost", "difference", "diff", "reduction", "wastage",
-                     "change", "corrosionloss", "delta", "thinning", "walllost", "lossofmetal", "drop", "wear"],
-}
-FACTS = {
-    "equipment_tag": ["tag", "equipment", "equipmenttag", "equipmentno", "equipmentid", "equipmentnumber", "tagno", "tagnumber",
-                      "asset", "assettag", "assetno", "assetid", "item", "itemno", "unitno", "equip", "equiptag", "equipno"],
-    "equipment_type": ["type", "equipmenttype", "service", "kind", "assettype", "equiptype", "class"],
-    "material": ["material", "mat", "matl", "materialofconstruction", "moc", "metal"],
-    "unit": ["unit", "units", "unitofmeasure", "uom", "measurementunit", "allreadingsin", "readingsin", "dimensions"],
-    "previous_date": ["previous", "prev", "previousinspection", "previousdate", "lastinspection", "last", "prior",
-                      "priorinspection", "priordate", "lastdate", "previousinspectiondate", "dateofpreviousinspection",
-                      "dateoflastinspection", "lastinspectiondate", "previoussurvey", "lastsurvey", "priorsurvey", "prevdate",
-                      "previnspection", "lastinspected", "previousreadingdate", "previousvisit", "priorinspectiondate"],
-    "current_date": ["current", "currentinspection", "currentdate", "thisinspection", "now", "today", "date", "inspectiondate",
-                     "present", "presentinspection", "currentinspectiondate", "dateofinspection", "dateofcurrentinspection",
-                     "currentsurvey", "thissurvey", "latest", "latestinspection", "inspected", "surveydate", "currdate",
-                     "currentreadingdate", "presentdate", "thisdate", "thisvisit", "latestdate", "todaysdate"],
-    "required_thickness": ["requiredmin", "requiredminimum", "minimumrequired", "minrequired", "required", "minimum", "min",
-                           "requiredthickness", "minimumthickness", "minthickness", "tmin", "minimumrequiredthickness",
-                           "requiredminimumthickness", "reqmin", "minreq", "retirementthickness", "minallowable",
-                           "minimumallowable", "requiredminthickness", "minrequiredthickness", "reqd", "reqdmin", "minreqd",
-                           "minimumallowablethickness", "minallowablethickness", "limit", "minwall", "minimumwall",
-                           "requiredwall", "requiredthk", "minthk", "treq", "trequired", "minimumrequiredthk"],
-    "organisation": ["organisation", "organization", "company", "owner", "client", "site", "plant", "works"],
-}
-NAMES = {name: field for field, names in FACTS.items() for name in names}
-HEADINGS = {name: field for field, names in COLUMNS.items() for name in names}
 
 PROMPT = """The picture is one inspection sheet with wall thickness readings. Copy what is written on it into the form.
 
@@ -121,72 +79,171 @@ def read_form(client: OllamaClient, model: str, picture: bytes, started=lambda s
 
 # GLM-OCR
 
+def sheet_in(page: str, table: str) -> Dict[str, Any]:
+    """The facts and the readings in what GLM-OCR wrote down: the text of the page, and its table."""
+    rows, unit = table_of(table)
+    if not rows:  # With two tables on a sheet, the table answer may hold only the first.
+        rows, unit = table_of(page)
+    if not rows:
+        rows, unit = table_in_lines(page)
+    header = facts_in(page, table)
+    if unit and "unit" not in header:
+        header["unit"] = unit
+    return {"header": header, "rows": rows}
+
+
 def read_text(client: OllamaClient, model: str, picture: bytes, started=lambda stream: None) -> Dict[str, Any]:
     page = ask(client, model, "OCR:", picture, None, started)
     table = ask(client, model, "Table Recognition:", picture, None, started)
-    sheet = {"header": facts_in(page["text"]), "rows": rows_in(table["text"])}
+    sheet = sheet_in(page["text"], table["text"])
     stats = {key: page["stats"].get(key, 0) + table["stats"].get(key, 0) for key in {**page["stats"], **table["stats"]}}
-    return {"sheet": clean(sheet), "other_text": page["text"], "raw": f"{page['text']}\n\n{table['text']}", "stats": stats}
-
-
-def letters(text: str) -> str:
-    return re.sub(r"[^a-z]", "", text.lower())
-
-
-class Cells(HTMLParser):
-    """The rows of cells of every table in a piece of HTML. Nothing else in it is kept or run."""
-
-    def __init__(self):
-        super().__init__()
-        self.rows: List[List[str]] = []
-        self.open = False
-
-    def handle_starttag(self, tag, attrs):
-        if tag == "tr":
-            self.rows.append([])
-        elif tag in ("td", "th") and self.rows:
-            self.rows[-1].append("")
-            self.open = True
-        elif tag == "br" and self.open:
-            self.rows[-1][-1] += " "
-
-    def handle_endtag(self, tag):
-        if tag in ("td", "th", "tr"):
-            self.open = False
-
-    def handle_data(self, data):
-        if self.open:
-            self.rows[-1][-1] += data
-
-
-def table_in(text: str) -> List[List[str]]:
-    if "<t" in text:
-        cells = Cells()
-        cells.feed(text)
-        return cells.rows
-    lines = [line.strip() for line in text.splitlines() if line.strip().startswith("|")]
-    rows = [[cell.strip() for cell in line.strip("|").split("|")] for line in lines]
-    return [row for row in rows if not all(re.fullmatch(r":?-+:?", cell) for cell in row)]
+    return {"sheet": clean(sheet), "other_text": page["text"], "raw": f"{page['text']}\n\n{table['text']}", "parts": [page["text"], table["text"]], "stats": stats}
 
 
 def rows_in(text: str) -> List[Dict[str, str]]:
     """The readings, with each column named by its heading. A column whose heading is not known is left out."""
-    table = table_in(text)
-    for start, heading in enumerate(table):
-        # "Current (in)" is the current column, and its unit belongs to every number below it.
-        split = [re.fullmatch(r"(.*?)[\s,]*(?:[(\[]\s*([^)\]]*)\s*[)\]]|\b(mm|cm|in|inch|inches)\.?|([\"\u2033\u201d]))?\s*", tidy(cell) or "", re.I)
-                 for cell in heading]
-        fields = [HEADINGS.get(letters(found[1])) for found in split]
-        units = [(found[2] or found[3] or found[4] or "").strip(" .") for found in split]
-        known = [f for f in fields if f]
-        if "current" in known and len(known) >= 3 and len(set(known)) == len(known):
-            rows = []
-            for cells in table[start + 1:]:
-                if len(cells) != len(fields):
-                    cells = cells + [UNSURE] * (len(fields) - len(cells)) if len(cells) < len(fields) else cells[:len(fields)]
-                rows.append({field: with_unit(cell, unit) if field in NUMBERS else cell for field, cell, unit in zip(fields, cells, units) if field})
-            return rows
-    return []
+    return table_of(text)[0]
+
+
+def table_of(text: str) -> Tuple[List[Dict[str, str]], Optional[str]]:
+    """The readings, and the unit in the headings of the columns if they all name the same one."""
+    for table in pieces_of(text):
+        if isinstance(table, str):
+            continue
+        grid = laid_out(table)
+        for start in range(len(grid)):
+            # Two rows may share the heading: "Thickness (mm)" above "Nominal", "Previous" and "Current".
+            for heading, first in [(joined(table, grid, start), start + 2), ([cell.text for cell in grid[start]], start + 1)]:
+                fields = heading and columns_in(heading)
+                below = [len(table[n]) and len(grid[n]) for n in range(first, len(grid))]
+                if not fields or (below and max(set(below), key=below.count) > len(fields)):
+                    continue
+                units = [without_unit(cell)[1] for cell in heading]
+                named = {unit_of(unit) for field, unit in zip(fields, units) if field in NUMBERS and unit}
+                return [row_from(cells, fields, units) for cells in grid[first:] if is_reading(cells, fields, heading)], \
+                    named.pop() if len(named) == 1 else None
+    return [], None
+
+
+def table_in_lines(text: str) -> Tuple[List[Dict[str, str]], Optional[str]]:
+    """The readings in plain lines of text, such as "P1 Top head 12.0 11.6 11.2 0.4" below a line of headings.
+
+    A line counts only if every column has a value, and every number has a decimal point. Otherwise an
+    empty cell would move the numbers after it into the wrong column.
+    """
+    fields: List[Optional[str]] = []
+    units: List[str] = []
+    rows = []
+    for line in pieces_of(text):
+        words = line.replace("\t", " ").split() if isinstance(line, str) else []
+        if heading := headings_in_line(words):
+            if rows:
+                break
+            fields, units = [column_of(name) for name in heading], [without_unit(name)[1] for name in heading]
+            continue
+        if not fields or len(words) < len(fields):
+            continue
+        at = fields.index("location") if "location" in fields else None
+        after = len(fields) - at - 1 if at is not None else 0
+        cells = words if at is None else [*words[:at], " ".join(words[at:len(words) - after]), *words[len(words) - after:]]
+        row = dict(zip(fields, cells))
+        if len(cells) == len(fields) and re.search(r"\d", row["point_id"]) and all(re.fullmatch(r"-?\d{1,4}\.\d{1,5}", row[f]) for f in NUMBERS if f in row) \
+                and re.search(r"[A-Za-z]", row.get("location", "A")):
+            rows.append({field: with_unit(cell, unit) if field in NUMBERS else cell for field, cell, unit in zip(fields, cells, units)})
+    named = {unit_of(unit) for field, unit in zip(fields, units) if field in NUMBERS and unit}
+    return rows, named.pop() if rows and len(named) == 1 else None
+
+
+def headings_in_line(words: List[str]) -> Optional[List[str]]:
+    """The names of the columns in a line that holds nothing else, or None. No column may come twice."""
+    best: List[str] = []
+
+    def split(n: int, names: List[str], seen: frozenset) -> None:
+        nonlocal best
+        if n == len(words):
+            best = max(best, names, key=len)
+        for size in range(1, min(4, len(words) - n) + 1):
+            name = " ".join(words[n:n + size])
+            if not name.startswith("(") and (field := column_of(name)) and field not in seen:
+                split(n + size, names + [name], seen | {field})
+
+    if len(words) <= 20:
+        split(0, [], frozenset())
+    fields = columns_in(best) if best else None
+    return best if fields and "point_id" in fields else None
+
+
+def laid_out(table: List[List[Cell]]) -> List[List[Cell]]:
+    """The table with a cell that covers several places repeated in each of them."""
+    grid, waiting = [], {}  # waiting holds the cells that reach down into later rows: {column: (cell, rows left)}.
+    for row in table:
+        line, cells = [], list(row)
+        while cells or len(line) in waiting:
+            if len(line) in waiting:
+                cell, left = waiting.pop(len(line))
+                if left > 1:
+                    waiting[len(line)] = (cell, left - 1)
+                line.append(cell)
+                continue
+            cell = cells.pop(0)
+            for _ in range(cell.across):
+                if cell.down > 1:
+                    waiting[len(line)] = (cell, cell.down - 1)
+                line.append(cell)
+        grid.append(line)
+    return grid
+
+
+def joined(table: List[List[Cell]], grid: List[List[Cell]], start: int) -> Optional[List[str]]:
+    """The headings of two rows read together, or None if the first does not span anything."""
+    if start + 1 >= len(grid) or not any(cell.across > 1 for cell in table[start]):
+        return None
+    upper, lower = grid[start], list(grid[start + 1])
+    if len(lower) < len(upper):  # The reader left out that the other headings reach down into the second row.
+        wide = [n for n, cell in enumerate(upper) if cell.across > 1]
+        if len(wide) != len(lower):
+            return None
+        below = dict(zip(wide, lower))
+        lower = [below.get(n, upper[n]) for n in range(len(upper))]
+    if len(lower) != len(upper):
+        return None
+    return [a.text if a is b else f"{a.text} {b.text}" for a, b in zip(upper, lower)]
+
+
+def columns_in(heading: List[str]) -> Optional[List[Optional[str]]]:
+    """The field of each column, or None if this is not the heading of the readings."""
+    fields = [column_of(cell) for cell in heading]
+    if fields.count("point_id") > 1:  # A running number beside the name of the point.
+        counts = [f == "point_id" and "".join(words_of(cell)) in ("no", "sno", "srno", "slno", "number", "item") for f, cell in zip(fields, heading)]
+        if counts.count(True) == fields.count("point_id") - 1:
+            fields = [None if count else f for f, count in zip(fields, counts)]
+    if "current" not in fields and fields.count("nominal") == 2:  # "Old" and "New" beside the nominal thickness.
+        fields = ["current" if "".join(words_of(cell)) == "new" else f for f, cell in zip(fields, heading)]
+    if not {"previous", "current"} & set(fields):  # Two columns with nothing but a date: the later one is the current reading.
+        dated = sorted((day, n) for n, cell in enumerate(heading) if not fields[n] and (found := DATE.search(cell))
+                       and not set(words_of(DATE.sub(" ", cell))) - AROUND - {"mm", "inch"} and (day := iso_date(found[1])))
+        if len(dated) == 2 and dated[0][0] < dated[1][0]:
+            fields[dated[0][1]], fields[dated[1][1]] = "previous", "current"
+    known = [f for f in fields if f]
+    return fields if "current" in known and len(known) >= 3 and len(set(known)) == len(known) else None
+
+
+def is_reading(cells: List[Cell], fields: List[Optional[str]], heading: List[str]) -> bool:
+    """Whether a row below the heading is a reading, and not the heading again or a fact written in the same table."""
+    texts = [cell.text for cell in cells]
+    if texts == heading or (len(cells) > 2 and cells[0].across == len(cells)):
+        return False
+    first = next((text for text in texts if text), "")
+    numbers = sum(measurement(text)[0] is not None for text in texts[1:])
+    return not (field_of(first) and numbers < 2)
+
+
+def row_from(cells: List[Cell], fields: List[Optional[str]], units: List[str]) -> Dict[str, str]:
+    texts = [cell.text for cell in cells]
+    if any(texts[len(fields):]):  # More values than columns, so which belongs where is not sure.
+        texts = [text if field in ("point_id", "location") else UNSURE for field, text in zip(fields, texts)]
+    texts += [UNSURE] * (len(fields) - len(texts))
+    return {field: with_unit(text, unit) if field in NUMBERS else text for field, text, unit in zip(fields, texts, units) if field}
 
 
 def with_unit(cell: str, unit: str) -> str:
@@ -198,30 +255,3 @@ def with_unit(cell: str, unit: str) -> str:
 
 
 UNSURE = "unreadable"  # A cell the reader left out, so which column the others belong to is not sure.
-
-
-def facts_in(text: str) -> Dict[str, Optional[str]]:
-    """Finds "name: value" facts in plain text. Several may share a line."""
-    header: Dict[str, Optional[str]] = {}
-    lines = [line.strip(" |#*") for line in text.splitlines() if line.strip()]
-    names = sorted(NAMES, key=len, reverse=True)
-    label = re.compile(r"(?<![A-Za-z])(" + "|".join(r"[\s./'_-]*".join(name) for name in names) + r")[\s.]*(?:date)?\s*[:=!]",
-                       re.IGNORECASE)
-    for line in lines:
-        found = list(label.finditer(line))
-        if not found and (short := re.match(r"(required min(?:imum)?(?: thickness)?|min(?:imum)? required(?: thickness)?)"
-                                            r"\s+([\d.].*)", line, re.IGNORECASE)):
-            header.setdefault("required_thickness", short[2])
-        for n, match in enumerate(found):
-            field = NAMES[letters(match[1])]
-            value = line[match.end():found[n + 1].start() if n + 1 < len(found) else len(line)].strip(" ,;|")
-            if field == "equipment_tag" and "," in value:
-                value, kind = (part.strip() for part in value.split(",", 1))
-                header.setdefault("equipment_type", kind)
-            if value:
-                header.setdefault(field, value)
-    if "organisation" not in header:
-        header["organisation"] = next((re.sub(r"\s+INVENTED SAMPLE$", "", line) for line in lines if ":" not in line and
-                                       re.search(r"\b(works|ltd|limited|company|inc|corp|corporation|plant|refinery|industries)\b",
-                                                 line, re.IGNORECASE)), None)
-    return header

@@ -2,6 +2,7 @@
 
 
 import json
+import os
 import sqlite3
 import threading
 from pathlib import Path
@@ -66,12 +67,16 @@ class Decision(BaseModel):
     version: int
 
 
-def create_app(database: Path = ROOT / "workspace" / "jobs.db", client: Optional[OllamaClient] = None) -> FastAPI:
+def create_app(database: Path = ROOT / "workspace" / "jobs.db", client: Optional[OllamaClient] = None,
+               automated: Optional[bool] = None) -> FastAPI:
+    """automated is for a test in which no person looks at the readings. Every page and file of such a job says so."""
+    if automated is None:
+        automated = os.environ.get("WORKBENCH_AUTOMATED_TEST") == "1"
     client = client or OllamaClient()
     record = JobRecord(database)
     turn = threading.Lock()  # Chat and inspections share it, because only one large model fits in memory.
     chats = Chat(client, record, lambda: list_models(), turn)
-    inspections = Inspections(client, record, lambda: list_models(), turn, database.parent / "jobs")
+    inspections = Inspections(client, record, lambda: list_models(), turn, database.parent / "jobs", automated)
 
     # FastAPI's own /docs and /redoc pages load scripts from the internet, so they are off.
     app = FastAPI(title="Secure Workbench", docs_url=None, redoc_url=None, openapi_url=None)
@@ -242,6 +247,6 @@ def create_app(database: Path = ROOT / "workspace" / "jobs.db", client: Optional
     def stop_inspection(job_id: str):
         return {"stopped": inspections.stop(job_id)}
 
-    app.state.record = record  # Lets a test close the record as a restart would.
+    app.state.record, app.state.inspections = record, inspections  # For tests, which close the record as a restart would.
     app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
     return app

@@ -7,6 +7,8 @@ const WORDS = { background: 'Background', findings: 'Findings', request: 'Approv
 const EXTRAS = { department: 'Department', ref_no: 'Reference file number', cost: 'Cost and shutdown impact', prepared_by: 'Prepared by', reviewed_by: 'Reviewed by', approved_by: 'Approved by' };
 const STEPS = { upload: 'Keep the original file', read: 'Read the scan', check: 'Check the readings', confirm: 'Your answers', calculate: 'Calculate', draft: 'Write the note', 'check draft': 'Check the note', edit: 'Check the words again', approve: 'Your approval', reject: 'Your rejection', files: 'Make the files' };
 
+const AUTOMATED = 'This is an automated test. No person confirms or approves anything here, and the files say so.';
+
 let job = null;       // The open job, as the server last sent it.
 let form = null;      // What the person has typed on the confirm screen.
 let jobView = 0;      // Goes up when another job is opened, so late answers are ignored.
@@ -208,6 +210,7 @@ function confirmScreen() {
   const side = element('div', 'beside');
   const values = element('div', 'values');
   side.append(scanPicture(), values);
+  if (job.automated) values.append(element('p', 'warn', AUTOMATED));
   for (const note of job.notes) values.append(element('p', 'warn', note));
   const questions = questionList();
   if (questions.length) {
@@ -263,19 +266,26 @@ function question(cell, open) {
   const name = cell.row === null ? HEADING[cell.field] || 'This sheet' : `${job.sheet.rows[cell.row].point_id || `Row ${cell.row + 1}`}: ${COLUMNS[cell.field]}`;
   box.append(element('strong', '', name));
   if (cell.doubt) {
-    const seen = cell.doubt.seen.length === 2 ? ` They saw ${cell.doubt.seen.map((value) => value || 'nothing').join(' and ')}.` : '';
+    const reader = (n) => job.readers[n] || `Reader ${n + 1}`;
+    const seen = cell.doubt.suggestion ? ` ${cell.doubt.seen.map((value, n) => `${reader(n)} saw ${value || 'nothing'}.`).join(' ')}`
+      : cell.doubt.seen.length === 2 ? ` They saw ${cell.doubt.seen.map((value) => value || 'nothing').join(' and ')}.` : '';
     box.append(element('p', 'warn', cell.doubt.why + seen));
   }
   for (const flag of cell.flags) box.append(element('p', 'warn', flag.text));
   if (single && !(cell.field === 'previous' && cell.row === null)) {
     const line = element('div', 'answer');
     line.append(valueBox(cell.row, cell.field, name));
-    for (const seen of new Set((cell.doubt && cell.doubt.seen.length === 2 ? cell.doubt.seen : []).filter(Boolean))) {
+    if (cell.doubt && cell.doubt.suggestion) {
+      const accept = button(`Accept ${cell.doubt.suggestion}`, () => { setValue(cell.row, cell.field, cell.doubt.suggestion); });
+      accept.setAttribute('aria-label', `Accept the suggestion ${cell.doubt.suggestion} for ${name}`);
+      line.append(accept);
+    } else for (const seen of new Set((cell.doubt && cell.doubt.seen.length === 2 ? cell.doubt.seen : []).filter(Boolean))) {
       line.append(button(`Use ${seen}`, () => { setValue(cell.row, cell.field, seen); }));
     }
     box.append(line);
   }
-  if (cell.doubt) box.append(tick('I compared this value with the scan', form.checked.has(doubtKey(cell.doubt)), (on) => form.checked[on ? 'add' : 'delete'](doubtKey(cell.doubt))));
+  // A suggestion has no tick: the field stays empty until a value is typed or accepted.
+  if (cell.doubt && !cell.doubt.suggestion) box.append(tick('I compared this value with the scan', form.checked.has(doubtKey(cell.doubt)), (on) => form.checked[on ? 'add' : 'delete'](doubtKey(cell.doubt))));
   if (cell.flags.some((flag) => flag.fix)) box.append(element('p', 'note', cell.row === null ? 'Fill in or correct the value.' : 'Correct the value, or leave the point out below.'));
   for (const flag of cell.flags.filter((f) => !f.fix && f.type === 'missing')) {
     const id = flag.key;
@@ -432,7 +442,7 @@ function noteEditor() {
 }
 
 function approveScreen() {
-  return [element('p', 'note', 'A model wrote these words. Code put in every number and traced it to your readings or the calculation. Read it before you approve. Only your approval makes the files.'), resultTable(), ...noteEditor(), stepList(job)];
+  return [...(job.automated ? [element('p', 'warn', AUTOMATED)] : []), element('p', 'note', 'A model wrote these words. Code put in every number and traced it to your readings or the calculation. Read it before you approve. Only your approval makes the files.'), resultTable(), ...noteEditor(), stepList(job)];
 }
 
 function askScreen() {
@@ -450,7 +460,7 @@ function doneScreen() {
     item.append(link, element('span', 'row-detail', `${Math.ceil(file.size / 1024)} KB`));
     list.append(item);
   }
-  return [element('p', '', 'You approved this note. These files are on this computer.'), list, resultTable(), stepList(job)];
+  return [element('p', '', job.automated ? 'This note was made automatically for a test. No person confirmed or approved it.' : 'You approved this note. These files are on this computer.'), list, resultTable(), stepList(job)];
 }
 
 // List of jobs

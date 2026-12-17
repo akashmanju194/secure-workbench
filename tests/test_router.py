@@ -81,7 +81,7 @@ class RouterTests(unittest.TestCase):
                 if "readers" in run:  # A run over scans. The score is worked out again from what was read.
                     saved = run["readers"]["text"]
                     self.assertEqual((model["id"], model["exact_version"]), (saved["model"], saved["digest"]))
-                    scores = [wrong_values(one["sheet"], saved["sheets"][one["id"]]["sheet"]) for one in answers()]
+                    scores = [wrong_values(one["sheet"], saved["sheets"][one["id"]]["sheet"]) for one in answers() if one["id"] in saved["sheets"]]
                     self.assertEqual((model["scores"]["passed"], model["scores"]["total"]),
                                      (sum(total - len(wrong) for wrong, total in scores), sum(total for _, total in scores)))
                     continue

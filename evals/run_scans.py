@@ -1,6 +1,6 @@
 """Scores how well the scans are read. Run from the repository root:
 
-    python3 -m evals.run_scans                  read the 13 development sheets and save what was read
+    python3 -m evals.run_scans                  read the 32 development sheets and save what was read
     python3 -m evals.run_scans --score FILE     score a saved run again, without any model
 
 Each value on a sheet counts once: 8 facts in the heading and 6 for each point. An
@@ -20,7 +20,8 @@ from server.router import choose, list_models
 from server.scan import picture_of
 
 ROOT = Path(__file__).resolve().parent
-SETS = {"dev": "scans/dev_answers.json", "handwritten": "scans/handwritten_answers.json"}
+SETS = {"dev": "scans/dev_answers.json", "handwritten": "scans/handwritten_answers.json",
+        "holdout_1": "scans/holdout_1_answers.json", "layouts": "scans/layout_answers.json"}
 
 
 def as_text(sheet):
@@ -125,7 +126,7 @@ def main():
         out = ROOT / "results" / datetime.now(timezone.utc).strftime("scans-%Y%m%dT%H%M%SZ.json")
         report = read_all(OllamaClient(), answers(), out)
         print("Saved", out)
-    score(report, answers())
+    score(report, [sheet for sheet in answers() if sheet["id"] in report["readers"]["text"]["sheets"]])
 
 
 if __name__ == "__main__":

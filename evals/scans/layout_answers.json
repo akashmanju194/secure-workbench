@@ -1,0 +1,595 @@
+{
+  "set": "layouts",
+  "invented": true,
+  "sheets": [
+    {
+      "id": "layout_01",
+      "file": "layouts/layout_01.png",
+      "conditions": [
+        "cells_beside"
+      ],
+      "simulated_handwriting": false,
+      "header": {
+        "organisation": "Sample Works (invented)",
+        "equipment_tag": "VX-118",
+        "equipment_type": "Knock-out drum",
+        "material": "Carbon steel",
+        "unit": "mm",
+        "previous_date": "2020-03-12",
+        "current_date": "2024-05-09",
+        "required_thickness": 11.2
+      },
+      "readings": [
+        {
+          "point_id": "V-1",
+          "location": "Outlet nozzle",
+          "nominal": 16,
+          "previous": 15.72,
+          "current": 15.39,
+          "printed_loss": 0.33
+        },
+        {
+          "point_id": "V-2",
+          "location": "North side",
+          "nominal": 16,
+          "previous": 15.44,
+          "current": 15.34,
+          "printed_loss": 0.1
+        },
+        {
+          "point_id": "V-3",
+          "location": "Top",
+          "nominal": 16,
+          "previous": 15.43,
+          "current": 15.26,
+          "printed_loss": 0.17
+        },
+        {
+          "point_id": "V-4",
+          "location": "Inlet nozzle",
+          "nominal": 16,
+          "previous": 15.74,
+          "current": 15.49,
+          "printed_loss": 0.25
+        },
+        {
+          "point_id": "V-5",
+          "location": "Bottom",
+          "nominal": 16,
+          "previous": 15.73,
+          "current": 15.32,
+          "printed_loss": 0.41
+        }
+      ],
+      "expected_flags": []
+    },
+    {
+      "id": "layout_02",
+      "file": "layouts/layout_02.png",
+      "conditions": [
+        "list_beside",
+        "inches"
+      ],
+      "simulated_handwriting": false,
+      "header": {
+        "organisation": "Sample Works (invented)",
+        "equipment_tag": "HE-204",
+        "equipment_type": "Heat exchanger shell",
+        "material": "Alloy steel",
+        "unit": "in",
+        "previous_date": "2019-04-02",
+        "current_date": "2023-08-30",
+        "required_thickness": 0.51
+      },
+      "readings": [
+        {
+          "point_id": "1A",
+          "location": "Bottom",
+          "nominal": 0.75,
+          "previous": 0.727,
+          "current": 0.694,
+          "printed_loss": 0.033
+        },
+        {
+          "point_id": "2A",
+          "location": "Outlet nozzle",
+          "nominal": 0.75,
+          "previous": 0.721,
+          "current": 0.707,
+          "printed_loss": 0.014
+        },
+        {
+          "point_id": "3A",
+          "location": "Top",
+          "nominal": 0.75,
+          "previous": 0.731,
+          "current": 0.705,
+          "printed_loss": 0.026
+        },
+        {
+          "point_id": "4A",
+          "location": "South side",
+          "nominal": 0.75,
+          "previous": 0.71,
+          "current": 0.702,
+          "printed_loss": 0.008
+        },
+        {
+          "point_id": "5A",
+          "location": "North side",
+          "nominal": 0.75,
+          "previous": 0.703,
+          "current": 0.692,
+          "printed_loss": 0.011
+        }
+      ],
+      "expected_flags": []
+    },
+    {
+      "id": "layout_03",
+      "file": "layouts/layout_03.png",
+      "conditions": [
+        "caption_above",
+        "tilted"
+      ],
+      "simulated_handwriting": false,
+      "header": {
+        "organisation": "Sample Works (invented)",
+        "equipment_tag": "T-31",
+        "equipment_type": "Storage tank",
+        "material": "Mild steel",
+        "unit": "mm",
+        "previous_date": "2018-11-05",
+        "current_date": "2022-10-21",
+        "required_thickness": 8.4
+      },
+      "readings": [
+        {
+          "point_id": "T-1",
+          "location": "Outlet nozzle",
+          "nominal": 12,
+          "previous": 11.69,
+          "current": 11.52,
+          "printed_loss": 0.17
+        },
+        {
+          "point_id": "T-2",
+          "location": "Top",
+          "nominal": 12,
+          "previous": 11.56,
+          "current": 11.22,
+          "printed_loss": 0.34
+        },
+        {
+          "point_id": "T-3",
+          "location": "Seam 2",
+          "nominal": 12,
+          "previous": 11.82,
+          "current": 11.61,
+          "printed_loss": 0.21
+        },
+        {
+          "point_id": "T-4",
+          "location": "Inlet nozzle",
+          "nominal": 12,
+          "previous": 11.67,
+          "current": 11.42,
+          "printed_loss": 0.25
+        },
+        {
+          "point_id": "T-5",
+          "location": "Seam 1",
+          "nominal": 12,
+          "previous": 11.55,
+          "current": 11.12,
+          "printed_loss": 0.43
+        },
+        {
+          "point_id": "T-6",
+          "location": "Bottom",
+          "nominal": 12,
+          "previous": 11.74,
+          "current": 11.46,
+          "printed_loss": 0.28
+        }
+      ],
+      "expected_flags": []
+    },
+    {
+      "id": "layout_04",
+      "file": "layouts/layout_04.jpg",
+      "conditions": [
+        "underlined_form",
+        "handwriting",
+        "photo"
+      ],
+      "simulated_handwriting": true,
+      "header": {
+        "organisation": "Sample Works (invented)",
+        "equipment_tag": "R-77",
+        "equipment_type": "Reactor jacket",
+        "material": "Stainless steel",
+        "unit": "mm",
+        "previous_date": "2021-06-18",
+        "current_date": "2025-02-27",
+        "required_thickness": 9.5
+      },
+      "readings": [
+        {
+          "point_id": "R-1",
+          "location": "Top",
+          "nominal": 14,
+          "previous": 13.43,
+          "current": 13.26,
+          "printed_loss": 0.17
+        },
+        {
+          "point_id": "R-2",
+          "location": "Seam 1",
+          "nominal": 14,
+          "previous": 13.51,
+          "current": 13.36,
+          "printed_loss": 0.15
+        },
+        {
+          "point_id": "R-3",
+          "location": "Bottom",
+          "nominal": 14,
+          "previous": 13.84,
+          "current": 13.61,
+          "printed_loss": 0.23
+        },
+        {
+          "point_id": "R-4",
+          "location": "North side",
+          "nominal": 14,
+          "previous": 13.45,
+          "current": 13.34,
+          "printed_loss": 0.11
+        }
+      ],
+      "expected_flags": []
+    },
+    {
+      "id": "layout_05",
+      "file": "layouts/layout_05.png",
+      "conditions": [
+        "facts_below_table"
+      ],
+      "simulated_handwriting": false,
+      "header": {
+        "organisation": "Sample Works (invented)",
+        "equipment_tag": "P-560",
+        "equipment_type": "Cooling water piping",
+        "material": "Carbon steel",
+        "unit": "mm",
+        "previous_date": "2020-01-25",
+        "current_date": "2024-01-17",
+        "required_thickness": 5.8
+      },
+      "readings": [
+        {
+          "point_id": "P-1",
+          "location": "Bottom",
+          "nominal": 9,
+          "previous": 8.55,
+          "current": 8.38,
+          "printed_loss": 0.17
+        },
+        {
+          "point_id": "P-2",
+          "location": "South side",
+          "nominal": 9,
+          "previous": 8.76,
+          "current": 8.32,
+          "printed_loss": 0.44
+        },
+        {
+          "point_id": "P-3",
+          "location": "Outlet nozzle",
+          "nominal": 9,
+          "previous": 8.72,
+          "current": 8.4,
+          "printed_loss": 0.32
+        },
+        {
+          "point_id": "P-4",
+          "location": "Top",
+          "nominal": 9,
+          "previous": 8.55,
+          "current": 8.2,
+          "printed_loss": 0.35
+        },
+        {
+          "point_id": "P-5",
+          "location": "Seam 1",
+          "nominal": 9,
+          "previous": 8.62,
+          "current": 8.41,
+          "printed_loss": 0.21
+        },
+        {
+          "point_id": "P-6",
+          "location": "Seam 2",
+          "nominal": 9,
+          "previous": 8.79,
+          "current": 8.62,
+          "printed_loss": 0.17
+        }
+      ],
+      "expected_flags": []
+    },
+    {
+      "id": "layout_06",
+      "file": "layouts/layout_06.png",
+      "conditions": [
+        "dates_in_columns"
+      ],
+      "simulated_handwriting": false,
+      "header": {
+        "organisation": "Sample Works (invented)",
+        "equipment_tag": "V-902",
+        "equipment_type": "Air receiver",
+        "material": "Carbon steel",
+        "unit": "mm",
+        "previous_date": "2019-07-22",
+        "current_date": "2023-09-14",
+        "required_thickness": 14.6
+      },
+      "readings": [
+        {
+          "point_id": "V-1",
+          "location": "North side",
+          "nominal": 20,
+          "previous": 19.67,
+          "current": 19.44,
+          "printed_loss": 0.23
+        },
+        {
+          "point_id": "V-2",
+          "location": "Bottom",
+          "nominal": 20,
+          "previous": 19.41,
+          "current": 19.09,
+          "printed_loss": 0.32
+        },
+        {
+          "point_id": "V-3",
+          "location": "Seam 1",
+          "nominal": 20,
+          "previous": 19.68,
+          "current": 19.37,
+          "printed_loss": 0.31
+        },
+        {
+          "point_id": "V-4",
+          "location": "Seam 2",
+          "nominal": 20,
+          "previous": 19.48,
+          "current": 19.18,
+          "printed_loss": 0.3
+        },
+        {
+          "point_id": "V-5",
+          "location": "Inlet nozzle",
+          "nominal": 20,
+          "previous": 19.54,
+          "current": 19.33,
+          "printed_loss": 0.21
+        },
+        {
+          "point_id": "V-6",
+          "location": "South side",
+          "nominal": 20,
+          "previous": 19.53,
+          "current": 19.34,
+          "printed_loss": 0.19
+        }
+      ],
+      "expected_flags": []
+    },
+    {
+      "id": "layout_07",
+      "file": "layouts/layout_07.png",
+      "conditions": [
+        "colon_above",
+        "noise",
+        "mixed_units"
+      ],
+      "simulated_handwriting": false,
+      "header": {
+        "organisation": "Sample Works (invented)",
+        "equipment_tag": "D-415",
+        "equipment_type": "Surge drum",
+        "material": "Low alloy steel",
+        "unit": "mm",
+        "previous_date": "2021-02-16",
+        "current_date": "2025-03-19",
+        "required_thickness": 12.9
+      },
+      "readings": [
+        {
+          "point_id": "D-1",
+          "location": "North side",
+          "nominal": 18,
+          "previous": 17.72,
+          "current": 17.34,
+          "printed_loss": 0.38
+        },
+        {
+          "point_id": "D-2",
+          "location": "Bottom",
+          "nominal": 18,
+          "previous": 17.47,
+          "current": 17.37,
+          "printed_loss": 0.1
+        },
+        {
+          "point_id": "D-3",
+          "location": "Seam 2",
+          "nominal": 18,
+          "previous": 17.73,
+          "current": 17.64,
+          "printed_loss": 0.09
+        },
+        {
+          "point_id": "D-4",
+          "location": "Top",
+          "nominal": 18,
+          "previous": 17.82,
+          "current": "0.691 in",
+          "printed_loss": 0.27
+        },
+        {
+          "point_id": "D-5",
+          "location": "Seam 1",
+          "nominal": 18,
+          "previous": 17.62,
+          "current": 17.26,
+          "printed_loss": 0.36
+        }
+      ],
+      "expected_flags": [
+        {
+          "type": "mixed_units",
+          "point_id": "D-4",
+          "row": 4,
+          "field": "current"
+        }
+      ]
+    },
+    {
+      "id": "layout_08",
+      "file": "layouts/layout_08.png",
+      "conditions": [
+        "row_of_labels",
+        "inches",
+        "sudden_drop"
+      ],
+      "simulated_handwriting": false,
+      "header": {
+        "organisation": "Sample Works (invented)",
+        "equipment_tag": "C-63",
+        "equipment_type": "Column overhead line",
+        "material": "Stainless steel",
+        "unit": "in",
+        "previous_date": "2018-12-14",
+        "current_date": "2022-12-15",
+        "required_thickness": 0.28
+      },
+      "readings": [
+        {
+          "point_id": "1A",
+          "location": "North side",
+          "nominal": 0.5,
+          "previous": 0.467,
+          "current": 0.446,
+          "printed_loss": 0.021
+        },
+        {
+          "point_id": "2A",
+          "location": "Bottom",
+          "nominal": 0.5,
+          "previous": 0.453,
+          "current": 0.437,
+          "printed_loss": 0.016
+        },
+        {
+          "point_id": "3A",
+          "location": "South side",
+          "nominal": 0.5,
+          "previous": 0.484,
+          "current": 0.339,
+          "printed_loss": 0.145
+        },
+        {
+          "point_id": "4A",
+          "location": "Outlet nozzle",
+          "nominal": 0.5,
+          "previous": 0.459,
+          "current": 0.431,
+          "printed_loss": 0.028
+        },
+        {
+          "point_id": "5A",
+          "location": "Seam 1",
+          "nominal": 0.5,
+          "previous": 0.46,
+          "current": 0.418,
+          "printed_loss": 0.042
+        }
+      ],
+      "expected_flags": [
+        {
+          "type": "sudden_drop",
+          "point_id": "3A",
+          "row": 3,
+          "field": "current"
+        }
+      ]
+    },
+    {
+      "id": "layout_09",
+      "file": "layouts/layout_09.png",
+      "conditions": [
+        "beside_no_border",
+        "inches",
+        "handwriting"
+      ],
+      "simulated_handwriting": true,
+      "header": {
+        "organisation": "Sample Works (invented)",
+        "equipment_tag": "B-29",
+        "equipment_type": "Boiler feed line",
+        "material": "Carbon steel",
+        "unit": "in",
+        "previous_date": "2020-09-28",
+        "current_date": "2024-10-30",
+        "required_thickness": 0.4
+      },
+      "readings": [
+        {
+          "point_id": "1A",
+          "location": "Seam 1",
+          "nominal": 0.625,
+          "previous": 0.612,
+          "current": 0.601,
+          "printed_loss": 0.011
+        },
+        {
+          "point_id": "2A",
+          "location": "Inlet nozzle",
+          "nominal": 0.625,
+          "previous": 0.582,
+          "current": 0.565,
+          "printed_loss": 0.017
+        },
+        {
+          "point_id": "3A",
+          "location": "South side",
+          "nominal": 0.625,
+          "previous": 0.574,
+          "current": 0.531,
+          "printed_loss": 0.043
+        },
+        {
+          "point_id": "4A",
+          "location": "North side",
+          "nominal": 0.625,
+          "previous": 0.609,
+          "current": 0.575,
+          "printed_loss": 0.034
+        },
+        {
+          "point_id": "5A",
+          "location": "Seam 2",
+          "nominal": 0.625,
+          "previous": 0.613,
+          "current": 0.577,
+          "printed_loss": 0.036
+        }
+      ],
+      "expected_flags": []
+    }
+  ]
+}

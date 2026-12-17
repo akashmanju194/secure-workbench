@@ -107,7 +107,7 @@ def gaps(sheet: Dict[str, Any], results: List[Dict[str, Any]], left_out: List[in
         found["no_life"] = (words := "no remaining life, because no thickness was lost at any point used", words)
     if left_out:
         names = " and ".join(f"point {name}" if (name := sheet["rows"][n]["point_id"]) else "a point with no name" for n in left_out)
-        found["left_out"] = ("points left out by a person (point P and point Q)", f"point{'s' * (len(left_out) != 1)} left out by a person ({names})")
+        found["left_out"] = ("points left out of the calculation (point P and point Q)", f"point{'s' * (len(left_out) != 1)} left out of the calculation ({names})")
     return found
 
 

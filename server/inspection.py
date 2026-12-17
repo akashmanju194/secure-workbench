@@ -17,7 +17,7 @@ from server.chat import Busy
 from server.corrosion import CannotCalculate, day
 from server.jobs import JobRecord, NotFound
 from server.ollama import OllamaClient, OllamaError
-from server.readings import EARLIEST, HEADER, LOSS_DIFFERS, MAX_TEXT, ROW, check, clean, instructions_in, is_reason, limits, loss_fits, make_flag, merge, tidy
+from server.readings import EARLIEST, HEADER, LOSS_DIFFERS, MAX_TEXT, ROW, check, clean, instructions_in, is_reason, limits, loss_fits, make_flag, merge, same, tidy
 from server.router import NoModel, choose
 from server.scan import picture_of
 from server.tools.inspection_files import make_files
@@ -45,8 +45,9 @@ def doubt_key(doubt: Dict[str, Any]) -> str:
 
 class Inspections:
     def __init__(self, client: OllamaClient, record: JobRecord, models: Callable[[], List[Dict[str, Any]]],
-                 turn: threading.Lock, folder: Path):
+                 turn: threading.Lock, folder: Path, automated: bool = False):
         self.client, self.record, self.models, self.turn, self.folder = client, record, models, turn, folder
+        self.automated = automated  # A test with no person in it. Each answer is recorded as automatic.
         self._lock = threading.RLock()
         self._active: Optional[str] = None   # The job whose step is running now.
         self._stream = None
@@ -112,6 +113,8 @@ class Inspections:
             checked = [k for k in dict.fromkeys(answer.get("checked") or []) if k in doubtful]
             still = self._open_questions(now, sheet, flags, left_out, accepted, checked)
             changes = self._changes(before, sheet, start, now["start_date"])
+            for change in changes:
+                change["suggested_by"] = self._suggested_by(now, change)
             self._take_turn()
             working = False
             try:
@@ -119,7 +122,7 @@ class Inspections:
                     {"changes": changes, "left_out": left_out, "accepted": accepted, "checked": checked}, ensure_ascii=False))
                 self.record.end_step(step, "stopped" if still else "done", details={
                     "sheet": sheet, "start_date": start, "left_out": left_out, "accepted": accepted, "checked": checked,
-                    "flags": flags, "open": still, "limits": limit},
+                    "flags": flags, "open": still, "limits": limit, "automated": self.automated},
                     error=None if not still else "One thing still needs an answer." if len(still) == 1
                     else f"{len(still)} things still need an answer.")
                 if not still:
@@ -170,7 +173,7 @@ class Inspections:
                 raise Refused("There is no note waiting for a decision.")
             if decision == "reject":
                 step = self.record.start_step(job_id, "reject", input=tidy(reason) or "")
-                self.record.end_step(step, "done")
+                self.record.end_step(step, "done", details={"automated": self.automated})
                 return self.view(job_id)
             if decision != "approve":
                 raise Refused("The decision must be approve or reject.")
@@ -182,7 +185,7 @@ class Inspections:
             if problems:
                 raise Refused("The note was not approved, because some of it cannot be traced.", problems, self.view(job_id))
             step = self.record.start_step(job_id, "approve", input=json.dumps(extras, ensure_ascii=False))
-            self.record.end_step(step, "done", details={"words": words, "extras": extras})
+            self.record.end_step(step, "done", details={"words": words, "extras": extras, "automated": self.automated})
             step = self.record.start_step(job_id, "files")
             # Files have their own folder until every one is made. If the app closes first, the folder goes at the next start.
             place = self._files_folder(job_id, step)
@@ -261,10 +264,11 @@ class Inspections:
                 "id": job_id, "title": job["title"], "busy": busy, "version": job["steps"][-1]["id"] if job["steps"] else 0, "phase": "read_failed", "message": None, "sheet": None,
                 "doubts": [], "flags": [], "open": [], "notes": [], "start_date": None, "left_out": {}, "accepted": {},
                 "checked": [], "results": None, "words": None, "problems": [], "extras": {}, "files": [],
-                "read_sheet": None, "limits": None}
+                "read_sheet": None, "limits": None, "readers": [], "automated": self.automated}
             for step in job["steps"]:
                 done, details = step["state"] == "done", step["details"]
                 name = step["name"]
+                now["automated"] = now["automated"] or bool(details.get("automated"))
                 if name == "read":
                     now.update(phase="read_failed", message=None if done else step["error"])
                 elif name == "check":
@@ -272,7 +276,7 @@ class Inspections:
                     if done:
                         now.update({k: details[k] for k in ("sheet", "doubts", "notes")}, start_date=None, left_out={},
                                    accepted={}, checked=[], results=None, words=None, read_sheet=details["sheet"],
-                                   flags=self._keyed(details["flags"]), limits=details.get("limits"))
+                                   flags=self._keyed(details["flags"]), limits=details.get("limits"), readers=details.get("readers", []))
                         now["open"] = [f["key"] for f in now["flags"]] + [doubt_key(d) for d in details["doubts"]]
                 elif name == "confirm":
                     now.update(phase="confirm", message=step["error"] or "The app stopped before it could calculate. Confirm the readings again.",
@@ -339,6 +343,16 @@ class Inspections:
         return changes
 
     @staticmethod
+    def _suggested_by(now, change) -> Optional[str]:
+        """The one reader that saw the value a person typed or accepted for a field that was left empty."""
+        for doubt in now["doubts"]:
+            if change["row"] is None and doubt["row"] is None and doubt["field"] == change["field"] and doubt.get("suggestion") \
+                    and change["new"] and same(change["field"], doubt["suggestion"], change["new"]):
+                seen = next(n for n, value in enumerate(doubt["seen"]) if value is not None)
+                return now["readers"][seen] if seen < len(now["readers"]) else "one reader"
+        return None
+
+    @staticmethod
     def _flags(now, sheet, start, left_out, limit) -> List[Dict[str, Any]]:
         """Every flag on the sheet as a person sent it."""
         skip = {int(n) for n in left_out}
@@ -389,7 +403,7 @@ class Inspections:
         problems = note.number_problems(words, now["sheet"], now["results"], [int(n) for n in now["left_out"]], now["start_date"])
         step = self.record.start_step(job_id, "edit", input=json.dumps({"old": now["words"], "new": words}, ensure_ascii=False))
         self.record.end_step(step, "failed" if problems else "done", details={"words": words, "problems": problems,
-                             "changed": words != now["words"]}, error="Some of the note cannot be traced." if problems else None)
+                             "automated": self.automated, "changed": words != now["words"]}, error="Some of the note cannot be traced." if problems else None)
         return words, problems
 
     # Work done in the background
