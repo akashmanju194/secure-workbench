@@ -97,6 +97,17 @@ def true_results(sheet):
                                      required=number(header["required_thickness"]))} for row in sheet["rows"]]
 
 
+def numbers(cells):
+    """Cells as numbers, so that 15.10 equals 15.1. A cell that holds no number equals nothing."""
+    found = []
+    for cell in cells:
+        try:
+            found.append(float(cell))
+        except ValueError:
+            found.append(float("nan"))
+    return found
+
+
 def wrong_in_files(sheet, words, files):
     """What in the finished files does not match the true sheet and the second formula."""
     by_kind = {name.rsplit(".")[-1]: data for name, data in files.items()}
@@ -109,7 +120,8 @@ def wrong_in_files(sheet, words, files):
     lines = [p.text for p in document.paragraphs]
     for row in true:
         loss = float(row["previous"]) - float(row["current"])
-        if not any(r[:1] == [row["point_id"]] and len(r) == 6 and r[3:5] == [row["previous"], row["current"]] and abs(float(r[5]) - loss) < 1e-9
+        values = [float(row["previous"]), float(row["current"]), loss]
+        if not any(r[:1] == [row["point_id"]] and len(r) == 6 and all(abs(a - b) < 1e-9 for a, b in zip(numbers(r[3:]), values))
                    for t in tables for r in t):
             wrong.append(f"the readings of {row['point_id']} in the Word file")
         if not any(r == [row["point_id"], rate(row["short_term"]), "Not available", "Short-term", life(row["remaining_years"])] for t in tables for r in t):

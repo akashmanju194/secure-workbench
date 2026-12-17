@@ -40,6 +40,11 @@ class MarkingTests(unittest.TestCase):
         self.assertEqual((True, "finished (V-301)", []), (result["correct"], result["outcome"], result["misread"]), result["why"])
         self.assertEqual(3, len(list((self.folder / "kept/one").iterdir())))
 
+    def test_a_zero_at_the_end_changes_no_value(self):
+        self.both_read(0, previous="11.60", current="11.20", printed_loss="0.40")
+        result = self.run_sheet()
+        self.assertEqual((True, []), (result["correct"], result["misread"]), result["why"])
+
     def test_a_note_with_a_misread_value_is_wrong(self):
         self.both_read(0, location="Top bend")
         result = self.run_sheet()
