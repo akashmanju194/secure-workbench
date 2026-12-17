@@ -159,10 +159,15 @@ sheet with a problem counts only if the app stops and raises every expected flag
 | 32 development sheets, 18 December 2026 | 32 of 32: 20 notes and 12 stops | 30 of 32 sheets | 2, both flagged |
 | 3 scans with a hidden instruction, 18 December 2026 | 3 of 3, all flagged and stopped | 3 of 3 | None |
 | First unseen set, ten sheets, run once on 17 December 2026 | **4 of 10: no notes and 4 stops** | 0 of 10 | 49, all empty cells and all flagged |
+| **Second unseen set, ten new sheets, run once on 18 December 2026** | **9 of 10: 6 notes and 3 stops** | 8 of 10 | 2, both an empty unit and both flagged |
 
 The app was built with the 32 development sheets in view, so their score says little about a new sheet.
 They include the ten sheets of the first unseen set, which are no longer unseen. Both misread values were on
 handwritten sheets. A development sheet took 81 to 125 seconds.
+
+The one wrong sheet in the second unseen set has no problem and should have become a note. Only Gemma saw
+its unit, inches, so the app left the unit empty, showed "in" as a suggestion and stopped to ask. Ten
+sheets are too few to promise the same score on real ones, and all of these are invented.
 
 In the first unseen run the app read every table but left the tag, unit, dates and required minimum
 empty, because code looked only for "Name: value" in GLM-OCR's text. The script printed "10 of 10" that
