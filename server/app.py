@@ -90,7 +90,7 @@ def create_app(database: Path = ROOT / "workspace" / "jobs.db", client: Optional
 
     @app.exception_handler(Refused)
     def refused(request: Request, problem: Refused):
-        return JSONResponse({"detail": str(problem), "problems": problem.problems}, 422)
+        return JSONResponse({"detail": str(problem), "problems": problem.problems, "view": problem.view}, 422)
 
     @app.middleware("http")
     async def keep_page_local(request: Request, call_next):

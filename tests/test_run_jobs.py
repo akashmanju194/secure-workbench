@@ -1,13 +1,19 @@
 """The marking of whole jobs: only a right note, or a stop with every misread value flagged, counts."""
 
+import contextlib
 import copy
+import io
+import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
+import openpyxl
+from docx import Document
 from fastapi.testclient import TestClient
 
-from evals.run_jobs import run_one, true_results, wrong_in_files
+from evals.run_jobs import checked_files, main, run_one, wait, wrong_in_files
 from evals.run_scans import score
 from server.app import create_app
 from server.ollama import OllamaClient
@@ -75,22 +81,97 @@ class MarkingTests(unittest.TestCase):
         found = {w["row"]: w["flagged"] for w in self.run_sheet(sheet(rows))["misread"] if w["field"] == "nominal"}
         self.assertEqual({0: False, 1: True}, found)
 
-    def test_the_files_are_compared_with_the_true_sheet(self):
-        self.run_sheet()
+    def finished(self, truth=None):
+        self.run_sheet(truth)
         files = {p.name: p.read_bytes() for p in (self.folder / "kept/one").iterdir()}
         view = self.client.get("/api/inspections/" + self.client.get("/api/inspections").json()["inspections"][0]["id"]).json()
-        self.assertEqual([], wrong_in_files(clean(sheet()), view["words"], files))
+        return view["words"], files
+
+    def test_the_files_are_compared_with_the_true_sheet(self):
+        words, files = self.finished()
+        self.assertEqual([], wrong_in_files(clean(sheet()), words, files))
         other = sheet()
         other["rows"][3].update(current="10.3", printed_loss="1.0")
-        wrong = " ".join(wrong_in_files(clean(other), view["words"], files))
-        for part in ["readings of P4 in the Word", "results of P4 in the Word", "readings of P4 in the Excel", "results of P4 in the Excel", "10.4 mm"]:
+        wrong = " ".join(wrong_in_files(clean(other), words, files))
+        for part in ["10.4 cannot be traced", "10.3' in the readings in the Word", "in the results in the Word", "in the calculation in the Excel", "in the app results in the Excel"]:
             self.assertIn(part, wrong)
-        self.assertEqual(4, len(true_results(clean(sheet()))))
+
+    def test_every_kind_of_fault_in_a_file_is_found(self):
+        words, files = self.finished()
+        name = {n.rsplit(".")[-1]: n for n in files}
+
+        def changed(kind, change):
+            opened = Document(io.BytesIO(files[name[kind]])) if kind == "docx" else openpyxl.load_workbook(io.BytesIO(files[name[kind]]))
+            change(opened)
+            out = io.BytesIO()
+            opened.save(out)
+            return checked_files(clean(sheet()), words, {**files, name[kind]: out.getvalue()})
+
+        tables = lambda d: [t for t in d.tables if t.cell(0, 0).text == "Point"]
+        self.assertEqual(["the label or a fingerprint in the log"], checked_files(clean(sheet()), words, {**files, name["txt"]: b"EVIDENCE LOG"}))
+        fault = lambda found: [w for w in found if "fingerprint" not in w]
+        self.assertEqual([], fault(changed("docx", lambda d: None)))
+        self.assertEqual([], fault(changed("xlsx", lambda b: None)))
+        for change in [lambda d: setattr(tables(d)[0].cell(1, 2), "text", "987"), lambda d: setattr(tables(d)[0].cell(1, 1), "text", "Elsewhere"),
+                       lambda d: setattr(tables(d)[0].cell(0, 4), "text", "Current (in)"), lambda d: tables(d)[0].add_row(),
+                       lambda d: setattr(tables(d)[1].cell(2, 4), "text", "99.0")]:
+            self.assertTrue(fault(changed("docx", change)))
+        for page, cell, value in [("Calculation", "C3", 100), ("Calculation", "C6", 999), ("Calculation", "C10", 888), ("Calculation", "F10", "=999"),
+                                  ("Calculation", "J11", "=999"), ("Calculation", "G10", 0.1), ("App results", "D5", 666), ("App results", "C5", None),
+                                  ("Calculation", "A2", "Reviewed")]:
+            with self.subTest(cell):
+                self.assertTrue(fault(changed("xlsx", lambda b: b[page].__setitem__(cell, value))))
+        self.assertIn("cannot be checked", checked_files(clean(sheet()), words, {**files, name["docx"]: b"bad"})[0])
+        self.assertIn("in the note", " ".join(checked_files(clean(sheet()), {**words, "findings": "All is recorded."}, files)))
+
+    def test_capitals_and_a_stain_on_an_empty_cell_make_no_difference(self):
+        self.both_read(3, point_id="p4")
+        self.assertTrue(self.run_sheet()["correct"])
+        truth = sheet(required_thickness=None)
+        for reader in (self.readers.text, self.readers.form):
+            reader["header"]["required_thickness"] = "unreadable"
+        flag = {"type": "required_thickness_missing", "point_id": None, "field": "required_thickness"}
+        result = self.run_sheet(truth, [flag])
+        self.assertEqual((True, "stopped to ask"), (result["correct"], result["outcome"]), result["why"])
+
+    def test_a_very_small_loss_is_marked_right(self):
+        rows = [["P1", "Shell", "32", "31.03430", "31.03429", "0.00001"]]
+        self.readers.text = self.readers.form = sheet(rows)
+        result = self.run_sheet(sheet(rows))
+        self.assertTrue(result["correct"], result["why"])
+
+    def test_a_job_that_never_ends_is_given_up(self):
+        class Stuck:
+            asked = 0
+
+            def get(self, url):
+                return mock.Mock(json=lambda: {"busy": True})
+
+            def post(self, url):
+                self.asked += 1
+        stuck = Stuck()
+        with mock.patch("evals.run_jobs.TIME_LIMIT", -30), mock.patch("evals.run_jobs.time.sleep"), \
+                mock.patch("evals.run_jobs.time.monotonic", side_effect=range(0, 10000, 10)), self.assertRaises(TimeoutError):
+            wait(stuck, "x")
+        self.assertEqual(1, stuck.asked)
+
+    def test_one_broken_sheet_does_not_end_the_run(self):
+        answers = {"sheets": [{"id": name, "file": f"{name}.png", "expected_flags": [], "header": {**sheet()["header"]},
+                               "readings": sheet()["rows"]} for name in ("gone", "one")]}
+        (self.folder / "answers.json").write_text(json.dumps(answers))
+        with mock.patch("sys.argv", ["run_jobs", "--folder", str(self.folder), "--answers", str(self.folder / "answers.json")]), \
+                mock.patch("evals.run_jobs.create_app", lambda path: create_app(path, OllamaClient(self.fake.url))), \
+                mock.patch("evals.run_jobs.RESULTS", self.folder), contextlib.redirect_stdout(io.StringIO()) as shown:
+            main()
+        self.assertIn("1 of 2 correct", shown.getvalue())
+        self.assertIn("broke down", shown.getvalue())
 
     def test_scoring_goes_on_when_both_readers_failed(self):
         one = {"id": "one", "sheet": clean(sheet())}
         report = {"readers": {kind: {"sheets": {"one": {"error": "broken"}}} for kind in ("text", "form")}}
-        self.assertEqual((0, 32), score(report, [one])["both"])
+        with contextlib.redirect_stdout(io.StringIO()):
+            total = score(report, [one])["both"]
+        self.assertEqual((0, 32), total)
 
 
 if __name__ == "__main__":

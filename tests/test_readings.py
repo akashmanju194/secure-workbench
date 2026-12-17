@@ -132,6 +132,7 @@ class TidyTests(unittest.TestCase):
         key = lambda **values: [f["key"] for f in check(clean(changed(0, **values)), limits(), TODAY)]
         self.assertEqual(key(current="8.0", printed_loss="3.6"), key(current="8.0", printed_loss="3.6"))
         self.assertNotEqual(key(current="8.0", printed_loss="3.6"), key(current="7.9", printed_loss="3.7"))
+        self.assertNotEqual(key(current="8.0", printed_loss="3.6"), key(current="8.0", printed_loss="3.6", point_id="Q7"))
 
 
 class MergeTests(unittest.TestCase):
@@ -175,6 +176,21 @@ class MergeTests(unittest.TestCase):
         self.assertEqual([(0, "previous"), (0, "current")], self.doubts(self.merge(same_mistake, same_mistake)))
         no_previous = changed(0, printed_loss=None, previous=None)
         self.assertEqual([(0, "current")], self.doubts(self.merge(no_previous, no_previous)))
+
+    def test_readings_that_do_not_fit_the_loss_are_doubtful(self):
+        misread = changed(0, current="11.1")  # 11.6 - 11.1 is not 0.4, so one of the three is wrong.
+        self.assertEqual([(0, "previous"), (0, "current")], self.doubts(self.merge(misread, misread)))
+
+    def test_decimals_that_change_the_check_of_the_loss_are_doubtful(self):
+        short, long = changed(0, previous="11.64", printed_loss="0.4"), changed(0, previous="11.64", printed_loss="0.40")
+        for first, second in [(short, long), (long, short)]:
+            self.assertIn((0, "printed_loss"), self.doubts(self.merge(first, second)))
+        self.assertEqual([], self.doubts(self.merge(sheet(), changed(0, printed_loss="0.40"))))
+
+    def test_two_points_that_differ_only_by_letter_o_stay_apart(self):
+        rows = [["LO1", *ROWS[0][1:]], ["L01", *ROWS[1][1:]]]
+        merged = self.merge(sheet(rows), sheet(rows[::-1]))
+        self.assertEqual(([], ["LO1", "L01"]), (merged["doubts"], [r["point_id"] for r in merged["sheet"]["rows"]]))
 
     def test_a_row_only_one_reader_saw_is_all_doubtful(self):
         for first, second in [(sheet(), sheet(ROWS[:3])), (sheet(ROWS[:3]), sheet())]:

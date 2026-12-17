@@ -228,8 +228,9 @@ td.location input { min-width: 120px; }
 .leave { white-space: nowrap; }
 .leave input:not([type="checkbox"]) { width: 110px; margin-left: 6px; }
 .doubtful input:not([type="checkbox"]) { border-color: var(--waiting); }
-.steps { margin: 16px 0; }
-.steps summary { cursor: pointer; color: var(--muted); }
+.steps, .phrases { margin: 16px 0; }
+.phrases ul { margin: 8px 0; padding-left: 20px; }
+.steps summary, .phrases summary { cursor: pointer; color: var(--muted); }
 #job-problem { margin: 0 0 12px; }
 #job-problem ul { margin-left: 20px; }
 a { color: var(--accent); }

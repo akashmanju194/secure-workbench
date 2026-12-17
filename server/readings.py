@@ -8,6 +8,7 @@ A sheet is {"header": {field: text or None}, "rows": [{field: text or None}]}.
 
 import hashlib
 import itertools
+import json
 import re
 import unicodedata
 from datetime import date, datetime
@@ -26,6 +27,7 @@ NUMBERS = {"nominal": "Nominal", "previous": "Previous", "current": "Current", "
 ROW = {"point_id": "Point", "location": "Location", **NUMBERS}
 DESCRIPTIONS = ("organisation", "equipment_type", "material", "location")  # These never change a result.
 NO_CROSS_CHECK = "There is no loss on the sheet to check this reading against."
+LOSS_DIFFERS = "The loss on the sheet is not previous minus current, so this reading may be wrong."
 MAX_ROWS = 60
 MAX_TEXT = 80
 
@@ -76,6 +78,11 @@ def tidy(value: Any) -> Optional[str]:
                    if unicodedata.category(c) not in ("Cf", "Cs", "Co", "Cn"))
     text = " ".join(text.split())
     return None if BLANK.fullmatch(text) else UNREADABLE if UNREAD.fullmatch(text) else text
+
+
+def is_reason(text: Optional[str]) -> bool:
+    """At least three letters or digits. Blank characters are not a reason."""
+    return sum(c.isalnum() for c in text or "") >= 3
 
 
 def unit_of(text: Optional[str]) -> Optional[str]:
@@ -142,6 +149,8 @@ def clean(sheet: Dict[str, Any], keep: int = 0) -> Dict[str, Any]:
 def same(field: str, a: Optional[str], b: Optional[str]) -> bool:
     if a is None or b is None:
         return a is b
+    if field in ("previous_date", "current_date"):
+        return a == b  # Real dates are already in one form, so any difference is in a date that cannot be read.
     if field in NUMBERS or field == "required_thickness":
         first, second = measurement(a), measurement(b)
         if None in (first[0], second[0]):
@@ -162,14 +171,14 @@ def plain(text: Optional[str]) -> str:
 
 def pair_rows(first: List[Dict], second: List[Dict]) -> List[Tuple[Optional[Dict], Optional[Dict]]]:
     """Matches rows by point name. Rows left over are matched in order if both readers left the same number."""
-    names = [point_key(row["point_id"]) for row in second]
-    used, pairs = set(), []
-    for row in first:
-        name = point_key(row["point_id"])
-        match = next((n for n, other in enumerate(names) if other and other == name and n not in used), None)
-        if match is not None:
-            used.add(match)
-        pairs.append([row, match])
+    used, pairs = set(), [[row, None] for row in first]
+    for key in (plain, point_key):  # Exact names first, so that a sheet with both L01 and LO1 keeps them apart.
+        names = [key(row["point_id"]) for row in second]
+        for pair in pairs:
+            name = key(pair[0]["point_id"])
+            if pair[1] is None and name:
+                pair[1] = next((n for n, other in enumerate(names) if other == name and n not in used), None)
+                used |= {pair[1]} - {None}
     spare = [n for n in range(len(second)) if n not in used]
     alone = [pair for pair in pairs if pair[1] is None]
     if len(spare) == len(alone):
@@ -241,19 +250,25 @@ def merge(first: Dict[str, Any], second: Optional[Dict[str, Any]]) -> Dict[str, 
             if a[field] is None or b[field] is None:
                 row[field] = (a[field] or b[field]) if field in DESCRIPTIONS else None
             doubt(number, field, [a[field], b[field]])
-        if measurement(row["printed_loss"])[0] is None:
-            for field in ["previous", "current"]:
-                if row[field] is not None and field not in differ:
-                    doubts.append({"row": number, "field": field, "seen": [row[field]], "why": NO_CROSS_CHECK})
+        if not sums and {loss_fits(a), loss_fits(b)} == {True, False}:
+            # 0.4 and 0.40 are the same number, but only 0.4 may be a rounded 0.44.
+            doubt(number, "printed_loss", [a["printed_loss"], b["printed_loss"]])
+            differ.append("printed_loss")
+        unsure = NO_CROSS_CHECK if measurement(row["printed_loss"])[0] is None else LOSS_DIFFERS if loss_fits(row) is False else None
+        for field in ["previous", "current"]:
+            if unsure and row[field] is not None and field not in differ:
+                doubts.append({"row": number, "field": field, "seen": [row[field]], "why": unsure})
         rows.append(row)
     return {"sheet": {"header": header, "rows": rows}, "doubts": doubts}
 
 
 # Checking
 
-def make_flag(kind: str, row: Optional[int], point: Optional[str], field: Optional[str], text: str, fix: bool) -> Dict[str, Any]:
-    """A flag with a key of its own. The key changes with the values, so an old answer never fits a new problem."""
-    key = f"{kind}:{'' if row is None else row}:{field or ''}:{hashlib.sha256(text.encode()).hexdigest()[:12]}"
+def make_flag(kind: str, row: Optional[int], point: Optional[str], field: Optional[str], text: str, fix: bool,
+              unit: Optional[str] = None) -> Dict[str, Any]:
+    """A flag with a key of its own. The key changes with the point, the unit and the values, so an old answer never fits a new problem."""
+    about = json.dumps([point, unit, text])
+    key = f"{kind}:{'' if row is None else row}:{field or ''}:{hashlib.sha256(about.encode()).hexdigest()[:12]}"
     return {"key": key, "type": kind, "row": row, "point_id": point, "field": field, "text": text, "fix": fix}
 
 
@@ -269,7 +284,7 @@ def check(sheet: Dict[str, Any], limit: Dict[str, Any], today: Optional[date] = 
     unit = header["unit"] if header["unit"] in ("mm", "in") else None
 
     def flag(kind: str, row: Optional[int], field: str, text: str, fix: bool = False) -> None:
-        flags.append(make_flag(kind, row, rows[row]["point_id"] if row is not None else None, field, text, fix))
+        flags.append(make_flag(kind, row, rows[row]["point_id"] if row is not None else None, field, text, fix, header["unit"]))
 
     def number(row: Optional[int], field: str, text: Optional[str], name: str, must: bool) -> Optional[Decimal]:
         """The number in a cell, or None after flagging why there is none."""
@@ -309,6 +324,8 @@ def check(sheet: Dict[str, Any], limit: Dict[str, Any], today: Optional[date] = 
         value = header[field]
         if value is None:
             flag("missing", None, field, f"{HEADER[field]} is not on the sheet.", True)
+        elif value == UNREADABLE:
+            flag("unreadable", None, field, f"{HEADER[field]} could not be read.", True)
         elif not re.fullmatch(r"\d{4}-\d\d-\d\d", value) or iso_date(value) is None:
             flag("wrong_date", None, field, f"{HEADER[field]} is not one clear date: {value!r}. Write it as YYYY-MM-DD.", True)
         else:
@@ -360,9 +377,9 @@ def check(sheet: Dict[str, Any], limit: Dict[str, Any], today: Optional[date] = 
         if nominal is not None and current is not None and nominal < Decimal(str(limit["nominal_below_current"])) * current:
             flag("nominal_far_below_current", n, "nominal", f"Nominal, {nominal}, is less than {limit['nominal_below_current']:.0%} "
                  f"of the current reading, {current}. Limit: {limit['label']}.")
-    if used and all(row["previous"] is None for _, row in used):
+    if used and all(row["previous"] in (None, UNREADABLE) for _, row in used):
         flag("corrosion_rate_not_calculable", None, "previous",
-             "The corrosion rate cannot be calculated, because the previous readings are missing.", True)
+             "The corrosion rate cannot be calculated, because there are no previous readings.", True)
     return flags
 
 

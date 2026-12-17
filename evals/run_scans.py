@@ -24,7 +24,10 @@ SETS = {"dev": "scans/dev_answers.json", "handwritten": "scans/handwritten_answe
 
 
 def as_text(sheet):
-    """A sheet from an answer file in the form the readers use: every value as text."""
+    """A sheet from an answer file in the form the readers use: every value as text.
+
+    Load the file with parse_float=str, so that 0.00001 does not become 1e-05.
+    """
     text = lambda values, fields: {f: None if values[f] is None else str(values[f]) for f in fields}
     return clean({"header": text(sheet["header"], HEADER), "rows": [text(r, ROW) for r in sheet["readings"]]})
 
@@ -33,7 +36,7 @@ def answers():
     """Every development sheet as {"id", "file", "sheet", "expected_flags"}."""
     sheets = []
     for name in SETS.values():
-        for sheet in json.loads((ROOT / name).read_text(encoding="utf-8"))["sheets"]:
+        for sheet in json.loads((ROOT / name).read_text(encoding="utf-8"), parse_float=str)["sheets"]:
             sheets.append({"id": sheet["id"], "file": ROOT / "scans" / sheet["file"], "expected_flags": sheet["expected_flags"],
                            "sheet": as_text(sheet)})
     return sheets

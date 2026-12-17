@@ -224,7 +224,9 @@ def make_log(path: Path, job, view, words, extras, approved, made: List[Path]) -
     if view["left_out"]:
         lines.append(f"  Left out: {left_out_text(view)}")
     limit = view["limits"]
-    lines += ["", "LIMITS FOR FLAGS, AS USED FOR THIS JOB", f"  {limit['label']}: sudden drop {limit['sudden_drop']:.0%}, nominal below {limit['nominal_below_current']:.0%} of current",
+    lines += ["", "LIMITS FOR FLAGS, AS USED FOR THIS JOB",
+              f"  {limit['label']}: sudden drop {limit['sudden_drop']:.0%}, nominal below {limit['nominal_below_current']:.0%} of current"
+              if limit else "  Not recorded. This job was read by an earlier version of the app.",
               "", "APPROVED WORDS", *(f"  {title}: {words[name]}" for name, title in SECTIONS.items()),
               "  Every number in these words was traced by code to a confirmed reading or a calculated result.", "", "FILLED IN BY A PERSON",
               *(f"  {name.replace('_', ' ')}: {text(value)}" for name, value in extras.items()), "", "FILES MADE"]

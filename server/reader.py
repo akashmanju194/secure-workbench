@@ -17,7 +17,7 @@ from html.parser import HTMLParser
 from typing import Any, Dict, List, Optional
 
 from server.ollama import ChatStream, OllamaClient, OllamaError
-from server.readings import HEADER, MAX_ROWS, NUMBERS, ROW, clean, tidy
+from server.readings import HEADER, MAX_ROWS, NUMBERS, ROW, clean, measurement, tidy, unit_of
 
 OPTIONS = {"temperature": 0, "seed": 42, "num_ctx": 8192, "num_predict": 4096}
 
@@ -174,19 +174,27 @@ def rows_in(text: str) -> List[Dict[str, str]]:
     table = table_in(text)
     for start, heading in enumerate(table):
         # "Current (in)" is the current column, and its unit belongs to every number below it.
-        split = [re.fullmatch(r"(.*?)[\s,]*(?:[(\[]\s*([^)\]]*)\s*[)\]]|\b(mm|cm|in|inch|inches)\.?)?\s*", cell.strip(), re.I | re.S) for cell in heading]
+        split = [re.fullmatch(r"(.*?)[\s,]*(?:[(\[]\s*([^)\]]*)\s*[)\]]|\b(mm|cm|in|inch|inches)\.?|([\"\u2033\u201d]))?\s*", tidy(cell) or "", re.I)
+                 for cell in heading]
         fields = [HEADINGS.get(letters(found[1])) for found in split]
-        units = [(found[2] or found[3] or "").strip(" .") for found in split]
+        units = [(found[2] or found[3] or found[4] or "").strip(" .") for found in split]
         known = [f for f in fields if f]
         if "current" in known and len(known) >= 3 and len(set(known)) == len(known):
             rows = []
             for cells in table[start + 1:]:
                 if len(cells) != len(fields):
                     cells = cells + [UNSURE] * (len(fields) - len(cells)) if len(cells) < len(fields) else cells[:len(fields)]
-                rows.append({field: f"{cell} {unit}" if unit and field in NUMBERS and re.fullmatch(r"[-+.\d\s]*\d", cell) else cell
-                             for field, cell, unit in zip(fields, cells, units) if field})
+                rows.append({field: with_unit(cell, unit) if field in NUMBERS else cell for field, cell, unit in zip(fields, cells, units) if field})
             return rows
     return []
+
+
+def with_unit(cell: str, unit: str) -> str:
+    """A number with the unit of its column. If the cell names another unit, which one is right is not sure."""
+    number, own = measurement(tidy(cell))
+    if number is None or not unit:
+        return cell
+    return f"{number} {unit}" if own is None else cell if own == (unit_of(unit) or unit.lower()) else UNSURE
 
 
 UNSURE = "unreadable"  # A cell the reader left out, so which column the others belong to is not sure.

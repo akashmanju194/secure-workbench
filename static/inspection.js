@@ -35,6 +35,7 @@ async function ask(path, body) {
   if (!response.ok) {
     const error = new Error(typeof answer.detail === 'string' ? answer.detail : `The app reported a problem (status ${response.status}).`);
     error.problems = answer.problems;
+    error.view = answer.view;  // The refusal was recorded, so the job has moved on.
     throw error;
   }
   return answer;
@@ -52,6 +53,7 @@ async function act(path, body, trigger) {
     if (view === jobView) showJob(answer);
   } catch (error) {
     if (view === jobView) {
+      if (error.view) showJob(error.view);
       jobProblem(error.message, error.problems);
       $('job-problem').scrollIntoView({ block: 'nearest' });
     }
@@ -401,6 +403,11 @@ function noteEditor() {
     parts.push(label);
   }
   const words = () => Object.fromEntries(Object.entries(boxes).map(([name, area]) => [name, area.value]));
+  const list = element('details', 'phrases');
+  const items = element('ul');
+  for (const phrase of job.phrases || []) items.append(element('li', '', phrase));
+  list.append(element('summary', '', 'Phrases you can use for numbers'), element('p', 'note', 'A number may stand in the note only inside one of these. Copy the phrase as it is.'), items);
+  parts.push(list);
   parts.push(button('Check my changes', (b) => act('words', { words: words() }, b)));
   parts.push(element('h3', '', 'Not on the sheet'), element('p', 'note', 'Anything you leave empty appears as "To be filled".'));
   const fields = element('div', 'fields');
@@ -418,7 +425,7 @@ function noteEditor() {
   const decide = element('div', 'answer');
   decide.append(
     button('Approve and make the files', (b) => act('decision', { decision: 'approve', words: words(), extras: Object.fromEntries(Object.entries(extras).map(([name, input]) => [name, input.value])) }, b), 'primary'));
-  if (job.phase === 'approve') decide.append(button('Reject', (b) => act('decision', { decision: 'reject' }, b)));
+  decide.append(button('Reject', (b) => act('decision', { decision: 'reject' }, b)));
   decide.append(button('Change the readings', changeReadings));
   parts.push(decide);
   return parts;

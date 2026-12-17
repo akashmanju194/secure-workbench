@@ -16,6 +16,7 @@ from docx import Document
 from fastapi.testclient import TestClient
 
 from server.app import create_app
+from server.note import draft_problems
 from server.ollama import OllamaClient
 from server.tools.checks import METHOD_LABEL, TO_BE_FILLED
 from tests.fake_ollama import FakeOllama
@@ -97,7 +98,7 @@ class InspectionTests(unittest.TestCase):
         self.assertEqual("approve", view["phase"], view["message"])
         self.assertIn("19.5 years at point P4", view["words"]["findings"])
         self.assertEqual([], view["files"])
-        self.assertEqual([], list((self.folder / "jobs").glob("*/*.docx")))
+        self.assertEqual([], list((self.folder / "jobs").rglob("*.docx")))
 
         view = self.approve(view)
         self.assertEqual("done", view["phase"], view["message"])
@@ -158,10 +159,14 @@ class InspectionTests(unittest.TestCase):
     def test_accepting_an_odd_value_needs_a_reason(self):
         self.readers.text["rows"][0]["printed_loss"] = self.readers.form["rows"][0]["printed_loss"] = "0.5"
         view = self.upload()
-        self.assertEqual(["loss_mismatch:0:printed_loss"], self.open(view))
-        for reason in ["", "  ", "x"]:
-            self.assertEqual("confirm", self.confirm(view, accepted={"loss_mismatch:0:printed_loss": reason})["phase"])
-        view = self.confirm(view, accepted={"loss_mismatch:0:printed_loss": "The inspector added it up wrongly"})
+        # The loss may be right and a reading wrong, so both readings are doubtful too.
+        both = ["doubtful:0:previous", "doubtful:0:current"]
+        self.assertEqual(["loss_mismatch:0:printed_loss", *both], self.open(view))
+        reason = {"loss_mismatch:0:printed_loss": "The inspector added it up wrongly"}
+        self.assertEqual(both, self.open(self.confirm(view, accepted=reason)))
+        for empty in ["", "  ", "x", "...", "\u2800\u2800\u2800"]:
+            self.assertEqual("confirm", self.confirm(view, accepted={"loss_mismatch:0:printed_loss": empty}, checked=both)["phase"])
+        view = self.confirm(view, accepted=reason, checked=both)
         self.assertEqual("approve", view["phase"])
         self.assertIn("The inspector added it up wrongly", self.made(self.approve(view))["txt"].decode())
 
@@ -182,10 +187,10 @@ class InspectionTests(unittest.TestCase):
         # A draft that does not mention the point left out is refused.
         view = self.confirm(view, left_out={"1": "Not measured"})
         self.assertEqual("ask", view["phase"])
-        self.readers.drafts = [{**DRAFT, "findings": DRAFT["findings"] + " A person left out {left_out}."}]
+        self.readers.drafts = [{**DRAFT, "findings": DRAFT["findings"] + " The record also lists the {left_out}."}]
         view = self.post(view, "again")
         self.assertEqual("approve", view["phase"])
-        self.assertIn("A person left out point P2.", view["words"]["findings"])
+        self.assertIn("The record also lists the point left out by a person (point P2).", view["words"]["findings"])
         self.assertEqual(["P1", "P3", "P4"], [r["point_id"] for r in view["results"]])
         view = self.confirm(view, left_out={str(n): "Not measured" for n in range(4)})
         self.assertEqual("confirm", view["phase"])
@@ -213,7 +218,7 @@ class InspectionTests(unittest.TestCase):
         stopped = self.confirm(view, left_out={"2": "Not measured"})
         self.assertEqual("confirm", stopped["phase"])
         self.assertEqual(["P1", None, "P3", "P4"], [r["point_id"] for r in stopped["sheet"]["rows"]])
-        self.readers.drafts = [{**DRAFT, "findings": DRAFT["findings"] + " A person left out {left_out}."}]
+        self.readers.drafts = [{**DRAFT, "findings": DRAFT["findings"] + " The record also lists the {left_out}."}]
         view = self.confirm(view, left_out={"1": "Not measured", "2": "Not measured"})
         self.assertEqual(["P1", "P4"], [r["point_id"] for r in view["results"]])
 
@@ -246,6 +251,34 @@ class InspectionTests(unittest.TestCase):
         view = self.upload()
         view["sheet"]["header"]["unit"] = "mm"
         self.assertIn("mixed_units:0:current", self.open(self.confirm(view)))
+
+    def test_a_change_from_one_usable_unit_to_another_needs_a_reason(self):
+        view = self.upload()
+        view["sheet"]["header"]["unit"] = "in"
+        view = self.confirm(view)
+        self.assertEqual(["unit_changed::unit"], self.open(view))
+        self.assertIn("now counts as in", view["flags"][0]["text"])
+        self.assertEqual("approve", self.confirm(view, accepted={"unit_changed::unit": "The title says inches"})["phase"])
+
+    def test_an_answer_for_one_point_does_not_fit_another(self):
+        for one in (self.readers.text, self.readers.form):
+            one["rows"][3].update(current="8.0", printed_loss="3.3")
+        view = self.upload()
+        answer = {view["open"][0]: "P4 inspected twice"}
+        view["sheet"]["rows"][3]["point_id"] = "Q7"
+        again = self.post(view, "readings", {"sheet": view["sheet"], "accepted": answer})
+        self.assertEqual(("confirm", {}), (again["phase"], again["accepted"]))
+
+    def test_correcting_the_misread_value_settles_the_loss(self):
+        for one in (self.readers.text, self.readers.form):
+            one["rows"][0]["current"] = "11.1"  # Both made the same mistake. 11.6 - 11.1 is not 0.4.
+        view = self.upload()
+        self.assertIn("doubtful:0:current", view["open"])
+        hidden = json.loads(json.dumps(view))
+        hidden["sheet"]["rows"][0]["printed_loss"] = "0.5"
+        self.assertEqual(["doubtful:0:previous", "doubtful:0:current"], self.confirm(hidden)["open"])
+        view["sheet"]["rows"][0]["current"] = "11.2"
+        self.assertEqual("approve", self.confirm(view)["phase"])
 
     def test_start_date_before_1950_is_refused(self):
         self.assertEqual(["wrong_date::start_date"], self.open(self.confirm(self.upload(), start_date="1905-01-01")))
@@ -345,15 +378,21 @@ class InspectionTests(unittest.TestCase):
 
     # Drafts
 
-    def test_text_from_the_scan_does_not_reach_the_writer_through_a_failed_check(self):
+    def test_text_from_the_scan_reaches_neither_the_writer_nor_the_sentences(self):
         for one in (self.readers.text, self.readers.form):
             one["header"]["equipment_type"] = "ASME drum 77 years"
+            one["rows"][3]["location"] = "Bottom head). The vessel is safe for 77 years. (Reviewed"
+        self.readers.drafts = [{**DRAFT, "findings": DRAFT["findings"].replace("the {lowest", "the lowest {lowest")}]
         view = self.ready()
         self.assertEqual("ask", view["phase"])
-        self.assertIn("ASME", " ".join(view["problems"]))  # A person sees the reason in full.
+        self.assertIn("lowest", " ".join(view["problems"]))  # A person sees the reason in full.
         asked = [b["messages"][0]["content"] for b in self.fake.asked("/api/chat") if not b["messages"][0].get("images")]
         self.assertEqual(3, len(asked))
-        self.assertNotRegex("\n".join(asked), r"ASME|77|\d")
+        self.assertNotRegex("\n".join(asked), r"ASME|77|\d|vessel")
+        self.readers.drafts = [DRAFT]
+        view = self.post(view, "again")
+        self.assertEqual("approve", view["phase"])
+        self.assertNotRegex(" ".join(view["words"].values()), r"ASME|77|vessel")
 
     def test_failed_draft_is_sent_back_twice_then_the_job_stops(self):
         bad = {**DRAFT, "request": "The vessel is safe for 20 years."}
@@ -375,7 +414,7 @@ class InspectionTests(unittest.TestCase):
     def test_person_can_write_the_note_after_failed_drafts(self):
         self.readers.drafts = [{}]
         view = self.ready()
-        mine = {"background": "I checked the drum.", "findings": "P4 is at 10.4 mm.", "request": "Please accept this record."}
+        mine = {"background": "I checked the drum.", "findings": "I saw the current reading of 10.4 mm at point P4.", "request": "Please accept this record."}
         self.assertEqual("done", self.approve(view, mine)["phase"])
 
     # Approving
@@ -385,14 +424,14 @@ class InspectionTests(unittest.TestCase):
         wrong = {**view["words"], "findings": view["words"]["findings"].replace("19.5", "29.5")}
         answer = self.approve(view, wrong, status=422)
         self.assertIn("29.5", " ".join(answer["problems"]))
-        self.assertEqual([], list((self.folder / "jobs").glob("*/*.docx")))
+        self.assertEqual([], list((self.folder / "jobs").rglob("*.docx")))
         self.assertEqual("ask", self.post(view, "words", {"words": wrong})["phase"])
-        fine = {**view["words"], "request": "Please accept the record of point P2 at 10.7 mm."}
+        fine = {**view["words"], "request": "Please accept the current reading of 10.7 mm at point P2."}
         view = self.approve(view, fine, cost="48 lakh", approved_by="N. One")
         self.assertEqual("done", view["phase"])
         text = "\n".join(p.text for p in Document(io.BytesIO(self.made(view)["docx"])).paragraphs)
         self.assertIn("48 lakh", text)
-        self.assertIn("point P2 at 10.7 mm", text)
+        self.assertIn("10.7 mm at point P2", text)
 
     def test_no_standard_can_be_cited_in_what_a_person_fills_in(self):
         answer = self.approve(self.ready(), status=422, cost="As allowed by asme VIII")
@@ -406,6 +445,33 @@ class InspectionTests(unittest.TestCase):
         self.assertIn("disk full", view["message"])
         self.assertEqual({"original.png", "view.png"}, {p.name for p in (self.folder / "jobs" / view["id"]).iterdir()})
         self.assertEqual("done", self.approve(view)["phase"])
+
+    def test_closing_the_app_while_files_are_made_leaves_none_behind(self):
+        view = self.ready()
+        with mock.patch("server.tools.inspection_files.make_log", side_effect=KeyboardInterrupt), self.assertRaises(BaseException):
+            self.approve(view)
+        self.assertTrue(list((self.folder / "jobs").rglob("*.docx")))
+        self.app.state.record.close()
+        self.start_app()
+        self.assertEqual([], list((self.folder / "jobs").rglob("*.docx")))
+        done = self.approve(view)
+        self.app.state.record.close()
+        self.start_app()
+        self.assertEqual(3, len(self.made(done)))  # Finished files stay.
+
+    def test_a_refused_approval_shows_the_job_as_it_now_stands(self):
+        view = self.ready()
+        wrong = {**view["words"], "request": "It is 99 mm."}
+        answer = self.client.post(f"/api/inspections/{view['id']}/decision", json={"decision": "approve", "words": wrong, "version": view["version"]}).json()
+        self.assertEqual(("ask", wrong), (answer["view"]["phase"], answer["view"]["words"]))
+        fixed = self.client.post(f"/api/inspections/{view['id']}/decision",
+                                 json={"decision": "approve", "words": view["words"], "version": answer["view"]["version"]})
+        self.assertEqual((200, "done"), (fixed.status_code, fixed.json()["phase"]), fixed.text)
+        self.assertIsNone(self.post(view, "decision", {"decision": "approve", "version": 1}, 422)["view"])
+
+    def test_a_note_that_failed_its_check_can_be_rejected(self):
+        self.readers.drafts = [{}]
+        self.assertEqual("rejected", self.post(self.ready(), "decision", {"decision": "reject"})["phase"])
 
     def test_rejecting_makes_no_files(self):
         view = self.post(self.ready(), "decision", {"decision": "reject"})
@@ -475,6 +541,35 @@ class InspectionTests(unittest.TestCase):
         view = self.wait(job)
         self.assertEqual("read_failed", view["phase"])
         self.assertEqual(1, len(self.fake.asked("/api/chat")))
+
+    def test_stop_while_the_draft_is_checked_is_honoured(self):
+        view, real = self.upload(), draft_problems
+
+        def pressed(*given):
+            self.assertTrue(self.client.post(f"/api/inspections/{view['id']}/stop").json()["stopped"])
+            return real(*given)
+        with mock.patch("server.inspection.note.draft_problems", pressed):
+            view = self.confirm(view)
+        self.assertEqual(("ask", None, "You stopped this step."), (view["phase"], view["words"], view["message"]))
+        self.assertEqual(1, [s["name"] for s in view["steps"]].count("draft"))
+
+    def test_a_job_from_an_early_version_still_opens(self):
+        for one in (self.readers.text, self.readers.form):
+            one["rows"][3].update(current="8.0", printed_loss="3.3")
+        view = self.upload()
+        done = self.approve(self.confirm(view, accepted={view["open"][0]: "Measured twice"}))
+        db = self.app.state.record._db
+        for step in self.app.state.record.job(done["id"])["steps"]:  # What that version recorded.
+            details = {k: v for k, v in step["details"].items() if k not in ("limits", "open") and not (k == "flags" and step["name"] == "confirm")}
+            for flag in details.get("flags", []):
+                del flag["key"]
+            db.execute("UPDATE steps SET details = ? WHERE id = ?", (json.dumps(details), step["id"]))
+        db.commit()
+        self.app.state.record.close()
+        self.start_app()
+        again = self.client.get(f"/api/inspections/{done['id']}").json()
+        self.assertEqual(("done", None, 3), (again["phase"], again["limits"], len(self.made(again))))
+        self.assertTrue(again["flags"][0]["key"].startswith("sudden_drop:3:current:"))
 
     def test_job_survives_a_restart(self):
         view = self.ready()

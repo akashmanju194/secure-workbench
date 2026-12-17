@@ -29,6 +29,13 @@ class TextReaderTests(unittest.TestCase):
             rows = rows_in(f"<table><tr><th>Point</th><th>Previous (mm)</th><th>{heading}</th></tr><tr><td>A1</td><td>9.7</td><td>0.37</td></tr></table>")
             self.assertEqual([("9.7 mm", "0.37 in")], [(r["previous"], r["current"].rstrip(".")) for r in rows], heading)
 
+    def test_a_unit_survives_however_the_cell_is_written(self):
+        read = lambda heading, cell: rows_in(f"<table><tr><th>Point</th><th>Previous</th><th>{heading}</th></tr><tr><td>A1</td><td>9</td><td>{cell}</td></tr></table>")[0]["current"]
+        for heading, cell in [("Current (in)", "11.2 "), ("Current (in)", "\uff11\uff11\uff0e\uff12"), ("Current \u2033", "11.2"), ("Current (inch)", "11.2")]:
+            self.assertIn(read(heading, cell), ["11.2 in", "11.2 \u2033", "11.2 inch"])
+        self.assertEqual("unreadable", read("Current (in)", "11.2 mm"))  # Which unit is right is not sure.
+        self.assertEqual("11.2 mm", read("Current (mm)", "11.2 mm"))
+
     def test_pipe_table(self):
         rows = rows_in("Sheet 2\n| Point | Previous | Current | Loss |\n| :--- | --- | --- | --- |\n| A1 | 9.7 | 9.4 | |\n")
         self.assertEqual([{"point_id": "A1", "previous": "9.7", "current": "9.4", "printed_loss": ""}], rows)

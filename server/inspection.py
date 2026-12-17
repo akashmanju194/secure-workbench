@@ -17,7 +17,7 @@ from server.chat import Busy
 from server.corrosion import CannotCalculate, day
 from server.jobs import JobRecord, NotFound
 from server.ollama import OllamaClient, OllamaError
-from server.readings import EARLIEST, HEADER, MAX_TEXT, ROW, check, clean, instructions_in, limits, make_flag, merge, tidy
+from server.readings import EARLIEST, HEADER, LOSS_DIFFERS, MAX_TEXT, ROW, check, clean, instructions_in, is_reason, limits, loss_fits, make_flag, merge, tidy
 from server.router import NoModel, choose
 from server.scan import picture_of
 from server.tools.inspection_files import make_files
@@ -29,11 +29,14 @@ EXTRAS = {"department": "Department", "ref_no": "Reference file number", "cost":
 
 
 class Refused(Exception):
-    """A person's request cannot be done. The message says why, and problems lists each reason."""
+    """A person's request cannot be done. The message says why, and problems lists each reason.
 
-    def __init__(self, message: str, problems: Optional[List[str]] = None):
+    view is the job as it stands now, when the refusal itself was recorded in it.
+    """
+
+    def __init__(self, message: str, problems: Optional[List[str]] = None, view: Optional[Dict[str, Any]] = None):
         super().__init__(message)
-        self.problems = problems or []
+        self.problems, self.view = problems or [], view
 
 
 def doubt_key(doubt: Dict[str, Any]) -> str:
@@ -48,6 +51,8 @@ class Inspections:
         self._active: Optional[str] = None   # The job whose step is running now.
         self._stream = None
         self._stopped = False
+        self._settled = False  # The running work has recorded its result, so it is too late to stop it.
+        self._clear_unfinished()
 
     # What a person can do
 
@@ -161,7 +166,7 @@ class Inspections:
         """Approves or rejects the note. Only an approval makes files."""
         with self._lock:
             now = self._current(job_id, version)
-            if now["phase"] != "approve" and not (now["phase"] == "ask" and decision == "approve"):
+            if now["phase"] not in ("approve", "ask"):
                 raise Refused("There is no note waiting for a decision.")
             if decision == "reject":
                 step = self.record.start_step(job_id, "reject", input=tidy(reason) or "")
@@ -175,24 +180,25 @@ class Inspections:
             problems += [f"{EXTRAS[name]}: \"{claim.group()}\" refers to a standard or code. None is loaded, so none may be cited."
                          for name, value in extras.items() if (claim := note.STANDARDS.search(value))]
             if problems:
-                raise Refused("The note was not approved, because some of it cannot be traced.", problems)
+                raise Refused("The note was not approved, because some of it cannot be traced.", problems, self.view(job_id))
             step = self.record.start_step(job_id, "approve", input=json.dumps(extras, ensure_ascii=False))
             self.record.end_step(step, "done", details={"words": words, "extras": extras})
             step = self.record.start_step(job_id, "files")
-            there = set((self.folder / job_id).iterdir())
+            # Files have their own folder until every one is made. If the app closes first, the folder goes at the next start.
+            place = self._files_folder(job_id, step)
             try:
-                for path in make_files(self.folder / job_id, self.record.job(job_id), self.view(job_id), words, extras, step):
+                place.mkdir(mode=0o700)
+                for path in make_files(place, self.record.job(job_id), self.view(job_id), words, extras, step):
                     self.record.add_file(step, "output", path)
                 self.record.end_step(step, "done")
             except Exception as problem:
-                for path in set((self.folder / job_id).iterdir()) - there:
-                    path.unlink()  # No half-finished set of approved files is left behind.
+                shutil.rmtree(place, ignore_errors=True)
                 self.record.end_step(step, "failed", error=f"The files could not be made: {problem}")
         return self.view(job_id)
 
     def stop(self, job_id: str) -> bool:
         with self._lock:
-            if self._active != job_id:
+            if self._active != job_id or self._settled:
                 return False
             self._stopped = True
             if self._stream:
@@ -221,6 +227,16 @@ class Inspections:
                 if found["id"] == file_id and found["direction"] == "output" and step["state"] == "done":
                     return Path(found["path"])
         raise NotFound("That file does not exist.")
+
+    def _files_folder(self, job_id: str, step: int) -> Path:
+        return self.folder / job_id / f"files_{step}"
+
+    def _clear_unfinished(self) -> None:
+        """Removes files whose step never finished, so that no approved note is left without an approval."""
+        for job in self.record.list_jobs("inspection"):
+            for step in self.record.job(job["id"])["steps"]:
+                if step["name"] == "files" and step["state"] != "done":
+                    shutil.rmtree(self._files_folder(job["id"], step["id"]), ignore_errors=True)
 
     # Where a job stands
 
@@ -254,14 +270,17 @@ class Inspections:
                 elif name == "check":
                     now.update(phase="confirm" if done else "read_failed", message=step["error"])
                     if done:
-                        now.update({k: details[k] for k in ("sheet", "doubts", "flags", "notes", "limits")}, start_date=None, left_out={},
-                                   accepted={}, checked=[], results=None, words=None, read_sheet=details["sheet"])
-                        now["open"] = [f["key"] for f in details["flags"]] + [doubt_key(d) for d in details["doubts"]]
+                        now.update({k: details[k] for k in ("sheet", "doubts", "notes")}, start_date=None, left_out={},
+                                   accepted={}, checked=[], results=None, words=None, read_sheet=details["sheet"],
+                                   flags=self._keyed(details["flags"]), limits=details.get("limits"))
+                        now["open"] = [f["key"] for f in now["flags"]] + [doubt_key(d) for d in details["doubts"]]
                 elif name == "confirm":
                     now.update(phase="confirm", message=step["error"] or "The app stopped before it could calculate. Confirm the readings again.",
                                results=None, words=None, problems=[])
                     if "sheet" in details:
-                        now.update({k: details[k] for k in ("sheet", "start_date", "left_out", "accepted", "checked", "flags", "open", "limits")})
+                        now.update({k: details[k] for k in ("sheet", "start_date", "left_out", "accepted", "checked", "flags", "open", "limits")
+                                    if k in details})
+                        now["flags"] = self._keyed(now["flags"])
                 elif name == "calculate":
                     now.update(phase="ask" if done else "confirm", message=step["error"], results=details.get("results"))
                 elif name == "draft":
@@ -280,6 +299,8 @@ class Inspections:
                 now["phase"] = "reading" if now["sheet"] is None or not any(s["name"] == "confirm" for s in job["steps"]) else "drafting"
             now["steps"] = [{"name": s["name"], "state": s["state"], "started": s["started"], "finished": s["finished"],
                              "error": s["error"], "model": s["model_name"]} for s in job["steps"]]
+            if now["results"] and now["phase"] in ("approve", "ask"):
+                now["phrases"] = note.phrases(now["sheet"], now["results"], [int(n) for n in now["left_out"]], now["start_date"])
             if now["results"]:
                 unit = now["sheet"]["header"]["unit"]
                 now["table"] = [{"point": r["point_id"], "location": r["location"], "previous": r["previous"], "current": r["current"],
@@ -288,6 +309,11 @@ class Inspections:
                                  "life": note.life_text(r["remaining_years"])} for r in now["results"]]
             now["upload"] = next((f for s in job["steps"] if s["name"] == "upload" for f in s["files"]), None)
             return now
+
+    @staticmethod
+    def _keyed(flags: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+        """Flags recorded by an early version have no key, so one is made. An answer given then must be given again."""
+        return [f if "key" in f else make_flag(f["type"], f["row"], f["point_id"], f["field"], f["text"], f["fix"]) for f in flags]
 
     # Checks on what a person sent
 
@@ -318,10 +344,14 @@ class Inspections:
         skip = {int(n) for n in left_out}
         flags = [f for f in now["flags"] if f["type"] == "instruction_in_scan"] + check(sheet, limit, left_out=skip)
         for n, reason in left_out.items():
-            if len(reason) < 3:
+            if not is_reason(reason):
                 flags.append(make_flag("reason_missing", int(n), sheet["rows"][int(n)]["point_id"], "point_id", "Say why this point is left out.", True))
         if len(skip) == len(sheet["rows"]):
             flags.append(make_flag("no_readings", None, None, "point_id", "Every point is left out, so there is nothing to calculate.", True))
+        seen, unit = now["read_sheet"]["header"]["unit"], sheet["header"]["unit"]
+        if seen in ("mm", "in") and unit in ("mm", "in") and seen != unit:
+            flags.append(make_flag("unit_changed", None, None, "unit", f"The app read the unit as {seen}, and it is now {unit}. "
+                                   f"Every number on the sheet now counts as {unit}. None was converted.", False))
         if start is not None:
             try:
                 right = EARLIEST <= day(start, "first date") < day(sheet["header"]["previous_date"], "previous date")
@@ -339,13 +369,16 @@ class Inspections:
         for flag in flags:
             reason = accepted.get(flag["key"])
             # An empty cell only needs a tick. Anything stranger needs a reason in words.
-            answered = not flag["fix"] and reason is not None and (flag["type"] == "missing" or len(reason) >= 3)
+            answered = not flag["fix"] and reason is not None and (flag["type"] == "missing" or is_reason(reason))
             if not answered:
                 still.append(flag["key"])
         for doubt in now["doubts"]:
             row, field = doubt["row"], doubt["field"]
             if str(row) in left_out or doubt_key(doubt) in checked:
                 continue
+            if doubt["why"] == LOSS_DIFFERS and sheet["rows"][row]["printed_loss"] == now["read_sheet"]["rows"][row]["printed_loss"] \
+                    and loss_fits(sheet["rows"][row]):
+                continue  # A person corrected the other reading, and now the loss on the sheet agrees.
             at = lambda place: place["header"][field] if row is None else place["rows"][row][field]
             if at(sheet) == at(now["read_sheet"]):  # Otherwise a person typed this value, so it is theirs.
                 still.append(doubt_key(doubt))
@@ -379,8 +412,17 @@ class Inspections:
                     self._stream = None
                     self._give_turn()
 
-        self._stopped, self._stream, self._active = False, None, job_id
+        self._stopped, self._settled, self._stream, self._active = False, False, None, job_id
         threading.Thread(target=run, daemon=True).start()
+
+    def _settle(self, step: int, details: Dict[str, Any]) -> None:
+        """Records the result of the running work, unless a person stopped it first."""
+        with self._lock:
+            if self._stopped:
+                self.record.end_step(step, "stopped", error="You stopped this step.")
+            else:
+                self.record.end_step(step, "done", details=details)
+                self._settled = True
 
     def _watch(self, stream) -> None:
         """Notes the reply being written, so that stop() can end it."""
@@ -432,7 +474,7 @@ class Inspections:
             if orders := list(dict.fromkeys(instructions_in(text))):
                 flags.insert(0, make_flag("instruction_in_scan", None, None, None, "The scan holds text that looks like an instruction to the app. "
                                           "It was not followed. Compare every value with the scan. The text: " + " / ".join(orders)[:600], False))
-            self.record.end_step(step, "done", details={**both, "flags": flags, "notes": notes, "limits": limit, "readers": [name for name, _ in found]})
+            self._settle(step, {**both, "flags": flags, "notes": notes, "limits": limit, "readers": [name for name, _ in found]})
         except Exception:
             self.record.end_step(step, "failed", error="The app had an unexpected problem while checking the readings.")
             raise
@@ -470,11 +512,13 @@ class Inspections:
                 # These reasons may quote names from the scan, so the model is told only that the check failed.
                 problems = [note.FAILED_NUMBERS]
             if not shown:
-                self.record.end_step(step, "done", details={"words": words, "problems": [], "attempt": attempt})
+                self._settle(step, {"words": words, "problems": [], "attempt": attempt})
                 return
             self.record.end_step(step, "failed", details={"problems": shown, "attempt": attempt}, error=(
                 f"The draft failed its check {ATTEMPTS} times, so the app stopped. Try again, or write the note yourself."
                 if attempt == ATTEMPTS else "The draft failed its check and was sent back."))
+            if self._stopped:
+                return
 
     def _remove_folder(self, job_id: str) -> None:
         shutil.rmtree(self.folder / job_id, ignore_errors=True)

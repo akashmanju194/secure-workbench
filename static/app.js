@@ -263,13 +263,19 @@ async function send(event) {
         $('prompt').value = joined($('prompt').value);
         showProblem(`${error.message} Your message was not sent and is back in the box.`);
       } else {
-        // A new chat that never began has no row in the list, so its text goes to the next new chat.
-        const place = typeof thisSlot === 'string' ? thisSlot : newSlot;
-        const typed = [joined(drafts.get(thisSlot)), place === thisSlot ? '' : place === slot ? $('prompt').value : drafts.get(place)].filter(Boolean).join('\n\n');
-        if (place !== thisSlot) drafts.delete(thisSlot);
-        if (place === slot) $('prompt').value = typed;
-        else drafts.set(place, typed);
-        showProblem(`${error.message} A message in another chat was not sent. It is back in ${typeof thisSlot === 'string' ? "that chat's" : "the new chat's"} box.`);
+        // A new chat that never began has no row in the list, so its text goes to the next new chat, if that is empty.
+        const text = joined(drafts.get(thisSlot));
+        drafts.delete(thisSlot);
+        let where = " It is back in the new chat's box.";
+        if (typeof thisSlot === 'string') {
+          drafts.set(thisSlot, text);
+          where = " It is back in that chat's box.";
+        } else if (slot === newSlot ? $('prompt').value : drafts.get(newSlot)) {
+          keepApart(text);
+          where = '';
+        } else if (slot === newSlot) $('prompt').value = text;
+        else drafts.set(newSlot, text);
+        showProblem(`${error.message} A message in another chat was not sent.${where}`);
       }
     } else if (thisView === view && step && step.state === 'running') {
       // A fault after the reply ended is harmless, and must not touch a newer reply.
@@ -280,6 +286,22 @@ async function send(event) {
   settle();
   loadChats();
   loadStatus();
+}
+
+// Keeps a message that was not sent away from other text, until the person says where it goes.
+function keepApart(text) {
+  const box = element('p', 'problem', 'A message for another new chat was not sent. It is kept apart from what you typed since. ');
+  const add = element('button', '', 'Add it to this box');
+  const drop = element('button', '', 'Throw it away');
+  add.type = drop.type = 'button';
+  add.addEventListener('click', () => {
+    $('prompt').value = [text, $('prompt').value].filter(Boolean).join('\n\n');
+    updateSend();
+    box.remove();
+  });
+  drop.addEventListener('click', () => box.remove());
+  box.append(add, ' ', drop);
+  $('problem').after(box);
 }
 
 async function stop() {
