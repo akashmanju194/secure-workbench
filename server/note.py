@@ -104,7 +104,7 @@ def gaps(sheet: Dict[str, Any], results: List[Dict[str, Any]], left_out: List[in
         found["shortest_life"] = ("shortest calculated remaining life of VALUE at point P",
                                   f"shortest calculated remaining life of {life_text(shortest[0]['remaining_years'])} years {at_points(shortest)}")
     else:
-        found["no_life"] = (words := "lack of a calculated remaining life, because no thickness was lost at any point used", words)
+        found["no_life"] = (words := "no remaining life, because no thickness was lost at any point used", words)
     if left_out:
         names = " and ".join(f"point {name}" if (name := sheet["rows"][n]["point_id"]) else "a point with no name" for n in left_out)
         found["left_out"] = ("points left out by a person (point P and point Q)", f"point{'s' * (len(left_out) != 1)} left out by a person ({names})")
@@ -146,9 +146,9 @@ You are not given the values. Write a gap name in curly brackets, and the app pu
 Each part must use these gaps, each one once:
 {needed}
 
-What each part says, in one to three plain sentences:
+What each part says, in short plain sentences:
 - background: that the equipment was inspected on the current date, and that the readings are compared with those of the previous date.
-- findings: that there are {{points}}; the lowest reading; {'the fastest rate and the shortest life' if 'shortest_life' in found else 'the fastest rate, and the lack of a calculated life'}{'; that the record also lists the {left_out}' if 'left_out' in found else ''}. Put the word "the" before a gap where the sentence needs it.
+- findings: a sentence of its own for each gap, such as: "This note covers {{points}}. The record shows the {{lowest_reading}}. The calculation gives the {{fastest_rate}}. It also gives {'the {shortest_life}' if 'shortest_life' in found else '{no_life}'}.{' The record also lists the {left_out}.' if 'left_out' in found else ''}"
 - request: that approval is sought to accept the readings and the calculation for this equipment as a record, and that a qualified engineer should review the calculation method before anyone relies on it.
 
 Rules:
@@ -182,6 +182,8 @@ NUMBER_WORDS = re.compile(
     r"twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundreds?|thousands?|lakhs?|crores?|millions?|billions?|dozens?|"
     r"half|halves|quarters?|double|twice|triple|decades?|one(?=[\s-]+(?:and|point|year|month|week|day|mm|millimet|inch|in\b|per|percent)))\b",
     re.IGNORECASE)
+# "The {lowest_reading} is the {fastest_rate}" has no number wrong and is still nonsense.
+LINKED = re.compile(r"\b(is|are|was|were|equals?|means?|at|of|with|as)\s+(?:(?:the|a|an|its)\s+)?\{(lowest_reading|fastest_rate|shortest_life)\}", re.I)
 GAP = re.compile(r"\{([^{}]*)\}")
 
 
@@ -206,6 +208,8 @@ def draft_problems(draft: Any, found: Dict[str, Tuple[str, str]]) -> List[str]:
             problems.append(f"{title}: remove \"{claim.group()}\". Nothing supports that claim.")
         if made := COMPARISONS.search(words) or (name != "request" and DENIALS.search(words)):
             problems.append(f"{title}: remove \"{made.group()}\". The gaps make every comparison.")
+        if linked := LINKED.search(text):
+            problems.append(f"{title}: do not write \"{linked[1]}\" before {{{linked[2]}}}. Give that gap a sentence of its own.")
         if re.search(r"[{}<>|#*_`]", words):
             problems.append(f"{title}: use plain sentences only.")
         if len(text) > MAX_SECTION:

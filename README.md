@@ -23,8 +23,8 @@ Open the **Inspection note** tab and choose a PNG, JPG or one-page PDF.
 
 1. The original file is kept unchanged, and its fingerprint (SHA-256) goes into the job record.
 2. GLM-OCR and Gemma each read the scan, one after the other. Every value they disagree on
-   is marked doubtful. So is any reading with no printed loss beside it, because two readers
-   can make the same mistake.
+   is marked doubtful. So is any reading whose printed loss is missing or does not add up,
+   because two readers can make the same mistake.
 3. Ordinary code checks for missing and unreadable cells, mixed units, wrong dates, losses that
    do not add up, thickness that grew, readings below the required minimum, sudden drops, and a
    nominal thickness far below the current one. The last two limits are the project's own choice,
@@ -34,17 +34,20 @@ Open the **Inspection note** tab and choose a PNG, JPG or one-page PDF.
 5. Ordinary code calculates the short-term corrosion rate, and the long-term rate if you give the
    date from which the nominal thickness applies. Remaining life uses the faster rate.
 6. Gemma writes the note with gaps in place of values. It is never shown a number or any text from
-   the scan. Code fills the gaps and traces every number. A failed draft is sent back at most twice.
-7. You edit, approve or reject. The numbers are checked again after an edit. Only approval makes
+   the scan. Code fills each gap with a whole phrase, such as "current reading of 10.4 mm at point
+   P4", and makes the comparison with the required minimum. A failed draft is sent back at most twice.
+7. You edit, approve or reject. A number may stand in the note only inside one of these phrases, which
+   the page lists. The check runs again after an edit. Only approval makes
    the Word note, the Excel sheet with live formulas, and the evidence log.
 
 Missing facts, such as the cost, the approver or the file number, appear as "To be filled". No
 standards are loaded, so none are cited. Text inside a scan is data: text that looks like an
 instruction is flagged, and code never passes it to the model that writes.
 
-The number check proves that a number exists among the confirmed readings and results, with the
-right kind, unit and point. It does not prove that the words around it are right, so read the note
-before you approve it.
+The check proves that each number comes with the right kind, unit and point. It does not prove that
+the words around it are right, so read the note before you approve it. If both readers misread a
+date, the required minimum or a nominal thickness in the same way, nothing else on the sheet shows
+it, so compare the whole table with the scan before you confirm.
 
 PDF files open only on a Mac for now. The PowerPoint generator in `server/tools/` is not used yet.
 

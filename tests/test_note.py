@@ -18,7 +18,7 @@ class DraftTests(unittest.TestCase):
 
     def test_good_draft_passes_and_is_filled_with_confirmed_facts(self):
         self.assertEqual([], self.problems())
-        self.assertEqual("There are 4 points in this calculation. The record shows the lowest current reading of 10.4 mm at point P4 (above the required "
+        self.assertEqual("This note covers 4 points in this calculation. The record shows the lowest current reading of 10.4 mm at point P4 (above the required "
                          "minimum thickness of 6.0 mm). The fastest corrosion rate of 0.225 mm per year at point P4 and the shortest calculated "
                          "remaining life of 19.5 years at point P4 were calculated.", WORDS["findings"])
         self.assertEqual([], number_problems(WORDS, SHEET, RESULTS, [], None))
@@ -38,6 +38,8 @@ class DraftTests(unittest.TestCase):
             with self.subTest(text[:40]):
                 self.assertTrue(self.problems(request=add(text)))
         self.assertTrue(self.problems(findings="All good."))
+        for nonsense in ["The {lowest_reading} is {fastest_rate} and the {shortest_life}.", "The {lowest_reading} and the {fastest_rate}. Its life is {shortest_life}."]:
+            self.assertIn("a sentence of its own", " ".join(self.problems(findings="This note covers {points}. " + nonsense)))
         self.assertTrue(self.problems(findings=DRAFT["findings"] + " The points were not used."))
         self.assertTrue(self.problems(request=""))
         for wrong in [None, [], {}, {"background": 1}, "text"]:
