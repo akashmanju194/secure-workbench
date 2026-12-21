@@ -131,11 +131,12 @@ def readings_in(table: List[List[Cell]]) -> Tuple[List[Dict[str, str]], set]:
         for start in range(len(grid)):
             # Two rows may share the heading: "Thickness (mm)" above "Nominal", "Previous" and "Current".
             for heading, first in [(joined(table, grid, start), start + 2), ([cell.text for cell in grid[start]], start + 1)]:
-                fields = heading and columns_in(heading)
+                rest = lambda: [[cell.text for cell in row] for row in grid[first:]]
+                fields = heading and columns_in(heading, rest())
                 while fields and first < len(grid) and len(grid[first]) == len(heading) and is_subheading(grid[first]):  # Dates or units on rows of their own.
                     heading = [with_below(a, b.text) for a, b in zip(heading, grid[first])]
                     first += 1
-                    fields = columns_in(heading)
+                    fields = columns_in(heading, rest())
                 below = [len(table[n]) and len(grid[n]) for n in range(first, len(grid))]
                 if not fields or first < len(grid) and has_dates_below(heading, grid[first]) or (below and max(set(below), key=below.count) > len(fields)):
                     continue
@@ -243,6 +244,9 @@ def with_below(upper: str, lower: str) -> str:
     _, other = without_unit(f"x ({lower})" if unit_of(lower) else lower)
     if unit and other and (unit_of(unit) or unit.lower()) != (unit_of(other) or other.lower()):
         return f"{name} {without_unit(DATE.search(lower)[0] if DATE.search(lower) else '')[0]} ({TWO})"
+    if unit and other:  # The same unit twice: "Previous (mm)" above "mm", or above "2021-03-12 (mm)".
+        rest = "" if unit_of(lower) else without_unit(lower)[0]
+        return " ".join(part.strip() for part in (name, rest, f"({unit})") if part.strip())
     return f"{upper} {lower}"
 
 

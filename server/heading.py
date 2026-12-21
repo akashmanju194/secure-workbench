@@ -39,6 +39,9 @@ MADE = THING - GENERIC | {"vessel"}  # Words that also end the name of a kind of
 NUMBER = _set("no nos number num nr id ident code ref reference identification identifier identity designation label mark name")
 KIND = _set("type service kind class category description duty function desc")
 MATERIAL = _set("material materials matl mat moc metal metallurgy")
+# Words that make a phrase a sentence or a title, not the name of a piece of plant.
+PLAIN_WORDS = {"a", "an", "the", "this", "that", "these", "each", "every", "all", "any", "in", "on", "at", "of", "for", "and", "or", "to", "by", "with",
+               "from", "per", "is", "are", "was", "list", "register", "schedule", "see", "no", "not"}
 # What a piece of plant is called. "Equipment Wash column" names the type even without a colon.
 PLANT_ITEM = _set("vessel vessels drum drums tank tanks column columns tower towers exchanger exchangers cooler coolers heater heaters reactor reactors "
                   "separator separators receiver receivers header headers line lines pipe pipes piping pipework boiler boilers condenser condensers "
@@ -207,8 +210,8 @@ class Cell(NamedTuple):
         return " ".join(self.lines)
 
 
-def columns_in(heading: List[str]) -> Optional[List[Optional[str]]]:
-    """The field of each column, or None if this is not the heading of the readings."""
+def columns_in(heading: List[str], below: Optional[List[List[str]]] = None) -> Optional[List[Optional[str]]]:
+    """The field of each column, or None if this is not the heading of the readings. below is the rows under it, where known."""
     fields = [column_of(cell) for cell in heading]
     if fields.count("point_id") > 1:  # A running number beside the name of the point.
         counts = [f == "point_id" and "".join(words_of(cell)) in ("no", "sno", "srno", "slno", "number", "item") for f, cell in zip(fields, heading)]
@@ -232,9 +235,18 @@ def columns_in(heading: List[str]) -> Optional[List[Optional[str]]]:
             fields[dated[0][1]], fields[dated[1][1]] = "previous", "current"
     known = [f for f in fields if f]
     facts = [field_of(cell) for cell in heading if not column_of(cell)]
-    if sum(f in ("unit", "equipment_type", "material", "organisation", "required_thickness") for f in facts) > 1:  # A row of labels of the facts.
-        return None
+    if sum(f in ("unit", "equipment_type", "material", "organisation", "required_thickness") for f in facts) > 1 and not readings_follow(fields, below):
+        return None  # A row of labels of the facts, unless rows of readings stand below it.
     return fields if "current" in known and len(known) >= 3 and len(set(known)) == len(known) else None
+
+
+def readings_follow(fields: List[Optional[str]], below: Optional[List[List[str]]]) -> bool:
+    """Whether two or more rows below a heading have a reading with decimals under both its previous and its current column."""
+    if not below or "previous" not in fields or "current" not in fields:
+        return False
+    at = [fields.index("previous"), fields.index("current")]
+    number = lambda row, n: n < len(row) and re.fullmatch(r"\s*\d{1,4}\.\d{1,5}\s*(?:mm|in|\")?\s*", row[n] or "")
+    return sum(all(number(row, n) for n in at) for row in below) >= 2
 
 
 def when(heading: str) -> Optional[str]:
@@ -269,17 +281,21 @@ class Pieces(HTMLParser):
         self.text: List[str] = [""]
         self.cell: Optional[Tuple[int, int]] = None
         self.marked = False  # Something in this cell is raised, lowered or crossed out.
+        self.mark: Optional[Tuple[str, str, int]] = None  # The open mark: its tag, the text before it, and where it began.
+        self.spoiled: set = set()  # The parts of self.text where a mark touches a number.
 
     def flush(self) -> Tuple[str, ...]:
-        lines = tuple(line for text in self.text for part in text.splitlines() if (line := tidy_line(part)))
-        self.text = [""]
+        lines = tuple(line for n, text in enumerate(self.text)
+                      for part in (["unreadable"] if n in self.spoiled else text.splitlines()) if (line := tidy_line(part)))
+        self.text, self.spoiled, self.mark = [""], set(), None
         return lines
 
     def close_cell(self) -> None:
         if self.cell:
             lines = self.flush()
             # After a broken tag, or in a number with a raised or crossed-out digit, what the cell says is not sure.
-            if any(re.search(r"<[/A-Za-z]", line) for line in lines) or self.marked and re.match(r"\W*\d", " ".join(lines)):
+            if any(re.search(r"<[/A-Za-z]", line) for line in lines) or "unreadable" in lines and len(lines) > 1 or \
+                    self.marked and re.match(r"\W*\d", " ".join(lines)):
                 lines = ("unreadable",)
             self.table[-1].append(Cell(lines, *self.cell))
             self.cell = None
@@ -302,8 +318,17 @@ class Pieces(HTMLParser):
             self.text.append("")
         elif tag in ("sup", "sub", "del", "s", "strike"):
             self.marked = True
+            if self.mark is None:
+                self.mark = (tag, self.text[-1], len(self.text[-1]))
 
     def handle_endtag(self, tag):
+        if self.mark and tag == self.mark[0]:
+            name, before, start = self.mark
+            inside = self.text[-1][start:] if self.text[-1].startswith(before) else self.text[-1]
+            # "6.0<sup>1</sup>" or "Minimum: <del>6.0</del> 7.0": the digits of the number are not sure, wherever it stands in the line.
+            if re.search(r"\d", inside) and (name in ("del", "s", "strike") or re.search(r"[\d.,]\s*$", before) or re.match(r"\s*[.,]?\d", inside) and "." in inside):
+                self.spoiled.add(len(self.text) - 1)
+            self.mark = None
         if tag in ("td", "th", "tr") and self.table is not None:
             self.close_cell()
         elif tag == "table" and self.table is not None:
@@ -381,8 +406,8 @@ def take(field: str, text: Optional[str], label: str = "") -> Optional[Dict[str,
         return {field: re.sub(r"\s*([-/])\s*", r"\1", found[1])}
     if field == "required_thickness":
         found = LIMIT_VALUE.match(text)
-        if found and re.search(r"\d\.\d|(?:[/&,;+]|\bor\b|\band\b|\bto\b)\s*\d", text[found.end():], re.IGNORECASE):
-            return None  # Two values, such as one for the shell and one for the head.
+        if found and re.search(r"(?<![A-Za-z\d])\d", text[found.end():]):
+            return None  # Two values, such as one for the shell and one for the head: "6 mm (Shell) 8 mm (Head)".
         if not found or not ends(re.sub(r"^\s*min(?:imum)?\b\.?", "", text[found.end():], flags=re.IGNORECASE)):
             return None
         number, own = re.match(r"[\d.]+", found[1])[0], unit_text(found[1])
@@ -394,10 +419,10 @@ def take(field: str, text: Optional[str], label: str = "") -> Optional[Dict[str,
             return None  # A line of readings.
         if first and not DATE.match(text):
             rest = text[first.end():]
-            if re.match(r"\s*(?:[/,;&+]|and\b|or\b|to\b)\s*(?:" + CODE.pattern + r")(?!\S)", rest):
-                return None  # Two tags.
+            if re.match(r"\s*(?:[/,;&+]|and\b|or\b|to\b)\s*(?:" + CODE.pattern + r")[.,;:)]*(?!\S)", rest, re.IGNORECASE):
+                return None  # Two tags: "V-301 OR V-302", "V-301, V-302."
             kind = (re.match(r"\s*,\s*(.{3,})$", rest) or re.match(r"(?:\s[-\u2013/]\s|\s*\()\s*([^\d()]{3,})\)?\s*$", rest))
-            if kind and field_of(kind[1]) is None:
+            if kind and field_of(kind[1]) is None and not CODE.match(kind[1].strip()):
                 return {"equipment_tag": first[0], "equipment_type": kind[1].strip()}
             if re.fullmatch(r"(?:\s*[-/]?\s*[A-Z]{1,2}){1,2}", rest):  # P-101 A/B
                 return {"equipment_tag": text}
@@ -459,7 +484,7 @@ def labels_in(line: str) -> Tuple[List[str], List[Label]]:
         # In "Thickness unit in" the last "in" is the unit, not the end of a label like "Measured in: mm".
         if longest and longest.field == "unit" and longest.end - longest.start > 1 and words[longest.end - 1].lower() == "in" and \
                 field_of(" ".join(words[longest.start:longest.end - 1])) == "unit" and \
-                (longest.end == len(words) or longest.end in starts or not UNIT.fullmatch(words[longest.end].rstrip(":"))):
+                (longest.end == len(words) or not UNIT.fullmatch(words[longest.end].rstrip(":")) and begins_label(words, longest.end, starts)):
             longest = Label(longest.start, longest.end - 1, "unit", words[longest.end - 2].endswith(":"))
         # In "Type: Return piping Material: steel" the label is "Material", not "piping Material".
         while longest and longest.field != "organisation" and n not in starts and longest.start < longest.end - 1 and words_of(words[longest.start]) and \
@@ -485,6 +510,14 @@ def labels_in(line: str) -> Tuple[List[str], List[Label]]:
             labels.append(Label(n, n + 1, OTHER, True))  # The label is not known, but the value before it ends here.
         n += 1
     return words, labels
+
+
+def begins_label(words: List[str], n: int, starts: set) -> bool:
+    """Whether a known label begins at words[n], in "Units in Tag V-1", but not in "Units in stock"."""
+    for end in range(min(len(words), n + 7), n, -1):
+        if not any(s in starts for s in range(n + 1, end)) and field_of(" ".join(words[n:end]).rstrip(":")) not in (None, OTHER):
+            return True
+    return False
 
 
 def only_labels(words: List[str]) -> List[Label]:
@@ -522,8 +555,11 @@ def stands_alone(words, starts, label: Label, before: List[Label]) -> bool:
     if label.field == EQUIPMENT:
         if label.start not in starts:
             return False
-        rest = after.split("\t")[0].split()
-        named = 0 < len(rest) <= 4 and all(re.fullmatch(r"[A-Za-z][a-z-]*", w) and w.lower() not in ("of", "for", "and", "list", "register", "schedule") for w in rest) and rest[-1].lower() in PLANT_ITEM and not field_of(" ".join(rest))
+        # "Equipment Wash column" as a cell of its own, or before a cell that begins with another label.
+        end = min([s for s in starts if s > label.end] + [len(words)])
+        rest = words[label.end:end]
+        named = 0 < len(rest) <= 4 and all(re.fullmatch(r"[A-Za-z][a-z-]*", w) and w.lower() not in PLAIN_WORDS for w in rest) and \
+            rest[-1].lower() in PLANT_ITEM and not field_of(" ".join(rest)) and (end == len(words) or begins_label(words, end, starts))
         return named or "equipment_tag" in (take(EQUIPMENT, after) or {})
     several = label.end - label.start > 1 or words_of(words[label.start])[0] in MATERIAL - {"metal", "mat"}
     return bool(after) and (several or (label.start in starts and label.field != OTHER)) and bool(label.start in starts or before)
@@ -623,6 +659,9 @@ def heading_lines(lines: List[str]) -> set:
 
 
 def from_lines(facts: Facts, lines: List[str], below: bool) -> bool:
+    for n in range(len(lines) - 1):  # "Units in" with "mm" on the line below it: the label ends in "in".
+        if re.search(r"\bin$", lines[n], re.IGNORECASE) and (UNIT.fullmatch(lines[n + 1].strip()) or re.fullmatch(r"[(\[](?:mm|in|inch|inches)\.?[)\]]:?", lines[n + 1].strip(), re.IGNORECASE)) and field_of(lines[n]) == "unit":
+            lines = [*lines[:n], lines[n] + ":", *lines[n + 1:]]
     for n in range(len(lines) - 1, 0, -1):  # "Minimum required" with "(mm)" on the line below it.
         if re.fullmatch(r"[(\[](?:in )?(?:mm|in|inch|inches)\.?[)\]]:?", lines[n], re.IGNORECASE) and only_label(lines[n - 1]):
             lines = [*lines[:n - 1], f"{lines[n - 1].rstrip(' :')} {lines[n]}", *lines[n + 1:]]
@@ -679,7 +718,7 @@ def from_lines(facts: Facts, lines: List[str], below: bool) -> bool:
         for line in lines:
             name = SAMPLE.sub("", line.split("\t")[0])
             if ":" not in name and NAMED.search(name) and not labels_in(line)[1]:
-                facts.add({"organisation": name.strip()}, False)
+                facts.add(take("organisation", name.strip()) if not re.search(r"[<>]|&\w+;", name) else None, False)  # Never HTML, whole or broken.
                 break
     return below or bool(columns)
 
@@ -740,7 +779,7 @@ def is_heading(rows: List[List[Cell]], r: int) -> bool:
     named = [column_of(cell.text) for cell in row]
     if r + 1 < len(rows) and has_dates_below([cell.text for cell in row], rows[r + 1]):
         return False
-    if columns_in([cell.text for cell in row]):
+    if columns_in([cell.text for cell in row], [[cell.text for cell in more] for more in rows[r + 1:]]):
         return True
     if sum(field_of(cell.text) in ("unit", "equipment_type", "material", "organisation", "required_thickness") for cell in row if not column_of(cell.text)) > 1:
         return False
@@ -752,7 +791,7 @@ def from_table(facts: Facts, rows: List[List[Cell]], below: bool) -> bool:
     for r, row in enumerate(rows):
         if is_heading(rows, r):
             inside = True
-            columns = columns_in([cell.text for cell in row]) or [column_of(cell.text) for cell in row]
+            columns = columns_in([cell.text for cell in row], [[cell.text for cell in more] for more in rows[r + 1:]]) or [column_of(cell.text) for cell in row]
             below_it = list(takewhile(lambda cells: len(cells) == len(row) and is_subheading(cells), rows[r + 1:]))
             for cells in (row, *below_it):
                 for column, cell in zip(columns, cells):

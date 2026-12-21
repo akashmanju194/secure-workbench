@@ -422,5 +422,45 @@ class InchUnitTests(unittest.TestCase):
                 self.assertEqual("in", next(d for d in alone["doubts"] if d["field"] == "unit")["suggestion"])
 
 
+class ThirdReviewTests(unittest.TestCase):
+    """What the review of the inch fix and the second set found."""
+
+    def test_a_bare_in_is_the_unit_only_when_no_other_unit_or_word_follows(self):
+        for line, found in [("Units in\nmm", {"unit": "mm"}), ("Units in\tMM", {"unit": "mm"}), ("Units in\n(mm)", {"unit": "mm"}),
+                            ("Units in Stock", {}), ("Units in\tstock", {}), ("Units in\nmm\nTag: V-1", {"unit": "mm", "equipment_tag": "V-1"})]:
+            self.assertEqual(found, facts_in(line), line)
+        self.assertEqual({"unit": "mm", "equipment_tag": "V-1"}, facts_in(table(["Units in<br>mm", "Tag<br>V-1"])))
+
+    def test_rows_of_readings_below_fact_labels_stay_readings(self):
+        text = table(["Tag", "Previous", "Current", "Unit", "Minimum"], ["P1", "11.6", "11.2", "mm", "11.2"], ["P2", "11.8", "11.3", "mm", "11.3"])
+        found = sheet_in(text, text)
+        self.assertEqual(["P1", "P2"], [row["point_id"] for row in found["rows"]])
+        self.assertNotIn("required_thickness", found["header"])
+        self.assertNotIn("equipment_tag", found["header"])
+
+    def test_a_raised_or_crossed_out_digit_after_a_label_spoils_the_value(self):
+        for cell in ["Required minimum: 6.0<sup>1</sup>", "Required minimum: <del>6.0</del> 7.0", "Required minimum: 6<sub>.0</sub>"]:
+            self.assertNotIn("required_thickness", facts_in(table([cell, "Tag: V-1"])), cell)
+        self.assertEqual("6.0", facts_in(table(["Required minimum (mm<sup>*</sup>): 6.0", "Tag: V-1"]))["required_thickness"])  # A mark beside no number.
+
+    def test_a_repeated_unit_below_the_headings_keeps_the_readings(self):
+        text = table(["Point", "Previous (mm)", "Current (mm)"], ["", "mm", "mm"], ["P1", "11.6", "11.2"])
+        self.assertEqual([("P1", "11.6", "11.2")], [(r["point_id"], r["previous"], r["current"]) for r in clean(sheet_in(text, text))["rows"]])
+
+    def test_equipment_titles_and_next_cells_are_not_types(self):
+        for line, found in [("Equipment in this column", {}), ("Equipment Wash column\tVent line", {}),
+                            ("Equipment Wash column\tUnit mm", {"equipment_type": "Wash column", "unit": "mm"})]:
+            self.assertEqual(found, facts_in(line), line)
+
+    def test_two_tags_or_two_minimums_give_none(self):
+        for line in ["Tag: V-301 OR V-302", "Tag: V-301, V-302.", "Required minimum: 6 mm (Shell) 8 mm (Head)"]:
+            self.assertEqual({}, facts_in(line), line)
+        self.assertEqual({"equipment_tag": "V-301", "equipment_type": "Knockout drum"}, facts_in("Tag: V-301, Knockout drum"))
+
+    def test_an_organisation_found_without_a_label_is_never_html(self):
+        for line in ["ABC Works &lt;td&gt;\nTag: V-1", "ABC Works <td\nTag: V-1"]:
+            self.assertEqual({"equipment_tag": "V-1"}, facts_in(line), line)
+
+
 if __name__ == "__main__":
     unittest.main()
