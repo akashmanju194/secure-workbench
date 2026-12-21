@@ -406,6 +406,21 @@ class InchUnitTests(unittest.TestCase):
                             ("Equipment List of vessels", {}), ("Equipment register for drums", {})]:
             self.assertEqual(found, facts_in(line), line)
 
+    def test_both_sheets_read_whole_by_glm_ocr_and_the_one_reader_rule_still_holds(self):
+        saved = json.loads((SCANS / "holdout_2_readings.json").read_text(encoding="utf-8"))
+        for key in ["holdout2_06", "holdout2_09"]:
+            with self.subTest(key):
+                text = clean(sheet_in(saved[key]["page"], saved[key]["table"]))
+                self.assertEqual("in", text["header"]["unit"])
+                both = merge(clean(json.loads(saved[key]["form"])), text)
+                self.assertEqual("in", both["sheet"]["header"]["unit"])
+                self.assertNotIn("unit", [d["field"] for d in both["doubts"]])
+                # Had GLM-OCR missed it again, the unit would stay empty, with Gemma's "in" only a suggestion.
+                text["header"]["unit"] = None
+                alone = merge(clean(json.loads(saved[key]["form"])), text)
+                self.assertIsNone(alone["sheet"]["header"]["unit"])
+                self.assertEqual("in", next(d for d in alone["doubts"] if d["field"] == "unit")["suggestion"])
+
 
 if __name__ == "__main__":
     unittest.main()

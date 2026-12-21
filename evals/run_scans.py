@@ -1,6 +1,6 @@
 """Scores how well the scans are read. Run from the repository root:
 
-    python3 -m evals.run_scans                  read the 32 development sheets and save what was read
+    python3 -m evals.run_scans                  read the 42 development sheets and save what was read
     python3 -m evals.run_scans --score FILE     score a saved run again, without any model
 
 Each value on a sheet counts once: 8 facts in the heading and 6 for each point. An
@@ -21,7 +21,8 @@ from server.scan import picture_of
 
 ROOT = Path(__file__).resolve().parent
 SETS = {"dev": "scans/dev_answers.json", "handwritten": "scans/handwritten_answers.json",
-        "holdout_1": "scans/holdout_1_answers.json", "layouts": "scans/layout_answers.json"}
+        "holdout_1": "scans/holdout_1_answers.json", "layouts": "scans/layout_answers.json",
+        "holdout_2": "scans/holdout_2_answers.json"}
 
 
 def as_text(sheet):

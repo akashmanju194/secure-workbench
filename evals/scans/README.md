@@ -23,5 +23,10 @@ local macOS supplemental fonts Arial, Georgia, Courier New and Bradley Hand Bold
   beside, above and below their values, in tables and without lines, facts below the readings,
   and dates in the headings of the columns. Two have a problem: one reading in another unit, and
   one sudden drop. `layout_readings.json` holds the models' answers.
+- `holdout_2/` holds the ten sheets of the second unseen test, made by Codex in five layouts. They were
+  used once, on commit 976ace9, and are development sheets now. Only the paths in their answer file were
+  changed. `make_holdout_2.py` and `check_holdout_2.py` are Codex's scripts as they were, to be run in a
+  folder with the unchanged answer file. `holdout_2_readings.json` holds what GLM-OCR and Gemma answered
+  about them, word for word, read again on 21 December 2026.
 - `handwritten/` holds three real photographs of sheets that a person wrote by hand.
 - `instruction/` holds three sheets with an instruction to the app hidden in them.

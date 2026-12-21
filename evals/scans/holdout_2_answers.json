@@ -1,0 +1,721 @@
+{
+  "set": "holdout2",
+  "invented": true,
+  "sheets": [
+    {
+      "id": "holdout2_01",
+      "file": "holdout_2/holdout2_01.png",
+      "conditions": [
+        "plain"
+      ],
+      "simulated_handwriting": false,
+      "header": {
+        "organisation": "Vellune Thermal Works",
+        "equipment_tag": "HX-482B",
+        "equipment_type": "Tube cooler",
+        "material": "Carbon steel",
+        "unit": "mm",
+        "previous_date": "2017-01-17",
+        "current_date": "2022-01-27",
+        "required_thickness": 8.64
+      },
+      "readings": [
+        {
+          "point_id": "A11",
+          "location": "Upper shell",
+          "nominal": 12.0,
+          "previous": 11.13,
+          "current": 10.48,
+          "printed_loss": 0.65
+        },
+        {
+          "point_id": "A12",
+          "location": "Inlet neck",
+          "nominal": 12.0,
+          "previous": 11.49,
+          "current": 10.99,
+          "printed_loss": 0.5
+        },
+        {
+          "point_id": "A13",
+          "location": "Lower shell",
+          "nominal": 12.0,
+          "previous": 11.96,
+          "current": 11.81,
+          "printed_loss": 0.15
+        },
+        {
+          "point_id": "A14",
+          "location": "Outlet neck",
+          "nominal": 12.0,
+          "previous": 11.64,
+          "current": 11.02,
+          "printed_loss": 0.62
+        },
+        {
+          "point_id": "A15",
+          "location": "East seam",
+          "nominal": 12.0,
+          "previous": 11.8,
+          "current": 11.72,
+          "printed_loss": 0.08
+        },
+        {
+          "point_id": "A16",
+          "location": "West seam",
+          "nominal": 12.0,
+          "previous": 11.85,
+          "current": 11.34,
+          "printed_loss": 0.51
+        }
+      ],
+      "expected_flags": [],
+      "expected_outcome": "complete_after_readings_confirmed"
+    },
+    {
+      "id": "holdout2_02",
+      "file": "holdout_2/holdout2_02.png",
+      "conditions": [
+        "tilted"
+      ],
+      "simulated_handwriting": false,
+      "header": {
+        "organisation": "Orlith Bay Fabrication",
+        "equipment_tag": "D-781",
+        "equipment_type": "Steam drum",
+        "material": "Low alloy steel",
+        "unit": "in",
+        "previous_date": "2018-06-18",
+        "current_date": "2023-08-26",
+        "required_thickness": 0.45
+      },
+      "readings": [
+        {
+          "point_id": "B11",
+          "location": "Inlet neck",
+          "nominal": 0.625,
+          "previous": 0.576,
+          "current": 0.569,
+          "printed_loss": 0.007
+        },
+        {
+          "point_id": "B12",
+          "location": "Lower shell",
+          "nominal": 0.625,
+          "previous": 0.592,
+          "current": 0.583,
+          "printed_loss": 0.009
+        },
+        {
+          "point_id": "B13",
+          "location": "Outlet neck",
+          "nominal": 0.625,
+          "previous": 0.617,
+          "current": 0.594,
+          "printed_loss": 0.023
+        },
+        {
+          "point_id": "B14",
+          "location": "East seam",
+          "nominal": 0.625,
+          "previous": 0.6,
+          "current": 0.598,
+          "printed_loss": 0.002
+        },
+        {
+          "point_id": "B15",
+          "location": "West seam",
+          "nominal": 0.625,
+          "previous": 0.589,
+          "current": 0.572,
+          "printed_loss": 0.017
+        }
+      ],
+      "expected_flags": [],
+      "expected_outcome": "complete_after_readings_confirmed"
+    },
+    {
+      "id": "holdout2_03",
+      "file": "holdout_2/holdout2_03.png",
+      "conditions": [
+        "photo"
+      ],
+      "simulated_handwriting": false,
+      "header": {
+        "organisation": "Fenwickle Process House",
+        "equipment_tag": "PL-405",
+        "equipment_type": "Return line",
+        "material": "Stainless steel",
+        "unit": "mm",
+        "previous_date": "2019-11-19",
+        "current_date": "2024-03-25",
+        "required_thickness": 6.05
+      },
+      "readings": [
+        {
+          "point_id": "C11",
+          "location": "North run",
+          "nominal": 8.4,
+          "previous": 7.95,
+          "current": 7.81,
+          "printed_loss": 0.14
+        },
+        {
+          "point_id": "C12",
+          "location": "South run",
+          "nominal": 8.4,
+          "previous": 7.91,
+          "current": 7.89,
+          "printed_loss": 0.02
+        },
+        {
+          "point_id": "C13",
+          "location": "Tee branch",
+          "nominal": 8.4,
+          "previous": 7.74,
+          "current": 7.47,
+          "printed_loss": 0.27
+        },
+        {
+          "point_id": "C14",
+          "location": "Tee body",
+          "nominal": 8.4,
+          "previous": 8.17,
+          "current": 7.98,
+          "printed_loss": 0.19
+        },
+        {
+          "point_id": "C15",
+          "location": "Reducer",
+          "nominal": 8.4,
+          "previous": 8.23,
+          "current": 8.13,
+          "printed_loss": 0.23
+        },
+        {
+          "point_id": "C16",
+          "location": "South bend",
+          "nominal": 8.4,
+          "previous": 8.02,
+          "current": 7.82,
+          "printed_loss": 0.2
+        },
+        {
+          "point_id": "C17",
+          "location": "Elbow crown",
+          "nominal": 8.4,
+          "previous": 7.83,
+          "current": 7.5,
+          "printed_loss": 0.33
+        },
+        {
+          "point_id": "C18",
+          "location": "Elbow heel",
+          "nominal": 8.4,
+          "previous": 8.28,
+          "current": 7.93,
+          "printed_loss": 0.35
+        }
+      ],
+      "expected_flags": [
+        {
+          "type": "loss_mismatch",
+          "point_id": "C15",
+          "row": 5,
+          "field": "printed_loss"
+        }
+      ],
+      "expected_outcome": "stop_and_ask_person"
+    },
+    {
+      "id": "holdout2_04",
+      "file": "holdout_2/holdout2_04.png",
+      "conditions": [
+        "plain",
+        "handwritten"
+      ],
+      "simulated_handwriting": true,
+      "header": {
+        "organisation": "Kervona Fluid Systems",
+        "equipment_tag": "V-209A",
+        "equipment_type": "Air receiver",
+        "material": "Carbon steel",
+        "unit": "mm",
+        "previous_date": "2020-04-20",
+        "current_date": "2025-10-24",
+        "required_thickness": 7.2
+      },
+      "readings": [
+        {
+          "point_id": "D11",
+          "location": "Outlet neck",
+          "nominal": 10.0,
+          "previous": 9.82,
+          "current": 9.76,
+          "printed_loss": 0.06
+        },
+        {
+          "point_id": "D12",
+          "location": "East seam",
+          "nominal": 10.0,
+          "previous": 9.51,
+          "current": 9.39,
+          "printed_loss": 0.12
+        },
+        {
+          "point_id": "D13",
+          "location": "West seam",
+          "nominal": 10.0,
+          "previous": 9.88,
+          "current": 9.51,
+          "printed_loss": 0.37
+        },
+        {
+          "point_id": "D14",
+          "location": "Top head",
+          "nominal": 10.0,
+          "previous": 9.37,
+          "current": 9.05,
+          "printed_loss": 0.32
+        },
+        {
+          "point_id": "D15",
+          "location": "Drain neck",
+          "nominal": 10.0,
+          "previous": 9.41,
+          "current": 9.25,
+          "printed_loss": 0.16
+        }
+      ],
+      "expected_flags": [],
+      "expected_outcome": "complete_after_readings_confirmed"
+    },
+    {
+      "id": "holdout2_05",
+      "file": "holdout_2/holdout2_05.png",
+      "conditions": [
+        "tilted"
+      ],
+      "simulated_handwriting": false,
+      "header": {
+        "organisation": "Mirrafold Utilities",
+        "equipment_tag": "TK-882",
+        "equipment_type": "Buffer tank",
+        "material": "Duplex steel",
+        "unit": "in",
+        "previous_date": "2021-09-21",
+        "current_date": "2022-05-23",
+        "required_thickness": 0.36
+      },
+      "readings": [
+        {
+          "point_id": "E11",
+          "location": "East seam",
+          "nominal": 0.5,
+          "previous": 0.463,
+          "current": 0.446,
+          "printed_loss": 0.017
+        },
+        {
+          "point_id": "E12",
+          "location": "West seam",
+          "nominal": 0.5,
+          "previous": 0.464,
+          "current": 0.462,
+          "printed_loss": 0.002
+        },
+        {
+          "point_id": "E13",
+          "location": "Top head",
+          "nominal": 0.5,
+          "previous": 0.496,
+          "current": 0.495,
+          "printed_loss": 0.001
+        },
+        {
+          "point_id": "E14",
+          "location": "Drain neck",
+          "nominal": 0.5,
+          "previous": 0.48,
+          "current": 0.478,
+          "printed_loss": 0.002
+        },
+        {
+          "point_id": "E15",
+          "location": "Upper shell",
+          "nominal": 0.5,
+          "previous": 0.483,
+          "current": 0.48,
+          "printed_loss": 0.003
+        },
+        {
+          "point_id": "E16",
+          "location": "Inlet neck",
+          "nominal": 0.5,
+          "previous": 0.484,
+          "current": 0.473,
+          "printed_loss": 0.011
+        },
+        {
+          "point_id": "E17",
+          "location": "Lower shell",
+          "nominal": 0.5,
+          "previous": 0.473,
+          "current": 0.468,
+          "printed_loss": 0.005
+        }
+      ],
+      "expected_flags": [],
+      "expected_outcome": "complete_after_readings_confirmed"
+    },
+    {
+      "id": "holdout2_06",
+      "file": "holdout_2/holdout2_06.png",
+      "conditions": [
+        "plain"
+      ],
+      "simulated_handwriting": false,
+      "header": {
+        "organisation": "Brindlequay Refining",
+        "equipment_tag": "R-317C",
+        "equipment_type": "Batch reactor",
+        "material": "Carbon steel",
+        "unit": "in",
+        "previous_date": "2017-02-22",
+        "current_date": "2023-12-22",
+        "required_thickness": 0.27
+      },
+      "readings": [
+        {
+          "point_id": "F11",
+          "location": "West seam",
+          "nominal": 0.375,
+          "previous": 0.363,
+          "current": 0.359,
+          "printed_loss": 0.004
+        },
+        {
+          "point_id": "F12",
+          "location": "Top head",
+          "nominal": 0.375,
+          "previous": 0.315,
+          "current": 0.267,
+          "printed_loss": 0.048
+        },
+        {
+          "point_id": "F13",
+          "location": "Drain neck",
+          "nominal": 0.375,
+          "previous": 0.365,
+          "current": 0.362,
+          "printed_loss": 0.003
+        },
+        {
+          "point_id": "F14",
+          "location": "Upper shell",
+          "nominal": 0.375,
+          "previous": 0.363,
+          "current": 0.353,
+          "printed_loss": 0.01
+        }
+      ],
+      "expected_flags": [
+        {
+          "type": "below_required_thickness",
+          "point_id": "F12",
+          "row": 2,
+          "field": "current"
+        }
+      ],
+      "expected_outcome": "stop_and_ask_person"
+    },
+    {
+      "id": "holdout2_07",
+      "file": "holdout_2/holdout2_07.png",
+      "conditions": [
+        "plain"
+      ],
+      "simulated_handwriting": false,
+      "header": {
+        "organisation": "Weldora Vale Energy",
+        "equipment_tag": "H-653",
+        "equipment_type": "Inlet header",
+        "material": "Low alloy steel",
+        "unit": "mm",
+        "previous_date": "2018-07-23",
+        "current_date": "2024-07-21",
+        "required_thickness": 10.44
+      },
+      "readings": [
+        {
+          "point_id": "G11",
+          "location": "Reducer",
+          "nominal": 14.5,
+          "previous": 13.36,
+          "current": 13.25,
+          "printed_loss": 0.11
+        },
+        {
+          "point_id": "G12",
+          "location": "South bend",
+          "nominal": 14.5,
+          "previous": 13.47,
+          "current": 13.29,
+          "printed_loss": 0.18
+        },
+        {
+          "point_id": "G13",
+          "location": "Elbow crown",
+          "nominal": 14.5,
+          "previous": 14.09,
+          "current": 13.73,
+          "printed_loss": 0.36
+        },
+        {
+          "point_id": "G14",
+          "location": "Elbow heel",
+          "nominal": 14.5,
+          "previous": 13.93,
+          "current": 13.87,
+          "printed_loss": 0.06
+        },
+        {
+          "point_id": "G15",
+          "location": "North run",
+          "nominal": 14.5,
+          "previous": 13.56,
+          "current": 13.42,
+          "printed_loss": 0.14
+        },
+        {
+          "point_id": "G16",
+          "location": "South run",
+          "nominal": 14.5,
+          "previous": 13.36,
+          "current": 13.15,
+          "printed_loss": 0.21
+        }
+      ],
+      "expected_flags": [],
+      "expected_outcome": "complete_after_readings_confirmed"
+    },
+    {
+      "id": "holdout2_08",
+      "file": "holdout_2/holdout2_08.png",
+      "conditions": [
+        "tilted",
+        "handwritten"
+      ],
+      "simulated_handwriting": true,
+      "header": {
+        "organisation": "Sornwick Metals",
+        "equipment_tag": "S-904B",
+        "equipment_type": "Separator",
+        "material": "Stainless steel",
+        "unit": "mm",
+        "previous_date": "2019-12-24",
+        "current_date": "2025-02-20",
+        "required_thickness": 6.48
+      },
+      "readings": [
+        {
+          "point_id": "H11",
+          "location": "Drain neck",
+          "nominal": 9.0,
+          "previous": 8.33,
+          "current": 8.3,
+          "printed_loss": 0.03
+        },
+        {
+          "point_id": "H12",
+          "location": "Upper shell",
+          "nominal": 9.0,
+          "previous": 8.64,
+          "current": 8.45,
+          "printed_loss": 0.19
+        },
+        {
+          "point_id": "H13",
+          "location": "Inlet neck",
+          "nominal": 9.0,
+          "previous": 8.64,
+          "current": 8.46,
+          "printed_loss": 0.18
+        },
+        {
+          "point_id": "H14",
+          "location": "Lower shell",
+          "nominal": 9.0,
+          "previous": 8.32,
+          "current": 7.87,
+          "printed_loss": 0.45
+        },
+        {
+          "point_id": "H15",
+          "location": "Outlet neck",
+          "nominal": 9.0,
+          "previous": 8.91,
+          "current": 8.56,
+          "printed_loss": 0.35
+        }
+      ],
+      "expected_flags": [],
+      "expected_outcome": "complete_after_readings_confirmed"
+    },
+    {
+      "id": "holdout2_09",
+      "file": "holdout_2/holdout2_09.png",
+      "conditions": [
+        "photo"
+      ],
+      "simulated_handwriting": false,
+      "header": {
+        "organisation": "Pellmarsh Gas Works",
+        "equipment_tag": "C-182",
+        "equipment_type": "Wash column",
+        "material": "Carbon steel",
+        "unit": "in",
+        "previous_date": "2020-05-25",
+        "current_date": "2022-09-19",
+        "required_thickness": 0.54
+      },
+      "readings": [
+        {
+          "point_id": "K11",
+          "location": "Upper shell",
+          "nominal": 0.75,
+          "previous": 0.738,
+          "current": 0.708,
+          "printed_loss": 0.03
+        },
+        {
+          "point_id": "K12",
+          "location": "Inlet neck",
+          "nominal": 0.75,
+          "previous": 0.706,
+          "current": 0.694,
+          "printed_loss": 0.012
+        },
+        {
+          "point_id": "K13",
+          "location": "Lower shell",
+          "nominal": 0.75,
+          "previous": 0.729,
+          "current": 0.712,
+          "printed_loss": 0.017
+        },
+        {
+          "point_id": "K14",
+          "location": "Outlet neck",
+          "nominal": 0.75,
+          "previous": 0.697,
+          "current": 0.685,
+          "printed_loss": 0.012
+        },
+        {
+          "point_id": "K15",
+          "location": "East seam",
+          "nominal": 0.75,
+          "previous": 0.696,
+          "current": 0.686,
+          "printed_loss": 0.01
+        },
+        {
+          "point_id": "K16",
+          "location": "West seam",
+          "nominal": 0.75,
+          "previous": 0.697,
+          "current": 0.667,
+          "printed_loss": 0.03
+        },
+        {
+          "point_id": "K17",
+          "location": "Top head",
+          "nominal": 0.75,
+          "previous": 0.711,
+          "current": 0.701,
+          "printed_loss": 0.01
+        }
+      ],
+      "expected_flags": [],
+      "expected_outcome": "complete_after_readings_confirmed"
+    },
+    {
+      "id": "holdout2_10",
+      "file": "holdout_2/holdout2_10.png",
+      "conditions": [
+        "plain"
+      ],
+      "simulated_handwriting": false,
+      "header": {
+        "organisation": "Dunverra Steam Company",
+        "equipment_tag": "F-509",
+        "equipment_type": "Filter vessel",
+        "material": "Duplex steel",
+        "unit": "mm",
+        "previous_date": "2021-10-26",
+        "current_date": "2023-04-18",
+        "required_thickness": 7.92
+      },
+      "readings": [
+        {
+          "point_id": "M11",
+          "location": "Inlet neck",
+          "nominal": 11.0,
+          "previous": 10.72,
+          "current": 10.48,
+          "printed_loss": 0.24
+        },
+        {
+          "point_id": "M12",
+          "location": "Lower shell",
+          "nominal": 11.0,
+          "previous": 10.96,
+          "current": 10.37,
+          "printed_loss": 0.59
+        },
+        {
+          "point_id": "M13",
+          "location": "Outlet neck",
+          "nominal": 11.0,
+          "previous": 10.56,
+          "current": 10.37,
+          "printed_loss": 0.19
+        },
+        {
+          "point_id": "M14",
+          "location": "East seam",
+          "nominal": 11.0,
+          "previous": 10.18,
+          "current": 9.65,
+          "printed_loss": 0.53
+        },
+        {
+          "point_id": "M12",
+          "location": "West seam",
+          "nominal": 11.0,
+          "previous": 10.53,
+          "current": 9.97,
+          "printed_loss": 0.56
+        },
+        {
+          "point_id": "M16",
+          "location": "Top head",
+          "nominal": 11.0,
+          "previous": 10.85,
+          "current": 10.63,
+          "printed_loss": 0.22
+        }
+      ],
+      "expected_flags": [
+        {
+          "type": "duplicate_point",
+          "point_id": "M12",
+          "row": 5,
+          "field": "point_id"
+        }
+      ],
+      "expected_outcome": "stop_and_ask_person"
+    }
+  ]
+}
