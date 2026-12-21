@@ -1,6 +1,6 @@
 """Takes sheets through the whole app with the real models, with no person to help.
 
-    python3 -m evals.run_jobs                              all 32 development sheets
+    python3 -m evals.run_jobs                              all 42 development sheets
     python3 -m evals.run_jobs --folder F --answers A.json  any other set, such as the unseen one
 
 Every value is confirmed exactly as the app read it. None is corrected. A doubtful value
@@ -190,7 +190,7 @@ def wrong_in_files(sheet, words, files, source=""):
     live, last = Sheet(calc), calc.max_row
     inputs = [[live.value(f"C{n}")] for n in range(3, 8)]
     days = lambda field: date.fromisoformat(header[field]).toordinal()
-    wrong += differs("inputs in the Excel file", inputs, [[days("previous_date")], [days("current_date")], ["Not known"], [header["required_thickness"]], [365.25]])
+    wrong += differs("inputs in the Excel file", inputs, [[days("previous_date")], [days("current_date")], ["To be filled"], [header["required_thickness"]], [365.25]])
     heading = ["Point", "Location", *(f"{name} ({unit})" for name in ("Nominal", "Previous", "Current", "Loss")),
                *(f"{name} rate ({unit}/yr)" for name in ("Short-term", "Long-term")), f"Rate used ({unit}/yr)", "Remaining life (years)"]
     life = lambda r: no_limit if r["remaining_years"] is None else r["remaining_years"]
@@ -236,7 +236,7 @@ def wrong_in_log(sheet, true, words, log):
     facts, _, readings = log.partition("\nCONFIRMED FACTS\n")[2].partition("\nCONFIRMED READINGS AND RESULTS")
     readings = readings.partition("\nLIMITS FOR FLAGS")[0]
     show = lambda value: "(empty)" if value is None else str(value)
-    wanted = [*(f"  {name}: {show(sheet['header'][field])}" for field, name in HEADER.items()), "  Nominal thickness applies from: not known"]
+    wanted = [*(f"  {name}: {show(sheet['header'][field])}" for field, name in HEADER.items()), "  Nominal thickness applies from: To be filled"]
     wrong = [] if facts.rstrip().splitlines() == wanted else ["the facts in the log"]
     if log.count("\nAPPROVED WORDS\n") != 1 or not log.partition("\nAPPROVED WORDS\n")[2].startswith(
             "\n".join(f"  {title}: {words[part]}" for part, title in note.SECTIONS.items()) + "\n  Every number in these words was traced"):

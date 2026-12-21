@@ -198,7 +198,7 @@ class MarkingTests(unittest.TestCase):
         pretend = files[name["txt"]].replace(b"confirmed automatically for a test", b"confirmed by a person")
         self.assertEqual(["who confirmed and approved it, in the log"], checked_files(clean(sheet()), words, {**files, name["txt"]: pretend}))
         for old, new in [(b"No person approved the note.", b"A person approved the note."), (b"current 11.2, loss", b"current 11.3, loss"),
-                         (b"  Unit: mm", b"  Unit: in"), (b"  Unit: mm", b"  Unit: mm\n  Unit: in"), (b"applies from: not known", b"applies from: 1980-01-01"),
+                         (b"  Unit: mm", b"  Unit: in"), (b"  Unit: mm", b"  Unit: mm\n  Unit: in"), (b"applies from: To be filled", b"applies from: 1980-01-01"),
                          (b"The Separator drum V-301", b"The Separator drum V-999"), (b"long-term None", b"long-term 0.1")]:
             self.assertIn(old, files[name["txt"]])
             found = checked_files(clean(sheet()), words, {**files, name["txt"]: files[name["txt"]].replace(old, new)})

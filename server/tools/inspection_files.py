@@ -18,7 +18,7 @@ from openpyxl.utils import get_column_letter
 from server.corrosion import DAYS_IN_YEAR
 from server.note import BASIS, RATE_PLACES, SECTIONS, life_text, rate_text
 from server.readings import HEADER, ROW
-from server.tools.checks import METHOD_LABEL, text
+from server.tools.checks import METHOD_LABEL, TO_BE_FILLED, text
 from server.tools.docx_generator import DocxApprovalNoteGenerator
 from server.tools.excel_generator import put_text
 
@@ -121,7 +121,7 @@ def make_workbook(path: Path, view, approved) -> Path:
             (f"Required minimum ({unit})", float(header["required_thickness"])), ("Days in a year", DAYS_IN_YEAR)], 3):
         put_text(calc.cell(row, 1), name).font = bold
         if value is None:
-            put_text(calc.cell(row, 3), "Not known")
+            put_text(calc.cell(row, 3), TO_BE_FILLED)
         else:
             calc.cell(row, 3, value).alignment = Alignment(horizontal="right")
         if isinstance(value, date):
@@ -139,7 +139,7 @@ def make_workbook(path: Path, view, approved) -> Path:
                 cell.number_format = "0." + "0" * max(1, len(result[name].partition(".")[2]))
         # If someone clears a cell or types an impossible value, the sheet says so and gives no result.
         good = (f"AND(COUNT($C$3:$C$4,$C$6:$C$7,D{r}:E{r})=6,$C$4>$C$3,$C$6>0,$C$7>0,D{r}>=E{r},E{r}>0,"
-                f"OR(C{r}=\"{NOT_ON_SHEET}\",AND(ISNUMBER(C{r}),C{r}>0)),OR($C$5=\"Not known\",AND(ISNUMBER($C$5),$C$5>0,$C$5<$C$3)))")
+                f"OR(C{r}=\"{NOT_ON_SHEET}\",AND(ISNUMBER(C{r}),C{r}>0)),OR($C$5=\"{TO_BE_FILLED}\",AND(ISNUMBER($C$5),$C$5>0,$C$5<$C$3)))")
         long_term = f"IF(AND(ISNUMBER($C$5),ISNUMBER(C{r})),IF(C{r}>=E{r},(C{r}-E{r})/(($C$4-$C$5)/$C$7),\"Not available\"),\"Not available\")"
         for column, formula, look in [
                 (6, f"D{r}-E{r}", "0." + "0" * max(1, len(result["loss"].partition(".")[2]))),
@@ -228,7 +228,7 @@ def make_log(path: Path, job, view, words, extras, approved, made: List[Path]) -
                 lines.append(f"      The words were changed {who}.")
     header = view["sheet"]["header"]
     lines += ["", "CONFIRMED FACTS", *(f"  {name}: {show(header[field])}" for field, name in HEADER.items()),
-              f"  Nominal thickness applies from: {view['start_date'] or 'not known'}", "", "CONFIRMED READINGS AND RESULTS (not rounded)"]
+              f"  Nominal thickness applies from: {view['start_date'] or TO_BE_FILLED}", "", "CONFIRMED READINGS AND RESULTS (not rounded)"]
     for r in view["results"]:
         lines.append(f"  {r['point_id']}, {show(r['location'])}: nominal {show(r['nominal'])}, previous {r['previous']}, current {r['current']}, "
                      f"loss {r['loss']} {header['unit']}")
