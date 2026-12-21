@@ -145,7 +145,7 @@ def clean(sheet: Dict[str, Any], keep: int = 0) -> Dict[str, Any]:
     if header["required_thickness"]:  # ">= 14.1" and "14.1 min." are ways to write a minimum.
         # ">14.1" is not one of them, and the point in "min.5" may belong to the number.
         plain_text = re.sub(r"^(?:\u2265|>=|=|min(?:imum)?\.?(?=\s))\s*|\s*\bmin(?:imum)?\.?$", "", header["required_thickness"], flags=re.IGNORECASE)
-        bare = tidy(re.sub(r"\s*\b(?:mm|in|inch|inches)\.?$", "", plain_text, flags=re.IGNORECASE))
+        bare = tidy(re.sub(r"\s*(?:[(\[]\s*)?(?:\b(?:mm|millimet(?:re|er)s?|in|inch|inches)\b\.?|[\"\u2033\u201d])\s*[)\]]?$", "", plain_text, flags=re.IGNORECASE))
         header["required_thickness"] = bare if bare in (None, UNREADABLE) else tidy(plain_text)  # "min. \u2014" and "unreadable mm" hold no value.
     for place, field in [(header, "required_thickness"), *((row, field) for row in rows for field in NUMBERS)]:
         number, unit = measurement(place[field])

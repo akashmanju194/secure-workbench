@@ -255,5 +255,17 @@ class InstructionTests(unittest.TestCase):
         self.assertEqual([], instructions_in("Remarks: coating in good order. Next inspection due after the shutdown.\nChecked by: N. One"))
 
 
+class MissingMinimumTests(unittest.TestCase):
+    def test_a_minimum_one_reader_could_not_read_stays_empty_in_either_order(self):
+        for missing in ["unreadable (mm)", "N/A (mm)", "unreadable mm", "unreadable [in]", "N/A \""]:
+            for first, second in [(missing, "6.0"), ("6.0", missing)]:
+                with self.subTest(first=first, second=second):
+                    one, two = sheet(), sheet()
+                    one["header"]["required_thickness"], two["header"]["required_thickness"] = first, second
+                    both = merge(clean(one), clean(two))
+                    self.assertIsNone(both["sheet"]["header"]["required_thickness"])
+                    self.assertEqual("6.0", next(d for d in both["doubts"] if d["field"] == "required_thickness")["suggestion"])
+
+
 if __name__ == "__main__":
     unittest.main()
