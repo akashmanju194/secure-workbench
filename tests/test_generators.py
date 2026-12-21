@@ -35,11 +35,14 @@ class GeneratorTests(unittest.TestCase):
         self.folder = folder.name
 
     def test_empty_note_is_marked_to_be_filled(self):
-        text = word_text(DocxApprovalNoteGenerator(self.folder).generate_note(subject="Test")["file_path"])
+        result = DocxApprovalNoteGenerator(self.folder).generate_note(subject="Test")
+        text = word_text(result["file_path"])
         for line in ["Organisation", "Ref file no", "Department"]:
             self.assertIn(f"{line}: {TO_BE_FILLED}", text)
-        # 3 header lines, 6 empty sections, and a name and title for 3 signatures.
-        self.assertEqual(15, text.count(TO_BE_FILLED))
+        # 3 header lines, 6 empty sections, and the name of 3 signatures. No job title is asked for, so none is shown.
+        self.assertEqual(12, text.count(TO_BE_FILLED))
+        names = [cell.text for cell in Document(result["file_path"]).tables[-1].rows[1].cells]
+        self.assertEqual([TO_BE_FILLED] * 3, names)
         self.assertIn("NOT APPROVED", text)
         self.assertIn(METHOD_LABEL, text)
 

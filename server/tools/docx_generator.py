@@ -190,7 +190,8 @@ class DocxApprovalNoteGenerator:
                 r.font.bold = True
 
             cell_bot = sig_table.cell(1, idx)
-            cell_bot.text = f"{text(app.get('name'))}\n{text(app.get('title'))}"
+            # A missing name says "To be filled". A job title is shown only when one is given.
+            cell_bot.text = "\n".join([text(app.get("name"))] + ([str(app["title"]).strip()] if str(app.get("title") or "").strip() else []))
             p_bot = cell_bot.paragraphs[0]
             p_bot.alignment = WD_ALIGN_PARAGRAPH.CENTER
             for r in p_bot.runs:
