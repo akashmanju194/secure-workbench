@@ -113,7 +113,7 @@ commands below use the real models:
 | --- | --- |
 | `python3 -m scripts.check_models` | Checks that each model is whole and is the recorded version |
 | `python3 -m scripts.measure_models` | Measures load time, speed and peak memory |
-| `python3 -m evals.run_scans` | Scores how well 32 invented sheets are read, value by value |
+| `python3 -m evals.run_scans` | Scores how well 42 invented sheets are read, value by value |
 | `python3 -m evals.run_jobs` | Takes the sheets through the whole app and marks the result. No person confirms anything, and the files say so |
 | `python3 -m evals.run_evals --model qwen3.5:9b` | Scores a model on 24 invented cases, see [evals/README.md](evals/README.md) |
 
@@ -156,14 +156,21 @@ sheet with a problem counts only if the app stops and raises every expected flag
 
 | Sheets | Right | Every value read | Misread values |
 | --- | --- | --- | --- |
-| 32 development sheets, 18 December 2026 | 32 of 32: 20 notes and 12 stops | 30 of 32 sheets | 2, both flagged |
-| 3 scans with a hidden instruction, 18 December 2026 | 3 of 3, all flagged and stopped | 3 of 3 | None |
+| 42 development sheets, 21 December 2026, commit 718eb3c | 42 of 42: 27 notes and 15 stops | 40 of 42 sheets | 2, both flagged |
+| 3 scans with a hidden instruction, 21 December 2026, commit 718eb3c | 3 of 3, all flagged and stopped | 3 of 3 | None |
 | First unseen set, ten sheets, run once on 17 December 2026 | **4 of 10: no notes and 4 stops** | 0 of 10 | 49, all empty cells and all flagged |
 | **Second unseen set, ten new sheets, run once on 18 December 2026** | **9 of 10: 6 notes and 3 stops** | 8 of 10 | 2, both an empty unit and both flagged |
 
-The app was built with the 32 development sheets in view, so their score says little about a new sheet.
-They include the ten sheets of the first unseen set, which are no longer unseen. Both misread values were on
-handwritten sheets. A development sheet took 81 to 125 seconds.
+The app was built with the 42 development sheets in view, so their score says little about a new sheet.
+They include the twenty sheets of both unseen sets, which are no longer unseen. Both misread values were on
+handwritten sheets: a date, 2025-06-08 read as 2023-06-08, and a reading, 6.1 read as 6.7. A sheet took 123
+to 337 seconds. Five took 17 to 41 minutes, because the computer went to sleep during the run.
+
+The one wrong sheet of the second unseen set, and the empty unit on another, had one cause. GLM-OCR read
+"Thickness unit in" and "Units in" correctly, but the code took the "in" for the end of the label, as in
+"Measured in: mm". Both sheets are now read whole, and the rule that a unit seen by one reader only is
+left empty and offered as a suggestion is unchanged. What both readers answered about these ten sheets is
+in `evals/scans/holdout_2_readings.json`.
 
 The one wrong sheet in the second unseen set has no problem and should have become a note. Only Gemma saw
 its unit, inches, so the app left the unit empty, showed "in" as a suggestion and stopped to ask. Ten
