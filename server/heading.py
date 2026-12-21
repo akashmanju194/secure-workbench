@@ -39,6 +39,11 @@ MADE = THING - GENERIC | {"vessel"}  # Words that also end the name of a kind of
 NUMBER = _set("no nos number num nr id ident code ref reference identification identifier identity designation label mark name")
 KIND = _set("type service kind class category description duty function desc")
 MATERIAL = _set("material materials matl mat moc metal metallurgy")
+# What a piece of plant is called. "Equipment Wash column" names the type even without a colon.
+PLANT_ITEM = _set("vessel vessels drum drums tank tanks column columns tower towers exchanger exchangers cooler coolers heater heaters reactor reactors "
+                  "separator separators receiver receivers header headers line lines pipe pipes piping pipework boiler boilers condenser condensers "
+                  "filter filters scrubber scrubbers absorber absorbers accumulator accumulators bullet sphere spheres stack stacks kettle "
+                  "reboiler reboilers economiser economizer evaporator evaporators pot pots bottle bottles spool spools loop manifold")
 MADE_OF = ({"made", "of"}, {"made", "from"}, {"built", "of"}, {"built", "from"}, {"fabricated", "from"}, {"constructed", "of"})
 MEASURE = _set("unit units uom dimension dimensions measure measurement measurements thickness thicknesses reading readings values figures all "
                "measuring length numbers measured used given stated shown expressed recorded taken sheet table this on wall system data results")
@@ -451,6 +456,11 @@ def labels_in(line: str) -> Tuple[List[str], List[Label]]:
             if field := field_of(" ".join(words[n:end])):
                 longest = Label(n, end, field, words[end - 1].endswith(":"))
                 break
+        # In "Thickness unit in" the last "in" is the unit, not the end of a label like "Measured in: mm".
+        if longest and longest.field == "unit" and longest.end - longest.start > 1 and words[longest.end - 1].lower() == "in" and \
+                field_of(" ".join(words[longest.start:longest.end - 1])) == "unit" and \
+                (longest.end == len(words) or longest.end in starts or not UNIT.fullmatch(words[longest.end].rstrip(":"))):
+            longest = Label(longest.start, longest.end - 1, "unit", words[longest.end - 2].endswith(":"))
         # In "Type: Return piping Material: steel" the label is "Material", not "piping Material".
         while longest and longest.field != "organisation" and n not in starts and longest.start < longest.end - 1 and words_of(words[longest.start]) and \
                 words_of(words[longest.start])[0] in MADE and field_of(" ".join(words[longest.start + 1:longest.end])) == longest.field:
@@ -510,7 +520,11 @@ def stands_alone(words, starts, label: Label, before: List[Label]) -> bool:
     if strict:  # Another date further on may belong to the next label, so here only the first one counts.
         return bool(DATE.match(after) if label.field.endswith("_date") else CODE.match(after) and not DATE.match(after) or take(label.field, after) if label.field == "equipment_tag" else take(label.field, after))
     if label.field == EQUIPMENT:
-        return label.start in starts and "equipment_tag" in (take(EQUIPMENT, after) or {})
+        if label.start not in starts:
+            return False
+        rest = after.split("\t")[0].split()
+        named = 0 < len(rest) <= 4 and all(re.fullmatch(r"[A-Za-z][a-z-]*", w) and w.lower() not in ("of", "for", "and", "list", "register", "schedule") for w in rest) and rest[-1].lower() in PLANT_ITEM and not field_of(" ".join(rest))
+        return named or "equipment_tag" in (take(EQUIPMENT, after) or {})
     several = label.end - label.start > 1 or words_of(words[label.start])[0] in MATERIAL - {"metal", "mat"}
     return bool(after) and (several or (label.start in starts and label.field != OTHER)) and bool(label.start in starts or before)
 

@@ -386,5 +386,26 @@ class SecondReviewTests(unittest.TestCase):
         self.assertEqual(["P1"], [r["point_id"] for r in sheet_in(second, first)["rows"]])  # Another name may be a misread one.
 
 
+class InchUnitTests(unittest.TestCase):
+    """On second-set sheets 06 and 09, GLM-OCR wrote "Thickness unit in" and "Units in". The code took "in" for the end of the label."""
+
+    def test_a_bare_in_after_a_label_of_the_unit_is_the_unit(self):
+        for line in ["Thickness unit in", "Units in", "Unit in", "UNITS in", "Thickness unit\tin", "Units in\tThis inspection 22/12/2023"]:
+            self.assertEqual("in", facts_in(line).get("unit"), line)
+        self.assertEqual({"unit": "in", "required_thickness": "0.270"}, facts_in("Thickness unit in Required thickness 0.270"))
+
+    def test_a_label_that_ends_in_in_still_takes_the_unit_after_it(self):
+        for line, unit in [("Units in mm", "mm"), ("Units in: mm", "mm"), ("Thickness in mm", "mm"), ("Readings in inches", "in"), ("Thickness unit mm", "mm")]:
+            self.assertEqual({"unit": unit}, facts_in(line), line)
+        self.assertEqual({}, facts_in("Measured in"))
+
+    def test_equipment_without_a_colon_names_the_type_only_when_a_plant_item_follows(self):
+        """Sheet 09 also has "Equipment Wash column". A title like "Equipment thickness survey" is not a type."""
+        for line, found in [("Equipment Wash column", {"equipment_type": "Wash column"}), ("Equipment Air receiver", {"equipment_type": "Air receiver"}),
+                            ("Equipment V-101", {"equipment_tag": "V-101"}), ("Equipment thickness survey", {}), ("Equipment inspection record", {}),
+                            ("Equipment List of vessels", {}), ("Equipment register for drums", {})]:
+            self.assertEqual(found, facts_in(line), line)
+
+
 if __name__ == "__main__":
     unittest.main()
