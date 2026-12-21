@@ -2,7 +2,7 @@
 
 import unittest
 
-from server.note import SECTIONS, calculate, draft_problems, fill, gaps, number_problems, phrases, prompt, rate_text
+from server.note import SECTIONS, calculate, claims, draft_problems, fill, gaps, number_problems, phrases, prompt, rate_text
 from server.readings import clean
 from tests.inspection_samples import DRAFT, sheet
 
@@ -156,6 +156,16 @@ class CalculationTests(unittest.TestCase):
         found = gaps(still, results, [])
         self.assertNotIn("shortest_life", found)
         self.assertIn("no thickness was lost", found["no_life"][1])
+
+
+class ClaimTests(unittest.TestCase):
+    def test_a_relative_clause_says_it_was_done_even_after_if(self):
+        for claim in ["If in doubt consult the engineer who approved the note.", "Ask the engineer who has already approved it.",
+                      "Ask the person that confirmed the readings."]:
+            self.assertTrue(claims(claim), claim)
+        for plain in ["If in doubt consult the engineer.", "The note may be approved once checked.", "This has not yet been approved.",
+                      "Readings to be confirmed before the note is approved.", "An engineer who has not yet approved it may comment."]:
+            self.assertEqual([], claims(plain), plain)
 
 
 if __name__ == "__main__":

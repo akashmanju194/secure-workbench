@@ -264,7 +264,8 @@ class Inspections:
                 "id": job_id, "title": job["title"], "busy": busy, "version": job["steps"][-1]["id"] if job["steps"] else 0, "phase": "read_failed", "message": None, "sheet": None,
                 "doubts": [], "flags": [], "open": [], "notes": [], "start_date": None, "left_out": {}, "accepted": {},
                 "checked": [], "results": None, "words": None, "problems": [], "extras": {}, "files": [],
-                "read_sheet": None, "limits": None, "readers": [], "automated": False, "confirmed_by_test": False, "approved_by_test": False}
+                "read_sheet": None, "limits": None, "readers": [], "automated": False, "confirmed_by_test": False, "approved_by_test": False,
+                "rejected_by_test": False, "automating": self.automated}  # automating: whether the next answer, still to come, is automatic.
             for step in job["steps"]:
                 done, details = step["state"] == "done", step["details"]
                 name = step["name"]
@@ -295,7 +296,7 @@ class Inspections:
                         now["words"] = details.get("words")
                     now.update(phase="approve" if done else "ask", problems=details.get("problems", []), message=step["error"])
                 elif name == "reject":
-                    now.update(phase="rejected", message=None)
+                    now.update(phase="rejected", message=None, rejected_by_test=bool(details.get("automated")))
                 elif name == "approve":
                     now.update(extras=details.get("extras", {}), approved_by_test=bool(details.get("automated")))
                 elif name == "files":
@@ -406,6 +407,8 @@ class Inspections:
     def _record_words(self, job_id, now, words):
         words = {name: tidy(words.get(name)) or "" for name in note.SECTIONS}
         problems = note.number_problems(words, now["sheet"], now["results"], [int(n) for n in now["left_out"]], now["start_date"])
+        if self.automated and (said := note.claims(" ".join(words.values()))):  # An automated run never says that somebody did something.
+            problems.append(f"\"{said[0]}\": the app records who confirmed or approved what.")
         step = self.record.start_step(job_id, "edit", input=json.dumps({"old": now["words"], "new": words}, ensure_ascii=False))
         self.record.end_step(step, "failed" if problems else "done", details={"words": words, "problems": problems,
                              "automated": self.automated, "changed": words != now["words"]}, error="Some of the note cannot be traced." if problems else None)

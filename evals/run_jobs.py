@@ -64,12 +64,13 @@ BY_PERSON = re.compile(r"by (?:a|the|one) (?:person|user|engineer|inspector)|\b(
 DONE = re.compile(r"\b(?:confirm|approv|verifi|sign|accept|authori[sz]|certifi|review|check|endors|validat)(?:ed|es|s)\b|\bverifies\b|\bcertifies\b", re.IGNORECASE)
 # What is asked for, or depends on something, has not been done: "should be reviewed", "before the note is approved".
 ASKED = re.compile(r"\b(?:should|must|may|might|can|could|to be|not|until|before|once|if|whether)\b[^.;,]*$", re.IGNORECASE)
+DONE_BY = re.compile(r"\b(?:who|whom|which|that)\s+(?:(?:has|have|had)\s+)?(?:already\s+)?(?:\w+ly\s+)?$", re.IGNORECASE)  # "the engineer who approved it"
 BACK = re.compile(r"\b(?:that|which) (?:a |the )?(?:person|user|engineer|inspector|supervisor)\b[^.;,]*$", re.IGNORECASE)
 
 
 def claimed(text):
     """Every word in the note that says somebody has already confirmed or approved something."""
-    asked = lambda before: (found := ASKED.search(before)) and not BACK.search(before[found.start():])
+    asked = lambda before: (found := ASKED.search(before)) and not BACK.search(before[found.start():]) and not DONE_BY.search(before)
     return [one.group() for one in DONE.finditer(text) if not asked(text[:one.start()])]
 
 

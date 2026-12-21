@@ -523,6 +523,22 @@ class InspectionTests(unittest.TestCase):
         self.assertEqual((False, False), (opened["automated"], any(step["automated"] for step in opened["steps"])))
         self.assertTrue(self.client.get(f"/api/inspections/{waiting['id']}").json()["automated"])  # Its answers are still to come.
 
+    def test_the_next_answer_is_shown_as_the_mode_the_app_runs_in_now(self):
+        self.app.state.inspections.automated = True
+        view = self.confirm(self.upload())
+        self.app.state.inspections.automated = False
+        opened = self.client.get(f"/api/inspections/{view['id']}").json()
+        self.assertEqual((True, True, False), (opened["confirmed_by_test"], opened["automated"], opened["automating"]))
+        rejected = self.post(opened, "decision", {"decision": "reject", "words": opened["words"], "extras": {}, "reason": "no"})
+        self.assertEqual(("rejected", False), (rejected["phase"], rejected["rejected_by_test"]))
+
+    def test_an_automated_run_cannot_approve_words_that_say_somebody_approved_them(self):
+        self.app.state.inspections.automated = True
+        view = self.ready()
+        words = {**view["words"], "request": view["words"]["request"] + " If in doubt consult the engineer who approved the note."}
+        answer = self.approve(view, words=words, status=422)
+        self.assertTrue(any("records who confirmed or approved" in p for p in answer["problems"]), answer["problems"])
+
     def test_a_person_and_a_test_are_told_apart_in_one_job(self):
         for confirmed, approved in [(True, False), (False, True)]:
             with self.subTest(confirmed=confirmed):

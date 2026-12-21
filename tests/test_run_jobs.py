@@ -105,7 +105,8 @@ class MarkingTests(unittest.TestCase):
 
     def test_only_what_is_said_to_be_done_is_a_claim(self):
         for claim in ["The inspector confirms the readings.", "Before filing, the supervisor checked and approved the note.", "The note was approved.",
-                      "It is not disputed that a person approved the note."]:
+                      "It is not disputed that a person approved the note.", "If in doubt consult the engineer who approved the note.",
+                      "Ask the person that has already confirmed the readings."]:
             self.assertTrue(claimed(claim), claim)
         for plain in ["A qualified engineer should review the method before the note is approved.", "The calculation should be reviewed by a person.",
                       "The readings should be checked and approved.", "If approved, file the record.", "Approval is sought to accept the readings."]:

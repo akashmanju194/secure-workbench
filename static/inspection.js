@@ -158,7 +158,7 @@ function showJob(found) {
   const screens = {
     confirm: confirmScreen, approve: approveScreen, ask: askScreen, done: doneScreen,
     read_failed: () => [element('p', '', 'The scan was not read, so there is nothing to confirm.'), button('Read it again', (b) => act('again', {}, b), 'primary'), stepList(found), scanPicture()],
-    rejected: () => [element('p', '', found.automated ? 'This note was rejected automatically for a test. No files were made.' : 'You rejected this note. No files were made.'), button('Write a new draft', (b) => act('again', {}, b), 'primary'), button('Change the readings', changeReadings), stepList(found)],
+    rejected: () => [element('p', '', found.rejected_by_test ? 'This note was rejected automatically for a test. No files were made.' : 'You rejected this note. No files were made.'), button('Write a new draft', (b) => act('again', {}, b), 'primary'), button('Change the readings', changeReadings), stepList(found)],
   };
   body.replaceChildren(...screens[found.phase]());
 }
@@ -211,7 +211,7 @@ function confirmScreen() {
   const side = element('div', 'beside');
   const values = element('div', 'values');
   side.append(scanPicture(), values);
-  if (job.automated) values.append(element('p', 'warn', AUTOMATED));
+  if (job.automating) values.append(element('p', 'warn', AUTOMATED));
   for (const note of job.notes) values.append(element('p', 'warn', note));
   const questions = questionList();
   if (questions.length) {
@@ -443,7 +443,7 @@ function noteEditor() {
 }
 
 function approveScreen() {
-  return [...(job.automated ? [element('p', 'warn', AUTOMATED)] : []), element('p', 'note', `A model wrote these words. Code put in every number and traced it to ${job.confirmed_by_test ? 'the readings' : 'your readings'} or the calculation. ${job.automated ? 'The files are made only after an approval, here an automatic one.' : 'Read it before you approve. Only your approval makes the files.'}`), resultTable(), ...noteEditor(), stepList(job)];
+  return [...(job.automating ? [element('p', 'warn', AUTOMATED)] : []), element('p', 'note', `A model wrote these words. Code put in every number and traced it to ${job.confirmed_by_test ? 'the readings' : 'your readings'} or the calculation. ${job.automating ? 'The files are made only after an approval, here an automatic one.' : 'Read it before you approve. Only your approval makes the files.'}`), resultTable(), ...noteEditor(), stepList(job)];
 }
 
 function askScreen() {

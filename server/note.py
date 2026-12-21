@@ -180,9 +180,13 @@ DONE = re.compile(r"\b(?:confirms|approves|verifies|certifies|signs|endorses|acc
 OPEN = re.compile(r"\b(?:be|not(?: yet)?(?: been)?)\s+(?:\w+ly\s+)?(?:\w+ed\s*(?:,|and|or)\s+(?:\w+ly\s+)?)*$|\b(?:until|before|once|whether|if)\b[^.;,]*$", re.IGNORECASE)
 
 
+# "the engineer who approved the note" says it was done, even after "If in doubt".
+DONE_BY = re.compile(r"\b(?:who|whom|which|that)\s+(?:(?:has|have|had)\s+)?(?:already\s+)?(?:\w+ly\s+)?$", re.IGNORECASE)
+
+
 def claims(text: str) -> List[str]:
     """Every place where the words say that somebody has confirmed or approved something."""
-    return [done.group() for done in DONE.finditer(text) if not OPEN.search(text[:done.start()])]
+    return [done.group() for done in DONE.finditer(text) if DONE_BY.search(text[:done.start()]) or not OPEN.search(text[:done.start()])]
 
 
 DENIALS = re.compile(r"\b(not|no|never|none|without|unless|cannot|neither|nor)\b|n['\u2019]t\b", re.IGNORECASE)
