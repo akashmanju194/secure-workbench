@@ -6,6 +6,9 @@ import time
 from http.server import BaseHTTPRequestHandler
 from socketserver import ThreadingTCPServer
 
+# Tests start the app outside the sandbox, and say so. See create_app.
+UNSANDBOXED = "an automated test, with a stand-in model server"
+
 INSTALLED = {"qwen3.5:9b": "digest-9b", "gemma4:12b": "digest-12b", "qwen3.5:4b": "digest-4b",
              "glm-ocr:q8_0": "digest-ocr"}
 

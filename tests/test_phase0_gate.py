@@ -4,10 +4,12 @@ Each pattern below was found in the demo-v0 code. This file is the only place
 where they are allowed to appear.
 """
 
+import io
 import re
 import subprocess
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 BINARY_TYPES = {".png", ".jpg"}
@@ -86,10 +88,19 @@ class Phase0Gate(unittest.TestCase):
         self.assertIsNone(OUTSIDE.search("x = 1; // a comment"))
 
     def test_model_server_starts_local_and_keeps_no_copies(self):
-        script = (ROOT / "scripts/run_ollama.sh").read_text(encoding="utf-8")
-        for line in ["OLLAMA_HOST=127.0.0.1:11434", "OLLAMA_NO_CLOUD=1", "OLLAMA_KV_CACHE_DISK_SIZE=0",
-                     "OLLAMA_MAX_LOADED_MODELS=1"]:
-            self.assertIn(f"export {line}\n", script)
+        # Since Phase 3 the launcher starts the model server inside the sandbox, with these settings.
+        from server import launch
+        with mock.patch.object(launch, "listeners", side_effect=[[], [4321]]), \
+                mock.patch.object(launch, "ollama_binary", return_value=Path("/bin/sh")), \
+                mock.patch.object(launch.confinement, "is_sandboxed", return_value=True), \
+                mock.patch.object(launch, "write_profile"), mock.patch.object(launch.subprocess, "Popen") as popen:
+            popen.return_value.poll.return_value = None
+            launch.start_ollama(11434, log=io.BytesIO())
+        env = popen.call_args.kwargs["env"]
+        for name, value in [("OLLAMA_HOST", "127.0.0.1:11434"), ("OLLAMA_NO_CLOUD", "1"), ("OLLAMA_KV_CACHE_DISK_SIZE", "0"),
+                            ("OLLAMA_MAX_LOADED_MODELS", "1")]:
+            self.assertEqual(value, env[name])
+        self.assertEqual("/usr/bin/sandbox-exec", popen.call_args.args[0][0])
 
     def test_old_files_are_gone(self):
         gone = [

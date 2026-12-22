@@ -1,0 +1,8 @@
+#!/bin/sh
+# Checks that Secure Workbench cannot reach the internet or read your private files.
+# Start the app first with ./run.sh, then run this in a second terminal:
+#     ./scripts/prove_offline
+# It prints PASS or FAIL for each test and saves a dated report in evals/results/.
+# Add --with-control to also show that this computer can reach the internet right now.
+cd "$(dirname "$0")/.." || exit 1
+exec python3 -m scripts.prove_offline "$@"

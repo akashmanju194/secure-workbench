@@ -17,7 +17,7 @@ from server import chat as chat_module
 from server.app import create_app
 from server.ollama import OllamaClient
 from server.tools import sandbox
-from tests.fake_ollama import FakeOllama
+from tests.fake_ollama import UNSANDBOXED, FakeOllama
 
 
 class AppTests(unittest.TestCase):
@@ -32,7 +32,7 @@ class AppTests(unittest.TestCase):
         patch.start()
         self.addCleanup(patch.stop)
         self.database = Path(folder.name) / "jobs.db"
-        self.app = create_app(self.database, OllamaClient(self.fake.url))
+        self.app = create_app(self.database, OllamaClient(self.fake.url), unsandboxed=UNSANDBOXED)
         self.client = TestClient(self.app, base_url="http://127.0.0.1:8080")
 
     def ask(self, message="Hello", **more):
@@ -200,7 +200,7 @@ class AppTests(unittest.TestCase):
         models = [{**m, "scores": {"passed": 20, "total": 24} if m["role"] == "main_backup" else None}
                   for m in app_module.list_models()]
         with mock.patch.object(app_module, "list_models", lambda: models):
-            app = create_app(self.database.with_name("other.db"), OllamaClient(self.fake.url))
+            app = create_app(self.database.with_name("other.db"), OllamaClient(self.fake.url), unsandboxed=UNSANDBOXED)
             client = TestClient(app, base_url="http://127.0.0.1:8080")
             self.assertIn("Qwen3.5-9B", client.get("/api/status").json()["features"][0]["detail"])
             self.assertIn('"model_id": "qwen3.5:9b"', client.post("/api/chat", json={"message": "Hi"}).text)
@@ -305,9 +305,9 @@ class AppTests(unittest.TestCase):
         self.assertEqual(["chat", "inspection", "documents", "code", "network"], [f["id"] for f in features])
         self.assertEqual(["chat", "inspection"], [f["id"] for f in features if f["available"]])
 
-    def test_code_cannot_be_run(self):
+    def test_code_cannot_be_run_without_the_runner(self):
         with self.assertRaises(sandbox.SandboxNotAvailable):
-            sandbox.execute("print('hello')")
+            sandbox.execute("print('hello')", runs=self.database.parent / "runs")
 
     def test_models_show_whether_they_are_installed(self):
         models = {m["role"]: m for m in self.client.get("/api/models").json()["models"]}

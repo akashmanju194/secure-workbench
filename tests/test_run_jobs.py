@@ -18,7 +18,7 @@ from evals.run_scans import rows_beside, score, wrong_values
 from server.app import create_app
 from server.ollama import OllamaClient
 from server.readings import clean
-from tests.fake_ollama import FakeOllama
+from tests.fake_ollama import UNSANDBOXED, FakeOllama
 from tests.inspection_samples import ROWS, Readers, png, sheet
 
 
@@ -30,7 +30,7 @@ class MarkingTests(unittest.TestCase):
         self.fake = FakeOllama()
         self.addCleanup(self.fake.close)
         self.fake.answer = self.readers = Readers()
-        self.client = TestClient(create_app(self.folder / "jobs.db", OllamaClient(self.fake.url), automated=True), base_url="http://127.0.0.1:8080")
+        self.client = TestClient(create_app(self.folder / "jobs.db", OllamaClient(self.fake.url), automated=True, unsandboxed=UNSANDBOXED), base_url="http://127.0.0.1:8080")
         (self.folder / "one.png").write_bytes(png())
 
     def run_sheet(self, truth=None, expected=()):
@@ -258,7 +258,7 @@ class MarkingTests(unittest.TestCase):
                                "readings": sheet()["rows"]} for name in ("gone", "one")]}
         (self.folder / "answers.json").write_text(json.dumps(answers))
         with mock.patch("sys.argv", ["run_jobs", "--folder", str(self.folder), "--answers", str(self.folder / "answers.json")]), \
-                mock.patch("evals.run_jobs.create_app", lambda path, automated: create_app(path, OllamaClient(self.fake.url), automated)), \
+                mock.patch("evals.run_jobs.create_app", lambda path, automated, unsandboxed: create_app(path, OllamaClient(self.fake.url), automated, unsandboxed)), \
                 mock.patch("evals.run_jobs.RESULTS", self.folder), contextlib.redirect_stdout(io.StringIO()) as shown:
             main()
         self.assertIn("1 of 2 correct", shown.getvalue())

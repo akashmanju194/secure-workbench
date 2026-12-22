@@ -384,7 +384,8 @@ def main():
               "rules": __doc__, "sheets": []}
     print(f"Commit {commit[:7]}{', with changes that are not committed' if changed else ''}")
     with tempfile.TemporaryDirectory() as folder:
-        client = TestClient(create_app(Path(folder) / "jobs.db", automated=True), base_url="http://127.0.0.1:8080")
+        client = TestClient(create_app(Path(folder) / "jobs.db", automated=True, unsandboxed="an automated run of the eval script"),
+                            base_url="http://127.0.0.1:8080")
         for one in sheets:
             try:
                 result = run_one(client, one, args.keep)

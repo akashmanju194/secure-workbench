@@ -19,7 +19,7 @@ from server.app import create_app
 from server.note import draft_problems
 from server.ollama import OllamaClient
 from server.tools.checks import METHOD_LABEL, TO_BE_FILLED
-from tests.fake_ollama import FakeOllama
+from tests.fake_ollama import UNSANDBOXED, FakeOllama
 from tests.sheet_formulas import Sheet
 from tests.inspection_samples import DRAFT, ROWS, Readers, png, sheet
 
@@ -35,7 +35,7 @@ class InspectionTests(unittest.TestCase):
         self.start_app()
 
     def start_app(self):
-        self.app = create_app(self.folder / "jobs.db", OllamaClient(self.fake.url))
+        self.app = create_app(self.folder / "jobs.db", OllamaClient(self.fake.url), unsandboxed=UNSANDBOXED)
         self.client = TestClient(self.app, base_url="http://127.0.0.1:8080")
 
     def upload(self, data=None, name="sheet.png"):

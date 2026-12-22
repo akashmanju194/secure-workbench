@@ -15,11 +15,13 @@ from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+from server import confinement
 from server.chat import Busy, Chat, read_events
 from server.inspection import Inspections, Refused
 from server.jobs import JobRecord, NotFound
 from server.ollama import OllamaClient, OllamaError
 from server.router import NoModel, choose, list_models
+from server.sandbox_status import SandboxStatus
 from server.scan import MAX_BYTES, BadScan
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -29,8 +31,10 @@ LOCAL_NAMES = {"127.0.0.1", "localhost"}
 # What is not built yet. The page shows this list as it is.
 NOT_BUILT = [
     {"id": "documents", "name": "Ask documents", "available": False, "detail": "No reference documents are loaded."},
-    {"id": "code", "name": "Run code", "available": False, "detail": "Switched off until the sandbox is rebuilt."},
-    {"id": "network", "name": "Network check", "available": False, "detail": "Network traffic is not being measured."},
+    {"id": "code", "name": "Run code", "available": False,
+     "detail": "The code runner and its sandbox are built, but no task uses them yet."},
+    {"id": "network", "name": "Network traffic measured from outside", "available": False,
+     "detail": "Not available yet. The sandbox blocks outside connections; see the Sandbox tab."},
 ]
 
 
@@ -68,8 +72,14 @@ class Decision(BaseModel):
 
 
 def create_app(database: Path = ROOT / "workspace" / "jobs.db", client: Optional[OllamaClient] = None,
-               automated: Optional[bool] = None) -> FastAPI:
-    """automated is for a test in which no person looks at the readings. Every page and file of such a job says so."""
+               automated: Optional[bool] = None, unsandboxed: Optional[str] = None) -> FastAPI:
+    """automated is for a test in which no person looks at the readings. Every page and file of such a job says so.
+
+    The app refuses to start outside macOS's sandbox. Only tests and evals may start it without one,
+    by saying why in unsandboxed. The Sandbox tab then shows the sandbox as off, with that reason.
+    """
+    if unsandboxed is None and not confinement.is_sandboxed():
+        raise confinement.NotConfined("Secure Workbench will not start outside macOS's sandbox. Start it with ./run.sh.")
     if automated is None:
         automated = os.environ.get("WORKBENCH_AUTOMATED_TEST") == "1"
     client = client or OllamaClient()
@@ -77,6 +87,7 @@ def create_app(database: Path = ROOT / "workspace" / "jobs.db", client: Optional
     turn = threading.Lock()  # Chat and inspections share it, because only one large model fits in memory.
     chats = Chat(client, record, lambda: list_models(), turn)
     inspections = Inspections(client, record, lambda: list_models(), turn, database.parent / "jobs", automated)
+    sandboxing = SandboxStatus(database.parent, unsandboxed)
 
     # FastAPI's own /docs and /redoc pages load scripts from the internet, so they are off.
     app = FastAPI(title="Secure Workbench", docs_url=None, redoc_url=None, openapi_url=None)
@@ -190,6 +201,20 @@ def create_app(database: Path = ROOT / "workspace" / "jobs.db", client: Optional
             raise HTTPException(404, "That chat does not exist. It may have been deleted.") from None
         return {"deleted": chat_id}
 
+    # Sandbox
+
+    @app.get("/api/sandbox")
+    def sandbox_view():
+        return sandboxing.view()
+
+    @app.post("/api/sandbox/challenge")
+    def sandbox_challenge():
+        """The app tries to reach the internet now. The page shows what stopped it, and the log keeps it."""
+        try:
+            return sandboxing.challenge()
+        except RuntimeError as problem:
+            raise HTTPException(409, str(problem)) from None
+
     # Inspections
 
     @app.post("/api/inspections")
@@ -247,6 +272,6 @@ def create_app(database: Path = ROOT / "workspace" / "jobs.db", client: Optional
     def stop_inspection(job_id: str):
         return {"stopped": inspections.stop(job_id)}
 
-    app.state.record, app.state.inspections = record, inspections  # For tests, which close the record as a restart would.
+    app.state.record, app.state.inspections, app.state.sandboxing = record, inspections, sandboxing  # For tests, which close the record as a restart would.
     app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
     return app
