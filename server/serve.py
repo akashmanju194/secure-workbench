@@ -25,6 +25,25 @@ def checks() -> list:
     ]
 
 
+def guarded_client(port: int):
+    """The model server connection, used only while the launcher's model server is alive and in its sandbox.
+
+    If that one stopped, another Ollama, such as the menu-bar app outside the sandbox, could take its port.
+    The app's own rules would still let it connect, so it checks the process before every request.
+    """
+    from server.ollama import OllamaClient, OllamaError
+
+    class SandboxedModelServer(OllamaClient):
+        def _connect(self):
+            pid = confinement.launcher_state().get("ollama")
+            if not pid or not confinement.is_sandboxed(pid):
+                raise OllamaError("The model server that ./run.sh started in the sandbox is not running, so no model "
+                                  "is used. Quit any other Ollama, then start the app again with ./run.sh.")
+            return super()._connect()
+
+    return SandboxedModelServer(f"http://127.0.0.1:{port}")
+
+
 def refuse(reason: str) -> None:
     print(f"Secure Workbench will not start: {reason}", file=sys.stderr, flush=True)
     sys.exit(2)
@@ -38,11 +57,10 @@ def main() -> None:
         refuse("the sandbox is on but did not stop: " + "; ".join(f"{c['name']} ({c['how']})" for c in open_doors))
     import uvicorn
     from server.app import create_app
-    from server.ollama import OllamaClient
     port = int(os.environ.get("WORKBENCH_PORT", confinement.APP_PORT))
     ollama_port = int(os.environ.get("WORKBENCH_OLLAMA_PORT", confinement.OLLAMA_PORT))
     workspace = Path(os.environ.get("WORKBENCH_WORKSPACE", confinement.ROOT / "workspace"))
-    app = create_app(workspace / "jobs.db", client=OllamaClient(f"http://127.0.0.1:{ollama_port}"))
+    app = create_app(workspace / "jobs.db", client=guarded_client(ollama_port))
     print("The sandbox is on. Outside connections and files outside workspace/ were refused.", flush=True)
     uvicorn.run(app, host="127.0.0.1", port=port)
 

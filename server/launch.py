@@ -21,8 +21,8 @@ from server.confinement import NotConfined
 
 ROOT = confinement.ROOT
 WORKSPACE = Path(os.environ.get("WORKBENCH_WORKSPACE", ROOT / "workspace"))  # Another folder only for tests.
-SANDBOX_DIR = WORKSPACE / "sandbox"
-LOGS = WORKSPACE / "logs"
+SANDBOX_DIR = confinement.STATE_DIR  # Outside workspace/, so no sandboxed part can change what is written here.
+LOGS = SANDBOX_DIR / "logs"
 RUNS = WORKSPACE / "runs"
 START_SECONDS = 30
 
@@ -68,6 +68,8 @@ def prepare() -> None:
         raise NotConfined(reason)
     for folder in [WORKSPACE, SANDBOX_DIR, LOGS, RUNS, WORKSPACE / "tmp", WORKSPACE / "ollama" / "tmp"]:
         folder.mkdir(parents=True, exist_ok=True)
+        if folder.is_symlink() or not folder.is_dir():
+            raise NotConfined(f"{folder} is not a plain folder, so it is not used.")
     for name in ["heartbeat"]:
         (RUNS / name).unlink(missing_ok=True)
 

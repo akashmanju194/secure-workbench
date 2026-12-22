@@ -53,8 +53,10 @@ def explain_lookups(tries: List[Dict[str, Any]]) -> None:
 
 
 class SandboxStatus:
-    def __init__(self, workspace: Path, unsandboxed: Optional[str], results: Path = RESULTS):
+    def __init__(self, workspace: Path, unsandboxed: Optional[str], results: Path = RESULTS,
+                 state_dir: Path = confinement.STATE_DIR):
         self.workspace = workspace
+        self.state_dir = state_dir
         self.unsandboxed = unsandboxed
         self.results = results
         self.log = workspace / "sandbox" / "blocked.log"
@@ -65,13 +67,10 @@ class SandboxStatus:
             app = {"name": "App", "on": False, "pid": os.getpid(), "detail": f"Not in the sandbox: {self.unsandboxed}"}
         else:
             app = _process("App", os.getpid(), "")
-        try:
-            state = json.loads((self.workspace / "sandbox" / "state.json").read_text(encoding="utf-8")[:2000])
-        except (OSError, ValueError):
-            state = {}
-        ollama = _process("Model server (Ollama)", state.get("ollama") if isinstance(state.get("ollama"), int) else None,
-                          "Not started by ./run.sh, so the app cannot say whether it is in the sandbox.")
-        runner = sandbox.runner_state(self.workspace / "runs")
+        state = confinement.launcher_state(self.state_dir)
+        ollama = _process("Model server (Ollama)", state.get("ollama"),
+                          "Not started by ./run.sh, so the app does not use it.")
+        runner = sandbox.runner_state(self.workspace / "runs", state.get("runner"))
         runner = {"name": "Code runner", **runner}
         return {"parts": [app, ollama, runner], "last_proof": last_proof(self.results), "challenges": self.challenges()}
 
@@ -115,7 +114,8 @@ class SandboxStatus:
         code = probes.__loader__.get_source(probes.__name__) + (
             f"\nprint(json.dumps(run({settings!r})))\n")
         try:
-            done = sandbox.execute(code, seconds=20, runs=self.workspace / "runs")
+            done = sandbox.execute(code, seconds=20, runs=self.workspace / "runs",
+                                   expected=confinement.launcher_state(self.state_dir).get("runner"))
             found = json.loads(done["output"].strip().splitlines()[-1])
             rows = [row for group in ("network", "files", "programs") for row in found[group]]
         except sandbox.SandboxNotAvailable as problem:

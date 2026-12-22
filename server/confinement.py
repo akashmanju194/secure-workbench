@@ -26,6 +26,9 @@ from typing import Iterable, List, Optional
 
 ROOT = Path(__file__).resolve().parent.parent
 SANDBOX_EXEC = "/usr/bin/sandbox-exec"
+# The launcher's own folder: its record of what it started, copies of the rules, and logs.
+# It is outside workspace/, so no sandboxed part can change it. Git ignores it.
+STATE_DIR = ROOT / ".sandbox"
 APP_PORT = 8080
 OLLAMA_PORT = 11434
 OLLAMA_BIN = "/Applications/Ollama.app/Contents/Resources/ollama"
@@ -223,6 +226,33 @@ def is_sandboxed(pid: Optional[int] = None) -> bool:
     check.restype = ctypes.c_int
     check.argtypes = [ctypes.c_int, ctypes.c_char_p, ctypes.c_int]
     return check(pid, None, 0) == 1
+
+
+def read_small(path: Path, limit: int = 4096) -> Optional[str]:
+    """A small regular file's text, or None. A FIFO, link or anything else is not opened in a way that could hang."""
+    try:
+        fd = os.open(path, os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW)
+    except OSError:
+        return None
+    try:
+        import stat
+        if not stat.S_ISREG(os.fstat(fd).st_mode):
+            return None
+        return os.read(fd, limit).decode("utf-8", errors="replace")
+    finally:
+        os.close(fd)
+
+
+def launcher_state(folder: Optional[Path] = None) -> dict:
+    """What ./run.sh started: {"app": pid, "ollama": pid, "runner": pid}. Empty if it is not running."""
+    import json
+    text = read_small((folder or STATE_DIR) / "state.json")
+    try:
+        state = json.loads(text) if text else {}
+    except ValueError:
+        return {}
+    return {k: v for k, v in state.items() if k in ("app", "ollama", "runner") and isinstance(v, int) and v > 0} \
+        if isinstance(state, dict) else {}
 
 
 def available() -> Optional[str]:

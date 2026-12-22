@@ -159,8 +159,12 @@ def _post(url: str, body: Dict[str, Any], seconds: int = 60) -> Dict[str, Any]:
 def running_tests(app_port: int, ollama_port: int) -> Dict[str, Any]:
     """The real programs started by ./run.sh, if they are running."""
     rows: List[Dict[str, str]] = []
+    # The runner's id comes from the launcher's own record, which no sandboxed part can change,
+    # and not from its heartbeat in workspace/runs/, which sandboxed code can write.
+    launched = confinement.launcher_state()
+    runner = sandbox.runner_state(WORKSPACE / "runs", launched.get("runner")) if launched.get("runner") else {"on": False}
     pids: Dict[str, Optional[int]] = {"app": (listeners(app_port) or [None])[0], "ollama": (listeners(ollama_port) or [None])[0],
-                                      "runner": sandbox.runner_state(WORKSPACE / "runs").get("pid")}
+                                      "runner": launched.get("runner") if runner["on"] else None}
     names = {"app": "The app", "ollama": "The model server", "runner": "The code runner"}
     helpers = []
     if pids["ollama"]:

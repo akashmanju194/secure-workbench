@@ -106,7 +106,8 @@ model server, in its sandbox, with its cloud features off.
 
 macOS's built-in sandbox (`sandbox-exec`) enforces these rules, not the app's own code.
 A program keeps its rules, and so does every program it starts. The rules are written by
-`server/confinement.py`, and a copy of each is saved in `workspace/sandbox/` when the app starts.
+`server/confinement.py`. When the app starts, a copy of each, the launcher's record of what it started
+and the logs go in `.sandbox/` in the project folder, where no sandboxed part can write.
 
 | Part | May connect to | May read | May write |
 | --- | --- | --- | --- |
@@ -116,7 +117,8 @@ A program keeps its rules, and so does every program it starts. The rules are wr
 
 Everything else is refused, including every other computer (IPv4 and IPv6), name lookups (DNS),
 `~/.ssh`, `~/Documents`, the rest of `~/Desktop`, and starting other programs such as `curl`.
-The app checks itself before it starts and stops if anything that should be refused is not.
+The app checks itself before it starts and stops if anything that should be refused is not. It uses
+only the model server that `./run.sh` started, and only while macOS says that process is in a sandbox.
 
 ### Check it yourself
 

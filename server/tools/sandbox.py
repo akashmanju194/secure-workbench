@@ -24,13 +24,19 @@ class SandboxNotAvailable(RuntimeError):
     """Raised for every attempt to run code while the code runner is not running."""
 
 
-def runner_state(runs: Path = RUNS) -> Dict[str, Any]:
-    """{"on": bool, "pid": ..., "detail": ...}. On only if the runner is alive and macOS says it is sandboxed."""
+def runner_state(runs: Path = RUNS, expected: Optional[int] = None) -> Dict[str, Any]:
+    """{"on": bool, "pid": ..., "detail": ...}. On only if the runner is alive and macOS says it is sandboxed.
+
+    The heartbeat is in workspace/runs/, which sandboxed code can write. So the process id in it
+    must be the one the launcher started, given as expected, when there is one.
+    """
     try:
-        beat = json.loads((runs / "heartbeat").read_text(encoding="utf-8")[:1000])
+        beat = json.loads(confinement.read_small(runs / "heartbeat", 1000) or "")
         pid, when = int(beat["pid"]), float(beat["time"])
-    except (OSError, ValueError, KeyError, TypeError):
+    except (ValueError, KeyError, TypeError):
         return {"on": False, "pid": None, "detail": "The code runner is not running. Start the app with ./run.sh."}
+    if expected is not None and pid != expected:
+        return {"on": False, "pid": pid, "detail": "The code runner's heartbeat names a process ./run.sh did not start, so it is not used."}
     if time.time() - when > STALE_SECONDS:
         return {"on": False, "pid": pid, "detail": "The code runner has stopped. Start the app again with ./run.sh."}
     if not confinement.is_sandboxed(pid):
@@ -38,9 +44,10 @@ def runner_state(runs: Path = RUNS) -> Dict[str, Any]:
     return {"on": True, "pid": pid, "detail": "Running in its own sandbox: no network, writes only to workspace/runs/."}
 
 
-def execute(code: str, stdin: str = "", seconds: int = 5, runs: Path = RUNS) -> Dict[str, Any]:
+def execute(code: str, stdin: str = "", seconds: int = 5, runs: Path = RUNS,
+            expected: Optional[int] = None) -> Dict[str, Any]:
     """{"status", "output", "returncode"} from the runner. Waits at most seconds plus a little."""
-    state = runner_state(runs)
+    state = runner_state(runs, expected)
     if not state["on"]:
         raise SandboxNotAvailable(f"Running code is not available: {state['detail']}")
     folder = runs / uuid.uuid4().hex
@@ -52,9 +59,15 @@ def execute(code: str, stdin: str = "", seconds: int = 5, runs: Path = RUNS) -> 
         result_path = folder / "result.json"
         deadline = time.monotonic() + seconds + STALE_SECONDS
         while time.monotonic() < deadline:
-            if result_path.is_file() and not result_path.is_symlink():
-                with result_path.open(encoding="utf-8") as f:
-                    result = json.loads(f.read(MAX_RESULT))
+            text = confinement.read_small(result_path, MAX_RESULT)
+            if text is not None:
+                try:
+                    result = json.loads(text)
+                except ValueError:
+                    time.sleep(0.05)  # Not written in full yet. The runner renames a whole file into place.
+                    continue
+                if not isinstance(result, dict):
+                    raise SandboxNotAvailable("Running code is not available: the code runner gave no readable answer.")
                 return {"status": str(result.get("status")), "output": str(result.get("output", "")),
                         "returncode": result.get("returncode") if isinstance(result.get("returncode"), int) else None}
             time.sleep(0.05)

@@ -234,6 +234,55 @@ class Runner(unittest.TestCase):
                 sandbox.execute("print(1)", runs=runs)
 
 
+class LauncherRecord(unittest.TestCase):
+    """What the unsandboxed launcher and proof script trust must be out of every sandboxed part's reach."""
+
+    def test_the_record_is_outside_every_folder_a_sandboxed_part_may_write(self):
+        record = confinement.real(confinement.STATE_DIR)
+        with tempfile.TemporaryDirectory() as folder:
+            profiles = [confinement.app_profile(ROOT, ROOT / "workspace"), confinement.runner_profile(ROOT / "workspace" / "runs"),
+                        confinement.ollama_profile(Path(confinement.OLLAMA_BIN), Path(folder), Path(folder),
+                                                   ROOT / "workspace" / "ollama", 11434, confinement.metal_cache())]
+        for profile in profiles:
+            for line in profile.splitlines():
+                if "file-write*" in line:
+                    for allowed in line.split('(subpath "')[1:]:
+                        self.assertFalse(record.is_relative_to(allowed.split('"')[0]), line)
+        self.assertEqual(launch.SANDBOX_DIR, confinement.STATE_DIR)
+        self.assertEqual(launch.LOGS.parent, confinement.STATE_DIR)
+
+    def test_a_fifo_or_link_in_place_of_a_file_is_not_read(self):
+        with tempfile.TemporaryDirectory() as folder:
+            folder = Path(folder)
+            os.mkfifo(folder / "state.json")  # Opening this to read would wait for a writer for ever.
+            self.assertEqual({}, confinement.launcher_state(folder))
+            (folder / "real.json").write_text(json.dumps({"runner": 5, "app": "x", "other": 7}))
+            (folder / "link.json").symlink_to(folder / "real.json")
+            self.assertIsNone(confinement.read_small(folder / "link.json"))
+            os.replace(folder / "real.json", folder / "state.json")
+            self.assertEqual({"runner": 5}, confinement.launcher_state(folder))
+
+    def test_a_heartbeat_naming_another_process_is_not_believed(self):
+        with tempfile.TemporaryDirectory() as folder:
+            runs = Path(folder)
+            (runs / "heartbeat").write_text(json.dumps({"pid": 1, "time": time.time()}))
+            with mock.patch.object(confinement, "is_sandboxed", return_value=True):
+                self.assertTrue(sandbox.runner_state(runs)["on"])
+                state = sandbox.runner_state(runs, expected=4242)
+            self.assertFalse(state["on"])
+            self.assertIn("did not start", state["detail"])
+
+    def test_the_app_uses_no_model_server_but_the_one_the_launcher_started(self):
+        from server.ollama import OllamaError
+        client = serve.guarded_client(free_port())
+        for state, sandboxed in [({}, True), ({"ollama": 4242}, False)]:
+            with self.subTest(state=state), mock.patch.object(confinement, "launcher_state", return_value=state), \
+                    mock.patch.object(confinement, "is_sandboxed", return_value=sandboxed), \
+                    self.assertRaises(OllamaError) as raised:
+                client.installed()
+            self.assertIn("not running, so no model is used", str(raised.exception))
+
+
 class Launcher(unittest.TestCase):
     def test_nothing_starts_without_the_sandbox_tool(self):
         with mock.patch.object(launch.confinement, "available", return_value="no sandbox here"), \
