@@ -11,7 +11,7 @@ from urllib.parse import urlsplit
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
+from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -23,6 +23,7 @@ from server.ollama import OllamaClient, OllamaError
 from server.router import NoModel, choose, list_models
 from server.sandbox_status import SandboxStatus
 from server.scan import MAX_BYTES, BadScan
+from server.typed import template
 
 ROOT = Path(__file__).resolve().parent.parent
 STATIC_DIR = ROOT / "static"
@@ -51,7 +52,14 @@ class Readings(BaseModel):
     left_out: Dict[str, Optional[str]] = {}
     accepted: Dict[str, Optional[str]] = {}
     checked: List[str] = []
+    deleted: List[int] = []  # Rows of a typed sheet that a person deleted. A scan's rows are left out instead.
     version: int  # Of the job as the page showed it. An answer to an earlier state is refused.
+
+
+class Columns(BaseModel):
+    """What each column of a CSV holds: {column number: field, or "not_used"}."""
+    mapping: Dict[str, str]
+    version: int
 
 
 class Again(BaseModel):
@@ -140,7 +148,7 @@ def create_app(database: Path = ROOT / "workspace" / "jobs.db", client: Optional
         except (OllamaError, NoModel) as problem:
             chat.update(available=False, detail=str(problem))
         note = {"id": "inspection", "name": "Inspection note", "available": True,
-                "detail": "Scan to checked Word note and Excel sheet. One-page PNG, JPG or PDF."}
+                "detail": "Scan, typed sheet or gauge CSV to checked Word note and Excel sheet. One-page PNG, JPG or PDF, .xlsx or .csv."}
         try:
             installed = client.installed()
             for need in ["read_scans", "read_forms", "write"]:
@@ -230,6 +238,12 @@ def create_app(database: Path = ROOT / "workspace" / "jobs.db", client: Optional
         except BadScan as problem:
             raise HTTPException(422, str(problem)) from None
 
+    @app.get("/api/inspections/template.xlsx")
+    def blank_template():
+        """The blank sheet to type an inspection into. Made by the app each time, so nothing is downloaded from elsewhere."""
+        return Response(template(), media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                        headers={"Content-Disposition": 'attachment; filename="inspection_template.xlsx"'})
+
     @app.get("/api/inspections")
     def list_inspections():
         return {"inspections": inspections.list()}
@@ -255,6 +269,10 @@ def create_app(database: Path = ROOT / "workspace" / "jobs.db", client: Optional
     @app.post("/api/inspections/{job_id}/readings")
     def confirm(job_id: str, body: Readings):
         return inspections.confirm(job_id, body.model_dump())
+
+    @app.post("/api/inspections/{job_id}/columns")
+    def map_columns(job_id: str, body: Columns):
+        return inspections.map_columns(job_id, body.mapping, body.version)
 
     @app.post("/api/inspections/{job_id}/again")
     def again(job_id: str, body: Again):

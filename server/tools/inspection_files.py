@@ -18,6 +18,7 @@ from openpyxl.utils import get_column_letter
 from server.corrosion import DAYS_IN_YEAR
 from server.note import BASIS, RATE_PLACES, SECTIONS, life_text, rate_text
 from server.readings import HEADER, ROW
+from server.typed import FIELDS
 from server.tools.checks import METHOD_LABEL, TO_BE_FILLED, text
 from server.tools.docx_generator import DocxApprovalNoteGenerator
 from server.tools.excel_generator import put_text
@@ -27,6 +28,15 @@ NO_LIMIT = "No loss, so no limit"
 NO_STANDARD = "No standards are loaded in this app, so none are cited."
 CONFIRMED = {False: "The readings were confirmed by a person.",
              True: "The readings were confirmed automatically for a test. No person compared them with the scan."}
+
+
+def readings_source(view) -> str:
+    """Where the readings came from and who confirmed them. A typed sheet or CSV was read by plain code, never by a model."""
+    if view.get("source") != "typed":
+        return CONFIRMED[view["confirmed_by_test"]]
+    if view["confirmed_by_test"]:
+        return f"Readings taken from {view['title']}, typed or exported, and confirmed automatically for a test. No person checked them."
+    return f"Readings taken from {view['title']}, typed or exported, checked and confirmed by a person."
 
 
 def by_whom(automatic: bool) -> str:
@@ -83,7 +93,8 @@ def make_note(folder, view, words, extras, approved) -> Path:
         organisation=header["organisation"], department=extras["department"], ref_no=extras["ref_no"],
         background=words["background"], findings_text=words["findings"], findings_table_data=readings,
         calculations_text=method, calculation_table_data=results,
-        references=f"Source of the readings: {view['title']}, SHA-256 {upload['sha256']}. {CONFIRMED[view['confirmed_by_test']]} {NO_STANDARD} "
+        references=(f"{readings_source(view)} SHA-256 of the file: {upload['sha256']}. " if view.get("source") == "typed" else
+                    f"Source of the readings: {view['title']}, SHA-256 {upload['sha256']}. {CONFIRMED[view['confirmed_by_test']]} ") + f"{NO_STANDARD} "
                    f"The department, file number, cost and names, where given, were filled in {by_whom(view['approved_by_test'])} and not checked by the app.",
         financial_implication=extras["cost"], recommendation=words["request"],
         approvers=[{"role": role, "name": extras[name]} for name, role in
@@ -172,7 +183,7 @@ def make_workbook(path: Path, view, approved) -> Path:
     facts = [*((name, header[field]) for field, name in HEADER.items()), ("Nominal thickness applies from", view["start_date"]),
              (f"Points left out {by_whom(view['confirmed_by_test'])}", left_out_text(view) or "None"), (f"Flags answered {by_whom(view['confirmed_by_test'])}", "\n".join(flag_answers(view)) or "None"),
              ("Source file", view["title"]), ("Source SHA-256", view["upload"]["sha256"]),
-             ("Confirmation", CONFIRMED[view["confirmed_by_test"]]),
+             ("Confirmation", readings_source(view)),
              ("Made automatically for a test" if view["approved_by_test"] else "Approved in the app", f"{approved:%Y-%m-%d %H:%M}"), ("Standards", NO_STANDARD)]
     for r, (name, value) in enumerate(facts, 3):
         put_text(about.cell(r, 1), name).font = bold
@@ -189,9 +200,12 @@ def make_log(path: Path, job, view, words, extras, approved, made: List[Path]) -
     show = lambda value: "(empty)" if value in (None, "") else str(value)
     lines = ["EVIDENCE LOG", "", f"Job: {job['title']} ({job['id']})", 
              f"{'Approved automatically for a test' if view['approved_by_test'] else 'Approved in the app'}: {approved.isoformat(timespec='seconds')}",
-             CONFIRMED[view["confirmed_by_test"]] + (" No person approved the note." if view["approved_by_test"] else ""), METHOD_LABEL + ".", NO_STANDARD, "Network traffic was not measured by this app.", ""]
+             readings_source(view) + (" No person approved the note." if view["approved_by_test"] else ""), METHOD_LABEL + ".", NO_STANDARD, "Network traffic was not measured by this app.", ""]
     upload = view["upload"]
-    lines += ["SOURCE", f"  File kept unchanged: {upload['name']}, {upload['size']} bytes", f"  SHA-256: {upload['sha256']}", "", "STEPS (times are in UTC)"]
+    lines += ["SOURCE", f"  File kept unchanged: {upload['name']}, {upload['size']} bytes", f"  SHA-256: {upload['sha256']}"]
+    if view.get("source") == "typed":
+        lines += [f"  Uploaded as: {view['title']}, a typed sheet or a gauge's export. No model read it."]
+    lines += ["", "STEPS (times are in UTC)"]
     for step in job["steps"]:
         took = ""
         if step["finished"]:
@@ -204,6 +218,18 @@ def make_log(path: Path, job, view, words, extras, approved, made: List[Path]) -
             lines.append(f"      {step['error']}")
         details = step["details"]
         who = by_whom(bool(details.get("automated")))
+        if step["name"] == "read" and details.get("reader") and step["state"] == "done":
+            lines.append(f"      Read by {details['reader']}. No model read this file.")
+            lines += [f"      Note: {one}" for one in details.get("notes", [])]
+            if details.get("columns") and details.get("certain"):
+                lines.append("      Columns known by their headings: " + "; ".join(
+                    f"{c['heading'] or 'no heading'} -> {FIELDS.get(c['match'], c['match'])}" for c in details["columns"]))
+            elif details.get("columns"):
+                lines.append("      Not every column could be matched for certain, so a person was asked. Headings found: "
+                             + "; ".join(c["heading"] or "no heading" for c in details["columns"]))
+        if step["name"] == "map":
+            lines += [f"      Column chosen {who}: column {c['column'] + 1}, {c['heading'] or 'no heading'} -> "
+                      f"{FIELDS.get(c['field'], 'not used')}" for c in json.loads(step["input"])]
         if step["name"] == "check" and step["state"] == "done":
             lines += [f"      Flag: {(f['point_id'] + ': ') if f['point_id'] else ''}{f['text']}" for f in details["flags"]]
             for doubt in details["doubts"]:
@@ -213,6 +239,10 @@ def make_log(path: Path, job, view, words, extras, approved, made: List[Path]) -
         if step["name"] == "confirm":
             answer = json.loads(step["input"])
             for change in answer["changes"]:
+                if change.get("deleted"):
+                    held = ", ".join(f"{ROW[field].lower()} {show(value)}" for field, value in change["old"].items() if field in ROW)
+                    lines.append(f"      Row deleted {who}: row {change['row'] + 1}, which held {held}")
+                    continue
                 name = {**HEADER, **ROW, "start_date": "Nominal thickness applies from"}[change["field"]]
                 lines.append(f"      Changed {who}: {change['point'] or 'heading'}, {name}: {show(change['old'])} -> {show(change['new'])}"
                              + (f" (the suggestion of {change['suggested_by']}, the only reader that saw a value)" if change.get("suggested_by") else ""))

@@ -1,11 +1,15 @@
-// The inspection job: upload, confirm the readings beside the scan, then approve the note.
+// The inspection job: upload, confirm the readings beside the scan (or from a typed sheet or CSV), then approve the note.
 // The server decides every step. Text from a scan or a model is always added as text, never as HTML.
 
 const HEADING = { equipment_tag: 'Equipment tag', equipment_type: 'Equipment type', unit: 'Unit', previous_date: 'Previous inspection date', current_date: 'Current inspection date', required_thickness: 'Required minimum thickness', material: 'Material', organisation: 'Organisation' };
 const COLUMNS = { point_id: 'Point', location: 'Location', nominal: 'Nominal', previous: 'Previous', current: 'Current', printed_loss: 'Loss' };
 const WORDS = { background: 'Background', findings: 'Findings', request: 'Approval sought' };
 const EXTRAS = { department: 'Department', ref_no: 'Reference file number', cost: 'Cost and shutdown impact', prepared_by: 'Prepared by', reviewed_by: 'Reviewed by', approved_by: 'Approved by' };
-const STEPS = { upload: 'Keep the original file', read: 'Read the scan', check: 'Check the readings', confirm: 'Your answers', calculate: 'Calculate', draft: 'Write the note', 'check draft': 'Check the note', edit: 'Check the words again', approve: 'Your approval', reject: 'Your rejection', files: 'Make the files' };
+const STEPS = { upload: 'Keep the original file', read: 'Read the scan', map: 'Your choice of columns', check: 'Check the readings', confirm: 'Your answers', calculate: 'Calculate', draft: 'Write the note', 'check draft': 'Check the note', edit: 'Check the words again', approve: 'Your approval', reject: 'Your rejection', files: 'Make the files' };
+
+// What a column of a CSV may hold. The server keeps the same list and refuses anything else.
+const FIELDS = { point_id: 'Point', location: 'Location', nominal: 'Nominal', previous: 'Previous reading', current: 'Current reading', printed_loss: 'Loss', unit: 'Unit', current_date: 'Date of the reading', previous_date: 'Previous inspection date', equipment_tag: 'Equipment tag', required_thickness: 'Required minimum thickness', equipment_type: 'Equipment type', material: 'Material', organisation: 'Organisation' };
+const typedJob = () => job && job.source === 'typed';
 
 const AUTOMATED_STEPS = { confirm: 'Answers given automatically', approve: 'Approved automatically for a test', reject: 'Rejected automatically for a test' };
 const AUTOMATED = 'This is an automated test. No person confirms or approves anything here, and the files say so.';
@@ -86,9 +90,14 @@ function newJob() {
   const label = element('label', 'upload');
   const input = element('input');
   input.type = 'file';
-  input.accept = '.png,.jpg,.jpeg,.pdf,image/png,image/jpeg,application/pdf';
+  input.accept = '.png,.jpg,.jpeg,.pdf,.xlsx,.csv,image/png,image/jpeg,application/pdf,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
   label.append(element('span', 'empty-title', 'Choose an inspection sheet'), input);
-  box.append(label, element('p', '', 'One page, as PNG, JPG or PDF, up to 20 MB. The original is kept unchanged on this computer.'));
+  const blank = element('a', '', 'Download the blank Excel template');
+  blank.href = '/api/inspections/template.xlsx';
+  blank.download = 'inspection_template.xlsx';
+  const typedNote = element('p', '', 'Or a typed sheet: the Excel template filled in (.xlsx), or a CSV exported by a thickness gauge with a row of headings. Plain code reads these, not a model. ');
+  typedNote.append(blank, '.');
+  box.append(label, element('p', '', 'A scan of one page, as PNG, JPG or PDF, up to 20 MB. The original is kept unchanged on this computer.'), typedNote);
   input.addEventListener('change', () => { if (input.files[0]) upload(input.files[0], input); });
   $('job-body').replaceChildren(box);
   markOpenJob();
@@ -151,13 +160,15 @@ function showJob(found) {
   if (found.busy) {
     body.replaceChildren(
       element('p', 'waiting', found.phase === 'reading' ? 'Reading the scan with two models, one after the other. This takes about two minutes.' : 'Writing the note. Code puts the numbers in and checks every one.'),
-      button('Stop', (b) => stopJob(b)), stepList(found), scanPicture());
+      button('Stop', (b) => stopJob(b)), stepList(found), ...(typedJob() ? [] : [scanPicture()]));
     watchJob(view);
     return;
   }
   const screens = {
-    confirm: confirmScreen, approve: approveScreen, ask: askScreen, done: doneScreen,
-    read_failed: () => [element('p', '', 'The scan was not read, so there is nothing to confirm.'), button('Read it again', (b) => act('again', {}, b), 'primary'), stepList(found), scanPicture()],
+    confirm: confirmScreen, approve: approveScreen, ask: askScreen, done: doneScreen, map: mapScreen,
+    read_failed: () => typedJob()
+      ? [element('p', '', 'The file was not read, so there is nothing to confirm. Upload it again.'), stepList(found)]
+      : [element('p', '', 'The scan was not read, so there is nothing to confirm.'), button('Read it again', (b) => act('again', {}, b), 'primary'), stepList(found), scanPicture()],
     rejected: () => [element('p', '', found.rejected_by_test ? 'This note was rejected automatically for a test. No files were made.' : 'You rejected this note. No files were made.'), button('Write a new draft', (b) => act('again', {}, b), 'primary'), button('Change the readings', changeReadings), stepList(found)],
   };
   body.replaceChildren(...screens[found.phase]());
@@ -187,9 +198,10 @@ function stepList(found) {
   const list = element('ul', 'rows');
   for (const step of found.steps) {
     const end = step.finished ? Date.parse(step.finished) : Date.now();
-    const person = ['confirm', 'approve', 'reject', 'edit'].includes(step.name);
+    const person = ['confirm', 'approve', 'reject', 'edit', 'map'].includes(step.name);
     const took = person ? '' : `${((end - Date.parse(step.started)) / 1000).toFixed(1)} s`;
-    list.append(row((step.automated && AUTOMATED_STEPS[step.name]) || STEPS[step.name] || step.name, [step.model, took, step.error].filter(Boolean).join('. '),
+    const name = step.name === 'read' && typedJob() ? 'Read the file with plain code' : STEPS[step.name];
+    list.append(row((step.automated && AUTOMATED_STEPS[step.name]) || name || step.name, [step.model, took, step.error].filter(Boolean).join('. '),
       { running: 'Working', done: 'Done', stopped: step.name === 'confirm' ? 'Needs answers' : 'Stopped', failed: 'Not passed' }[step.state], step.state === 'done'));
   }
   box.append(list);
@@ -201,26 +213,61 @@ function changeReadings() {
   $('job-body').replaceChildren(...confirmScreen());
 }
 
+// Column screen, for a CSV whose columns are not all known for certain. Nothing is chosen for a person.
+
+function mapScreen() {
+  const chosen = {};
+  const box = element('div', 'values');
+  if (job.automating) box.append(element('p', 'warn', AUTOMATED));
+  box.append(element('p', 'note', 'Plain code read this CSV, but could not tell for certain what every column holds. Say what each column is, or that it is not used. Columns whose heading the app knows are filled in for you; check them too.'));
+  const wrap = element('div', 'table-box');
+  const table = element('table');
+  const head = element('tr');
+  for (const name of ['Column', 'Heading in the file', 'First values', 'It holds']) head.append(element('th', '', name));
+  table.append(head);
+  for (const column of job.columns) {
+    const line = element('tr');
+    const pick = element('select');
+    pick.setAttribute('aria-label', `What column ${column.column + 1} holds`);
+    pick.append(new Option('Choose…', ''));
+    for (const [field, name] of Object.entries(FIELDS)) pick.append(new Option(name, field));
+    pick.append(new Option('Not used', 'not_used'));
+    pick.value = column.match || '';
+    if (column.match) chosen[column.column] = column.match;
+    pick.addEventListener('change', () => { if (pick.value) chosen[column.column] = pick.value; else delete chosen[column.column]; });
+    line.append(element('td', '', String(column.column + 1)), element('td', '', column.heading || '(no heading)'), element('td', '', column.examples.join(', ')));
+    const cell = element('td');
+    cell.append(pick);
+    line.append(cell);
+    table.append(line);
+  }
+  wrap.append(table);
+  box.append(wrap, button('Use these columns', (b) => act('columns', { mapping: chosen }, b), 'primary'));
+  return [box, stepList(job)];
+}
+
 // Confirm screen
 
 function confirmScreen() {
   form = {
     sheet: JSON.parse(JSON.stringify(job.sheet)), start_date: job.start_date || '', left_out: { ...job.left_out },
-    accepted: { ...job.accepted }, checked: new Set(job.checked),
+    accepted: { ...job.accepted }, checked: new Set(job.checked), deleted: new Set(),
   };
-  const side = element('div', 'beside');
+  const side = element('div', typedJob() ? '' : 'beside');
   const values = element('div', 'values');
-  side.append(scanPicture(), values);
+  side.append(...(typedJob() ? [] : [scanPicture()]), values);
   if (job.automating) values.append(element('p', 'warn', AUTOMATED));
+  if (typedJob()) values.append(element('p', 'note', `Plain code read these values from ${job.title}. No model read it. Change any value, add or delete rows, or rename points. Every change is kept in the evidence log with the old and the new value.`));
   for (const note of job.notes) values.append(element('p', 'warn', note));
   const questions = questionList();
+  const against = typedJob() ? 'your file' : 'the scan';
   if (questions.length) {
-    values.append(element('h3', '', 'Check these first'), element('p', 'note', 'Compare each one with the scan. Nothing is calculated until every one has an answer.'), ...questions);
+    values.append(element('h3', '', 'Check these first'), element('p', 'note', `Compare each one with ${against}. Nothing is calculated until every one has an answer.`), ...questions);
   } else {
-    values.append(element('p', 'note', 'Both readers agree on every value, and the checks found nothing odd. Compare the table with the scan before you confirm.'));
+    values.append(element('p', 'note', typedJob() ? 'The checks found nothing odd. Compare the table with your file before you confirm.' : 'Both readers agree on every value, and the checks found nothing odd. Compare the table with the scan before you confirm.'));
   }
   values.append(element('h3', '', 'All readings'), headingTable(), readingTable(), startDate());
-  const done = button('Confirm readings and calculate', (b) => act('readings', { ...form, start_date: form.start_date || null, checked: [...form.checked] }, b), 'primary');
+  const done = button('Confirm readings and calculate', (b) => act('readings', { ...form, start_date: form.start_date || null, checked: [...form.checked], deleted: [...form.deleted] }, b), 'primary');
   values.append(done);
   return [side, stepList(job)];
 }
@@ -334,10 +381,10 @@ function readingTable() {
   const wrap = element('div', 'table-box');
   const table = element('table');
   const head = element('tr');
-  for (const name of [...Object.values(COLUMNS), 'Leave out, and why']) head.append(element('th', '', name));
+  for (const name of [...Object.values(COLUMNS), 'Leave out, and why', ...(typedJob() ? ['Delete'] : [])]) head.append(element('th', '', name));
   table.append(head);
   form.sheet.rows.forEach((_, n) => table.append(readingRow(n)));
-  wrap.append(table, button('Add a row the app missed', () => {
+  wrap.append(table, button(typedJob() ? 'Add a row' : 'Add a row the app missed', () => {
     form.sheet.rows.push(Object.fromEntries(Object.keys(COLUMNS).map((field) => [field, null])));
     table.append(readingRow(form.sheet.rows.length - 1));
   }));
@@ -368,6 +415,21 @@ function readingRow(n) {
   });
   cell.append(box, reason);
   line.append(cell);
+  if (typedJob()) {
+    // A deleted row is still shown, struck through, until the answers are sent. The log keeps what it held.
+    const gone = element('td', 'leave');
+    const remove = element('input');
+    remove.type = 'checkbox';
+    remove.checked = form.deleted.has(n);
+    remove.setAttribute('aria-label', `Delete row ${n + 1}`);
+    remove.addEventListener('change', () => {
+      if (remove.checked) { form.deleted.add(n); box.checked = false; reason.hidden = true; delete form.left_out[n]; } else form.deleted.delete(n);
+      box.disabled = remove.checked;
+      line.classList.toggle('deleted', remove.checked);
+    });
+    gone.append(remove);
+    line.append(gone);
+  }
   return line;
 }
 

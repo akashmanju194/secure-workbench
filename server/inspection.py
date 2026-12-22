@@ -1,6 +1,8 @@
-"""The inspection job: a scan becomes a checked note, in fixed steps.
+"""The inspection job: a scan, a typed sheet or a gauge's CSV becomes a checked note, in fixed steps.
 
 upload, read, check, confirm, calculate, draft, check the draft, approve, make the files.
+A scan is read by two models. A typed sheet or a CSV is read by plain code (server/typed.py), and a
+person may first have to say what each column holds. Every step after reading is the same.
 A person confirms the readings and approves the note. Every step is in the job record
 and is never changed afterwards, so where a job stands is worked out from its steps.
 """
@@ -12,7 +14,7 @@ import threading
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional
 
-from server import note, reader
+from server import note, reader, typed
 from server.chat import Busy
 from server.corrosion import CannotCalculate, day
 from server.jobs import JobRecord, NotFound
@@ -59,7 +61,10 @@ class Inspections:
 
     def create(self, data: bytes, name: str) -> str:
         """Keeps the original file unchanged and begins to read it. Raises BadScan if it cannot be used."""
-        name = (tidy(Path(name.replace("\\", "/")).name) or "scan")[:MAX_TEXT]
+        whole = Path(name.replace("\\", "/")).name
+        name = (tidy(whole) or "scan")[:MAX_TEXT]
+        if typed.is_typed(data):
+            return self._create_typed(data, whole, name)
         self._take_turn()
         job_id = None
         try:
@@ -84,11 +89,76 @@ class Inspections:
             raise
         return job_id
 
+    def _create_typed(self, data: bytes, whole: str, name: str) -> str:
+        """A typed sheet or a CSV. Plain code reads it at once, so no model and no turn are needed. Raises BadSheet."""
+        found = typed.read(data, whole)  # Before anything is kept, so a refused file leaves nothing behind.
+        with self._lock:
+            job_id = self.record.add_job("inspection", name)
+            try:
+                step = self.record.start_step(job_id, "upload", input=name)
+                place = self.folder / job_id
+                place.mkdir(parents=True, mode=0o700)
+                original = place / f"original.{found['kind']}"
+                original.write_bytes(data)
+                os.chmod(original, 0o400)  # Nothing in the app writes to it again.
+                self.record.add_file(step, "input", original)
+                self.record.end_step(step, "done", details={"source": "typed", "kind": found["kind"]})
+                step = self.record.start_step(job_id, "read")
+                self.record.end_step(step, "done", details={
+                    "reader": typed.READER[found["kind"]], "kind": found["kind"], "columns": found["columns"], "certain": found["certain"],
+                    "mapping": found.get("mapping"), "notes": found["notes"], "sheet": found["sheet"]})
+                if found["sheet"] is not None:  # Otherwise a person says what each column holds first.
+                    self._check_typed(job_id, found)
+            except BaseException:
+                self.record.delete_job(job_id)
+                self._remove_folder(job_id)
+                raise
+        return job_id
+
+    def map_columns(self, job_id: str, mapping: Dict[str, str], version: Optional[int]) -> Dict[str, Any]:
+        """A person says what each column of a CSV holds, or that it is not used. Nothing is guessed."""
+        with self._lock:
+            now = self._current(job_id, version)
+            if now["phase"] != "map":
+                raise Refused("The columns cannot be chosen at this step.")
+            try:
+                chosen = {int(n): field for n, field in mapping.items()}
+            except (TypeError, ValueError):
+                raise Refused("Say what every column holds, or that it is not used.") from None
+            data = (self.folder / job_id / f"original.{now['file_kind']}").read_bytes()
+            try:
+                found = typed.read_csv(data, chosen)
+            except typed.BadSheet as problem:
+                raise Refused(str(problem)) from None
+            columns = {c["column"]: c["heading"] for c in now["columns"]}
+            step = self.record.start_step(job_id, "map", input=json.dumps(
+                [{"column": n, "heading": columns.get(n), "field": field} for n, field in sorted(chosen.items())], ensure_ascii=False))
+            self.record.end_step(step, "done", details={"mapping": found["mapping"], "automated": self.automated})
+            self._check_typed(job_id, found)
+        return self.view(job_id)
+
+    def _check_typed(self, job_id: str, found: Dict[str, Any]) -> None:
+        """The same checks as for a scan, on what plain code read."""
+        step = self.record.start_step(job_id, "check")
+        try:
+            sheet = clean(found["sheet"], keep=len(found["sheet"]["rows"]))  # Every row stays, even an empty one, to be flagged.
+            limit = limits()
+            flags = check(sheet, limit)
+            if orders := list(dict.fromkeys(instructions_in("\n".join(found["texts"])))):
+                flags.insert(0, make_flag("instruction_in_scan", None, None, None, "The file holds text that looks like an instruction to the app. "
+                                          "It was not followed. Compare every value with your file. The text: " + " / ".join(orders)[:600], False))
+            self.record.end_step(step, "done", details={"sheet": sheet, "doubts": [], "flags": flags, "notes": found["notes"], "limits": limit,
+                                                        "readers": []})
+        except Exception:
+            self.record.end_step(step, "failed", error="The app had an unexpected problem while checking the readings.")
+            raise
+
     def confirm(self, job_id: str, answer: Dict[str, Any]) -> Dict[str, Any]:
         """Records a person's corrections and answers. Goes on only when nothing is left open.
 
         answer holds the whole sheet, start_date, left_out {row: reason}, accepted {key of a flag: reason},
         checked [keys of doubtful values compared with the scan] and the version of the job that was on screen.
+        For a typed sheet it may also hold deleted [rows]. Each row is still sent, and the deletion is recorded with its values.
         """
         with self._lock:
             now = self._current(job_id, answer.get("version"))
@@ -96,15 +166,28 @@ class Inspections:
                 raise Refused("The readings cannot be changed at this step.")
             before, sent = now["sheet"], self._sheet_from(answer)
             rows = list(sent["rows"])
+            deleted = self._deleted(now, answer, len(rows))
             while len(rows) > len(before["rows"]) and not any(tidy(v) for v in rows[-1].values()):
                 rows.pop()  # An empty row added at the end and never filled in.
+                deleted.discard(len(rows))
             sheet = clean({"header": sent["header"], "rows": rows}, keep=len(rows))
             if len(rows) < len(before["rows"]):
-                raise Refused("A row cannot be removed. Leave the point out instead, with a reason.")
+                raise Refused("A row cannot be removed. Leave the point out instead, with a reason." if now["source"] != "typed"
+                              else "Every row must be sent. Mark a row as deleted instead.")
             start = tidy(answer.get("start_date"))
             left_out = {str(n): tidy(reason) or "" for n, reason in (answer.get("left_out") or {}).items()}
             if any(n not in map(str, range(len(rows))) for n in left_out):
                 raise Refused("That point does not exist.")
+            changes = self._changes(before, sheet, start, now["start_date"])
+            if deleted:
+                if any(int(n) in deleted for n in left_out):
+                    raise Refused("A row cannot be both deleted and left out. Choose one.")
+                changes = [c for c in changes if c["row"] not in deleted] + [
+                    {"row": n, "point": before["rows"][n]["point_id"], "field": "row", "old": before["rows"][n], "new": None, "deleted": True}
+                    for n in sorted(deleted) if n < len(before["rows"])]
+                kept = [n for n in range(len(rows)) if n not in deleted]
+                sheet = {"header": sheet["header"], "rows": [sheet["rows"][n] for n in kept]}
+                left_out = {str(kept.index(int(n))): reason for n, reason in left_out.items()}
             limit = limits()
             flags = self._flags(now, sheet, start, left_out, limit)
             # An answer counts only for a flag that is raised now, with these same values.
@@ -112,14 +195,13 @@ class Inspections:
             accepted = {k: (tidy(v) or "")[:300] for k, v in (answer.get("accepted") or {}).items() if k in keys}
             checked = [k for k in dict.fromkeys(answer.get("checked") or []) if k in doubtful]
             still = self._open_questions(now, sheet, flags, left_out, accepted, checked)
-            changes = self._changes(before, sheet, start, now["start_date"])
             for change in changes:
                 change["suggested_by"] = self._suggested_by(now, change, sheet["header"]["unit"])
             self._take_turn()
             working = False
             try:
                 step = self.record.start_step(job_id, "confirm", input=json.dumps(
-                    {"changes": changes, "left_out": left_out, "accepted": accepted, "checked": checked}, ensure_ascii=False))
+                    {"changes": changes, "left_out": left_out, "accepted": accepted, "checked": checked, **({"deleted": sorted(deleted)} if deleted else {})}, ensure_ascii=False))
                 self.record.end_step(step, "stopped" if still else "done", details={
                     "sheet": sheet, "start_date": start, "left_out": left_out, "accepted": accepted, "checked": checked,
                     "flags": flags, "open": still, "limits": limit, "automated": self.automated},
@@ -144,6 +226,8 @@ class Inspections:
         """Repeats the step that failed: the reading, or the draft."""
         with self._lock:
             now = self._current(job_id, version)
+            if now["source"] == "typed" and now["phase"] == "read_failed":
+                raise Refused("A typed sheet is read by plain code, so reading it again gives the same result. Upload the file again.")
             work = {"read_failed": self._read, "ask": self._draft, "rejected": self._draft}.get(now["phase"])
             if not work:
                 raise Refused("There is nothing to try again at this step.")
@@ -220,7 +304,8 @@ class Inspections:
         return self.record.list_jobs("inspection")
 
     def picture(self, job_id: str) -> Path:
-        self._job(job_id)
+        if self.view(job_id)["source"] == "typed":
+            raise NotFound("A typed sheet has no scan to show.")
         return self.folder / job_id / "view.png"
 
     def file(self, job_id: str, file_id: int) -> Path:
@@ -265,13 +350,22 @@ class Inspections:
                 "doubts": [], "flags": [], "open": [], "notes": [], "start_date": None, "left_out": {}, "accepted": {},
                 "checked": [], "results": None, "words": None, "problems": [], "extras": {}, "files": [],
                 "read_sheet": None, "limits": None, "readers": [], "automated": False, "confirmed_by_test": False, "approved_by_test": False,
-                "rejected_by_test": False, "automating": self.automated}  # automating: whether the next answer, still to come, is automatic.
+                "rejected_by_test": False, "automating": self.automated,  # automating: whether the next answer, still to come, is automatic.
+                "source": "scan", "file_kind": None, "columns": None, "mapping": None, "certain": None}
             for step in job["steps"]:
                 done, details = step["state"] == "done", step["details"]
                 name = step["name"]
                 now["automated"] = now["automated"] or bool(details.get("automated"))
-                if name == "read":
+                if name == "upload":
+                    now.update(source=details.get("source", "scan"), file_kind=details.get("kind"))
+                elif name == "read":
                     now.update(phase="read_failed", message=None if done else step["error"])
+                    if done and details.get("reader") in typed.READER.values():
+                        now.update(columns=details["columns"], mapping=details["mapping"], certain=details["certain"])
+                        if details["sheet"] is None:
+                            now["phase"] = "map"
+                elif name == "map":
+                    now.update(mapping=details.get("mapping"), phase="read_failed")
                 elif name == "check":
                     now.update(phase="confirm" if done else "read_failed", message=step["error"])
                     if done:
@@ -332,6 +426,18 @@ class Inspections:
                 or any(not isinstance(row, dict) for row in sheet["rows"])):
             raise Refused("The readings were not sent in full.")
         return sheet
+
+    @staticmethod
+    def _deleted(now, answer, count: int) -> set:
+        """The rows a person deleted. Only a typed sheet's rows may be deleted: a scan's row is left out, with a reason."""
+        deleted = answer.get("deleted") or []
+        if not deleted:
+            return set()
+        if now["source"] != "typed":
+            raise Refused("A row cannot be removed. Leave the point out instead, with a reason.")
+        if not isinstance(deleted, list) or any(isinstance(n, bool) or not isinstance(n, int) or not 0 <= n < count for n in deleted):
+            raise Refused("That row does not exist.")
+        return set(deleted)
 
     @staticmethod
     def _changes(before, sheet, start, old_start) -> List[Dict[str, Any]]:

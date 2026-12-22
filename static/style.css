@@ -254,3 +254,6 @@ a { color: var(--accent); }
 .attempts { margin-top: 12px; }
 .attempts li { align-items: flex-start; }
 #challenge-result > p, #proof > p { margin-top: 8px; }
+
+/* A row of a typed sheet marked for deletion. */
+tr.deleted input:not([type=checkbox]) { text-decoration: line-through; opacity: 0.6; }
