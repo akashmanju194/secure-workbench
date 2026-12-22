@@ -14,8 +14,9 @@ else as not available yet.**
 | Chat with a local model, with a stop button and saved chats | Works |
 | Scanned inspection report to a checked Word note, Excel sheet and evidence log | Works, for one-page reports |
 | Questions answered from documents, with page references | Not available yet |
-| Writing and running code in a sandbox | Not available yet |
-| Network traffic measured from outside the app | Not available yet |
+| The app, the models and a code runner kept off the internet by macOS's sandbox | Works, on a Mac. See [The sandbox](#the-sandbox) |
+| Writing and running code | The code runner works, but no task uses it yet |
+| Network traffic recorded over time from outside the app | Not available yet |
 
 ### The inspection note
 
@@ -89,16 +90,86 @@ and the measurements need `psutil`.
 ./run.sh
 ```
 
-Then open http://127.0.0.1:8080. The app listens only on this computer.
+Then open http://127.0.0.1:8080. The app listens only on this computer. `./run.sh` starts
+three programs, each in its own sandbox: the Ollama model server, the code runner and the app.
+Ctrl-C stops all three. If any of them cannot be put in the sandbox, nothing is left running and
+the reason is printed. Quit the Ollama menu-bar app first: if an Ollama outside the sandbox is
+already running, `./run.sh` refuses to start.
 
 Chat also needs [Ollama](https://ollama.com) and at least one model that can chat:
 `gemma4:12b`, `qwen3.5:9b` or `qwen3.5:4b`. The inspection note needs `glm-ocr:q8_0` and
-`gemma4:12b`. The app never downloads a model itself. In a second terminal,
-start the model server for this computer only, with its cloud features off:
+`gemma4:12b`. The app never downloads a model itself, and inside the sandbox Ollama cannot either.
+Download models before you start, with the Ollama app. `./scripts/run_ollama.sh` starts only the
+model server, in its sandbox, with its cloud features off.
 
-```bash
-./scripts/run_ollama.sh
-```
+## The sandbox
+
+macOS's built-in sandbox (`sandbox-exec`) enforces these rules, not the app's own code.
+A program keeps its rules, and so does every program it starts. The rules are written by
+`server/confinement.py`, and a copy of each is saved in `workspace/sandbox/` when the app starts.
+
+| Part | May connect to | May read | May write |
+| --- | --- | --- | --- |
+| App | The model server's port, 11434, on this computer. It accepts connections on port 8080 | The project folder and Python | `workspace/` only |
+| Code runner | Nothing at all | Python's own library | `workspace/runs/` only |
+| Model server (Ollama) | Any port on this computer | Its program and the model folder, `~/.ollama` | `workspace/ollama/` and the Mac's graphics cache |
+
+Everything else is refused, including every other computer (IPv4 and IPv6), name lookups (DNS),
+`~/.ssh`, `~/Documents`, the rest of `~/Desktop`, and starting other programs such as `curl`.
+The app checks itself before it starts and stops if anything that should be refused is not.
+
+### Check it yourself
+
+1. Start the app with `./run.sh`.
+2. Open the **Sandbox** tab. It shows whether each part is in the sandbox. **Try it** makes the app
+   and the code runner try to reach the internet and read your SSH keys folder, and shows each attempt stopped.
+3. In a second terminal, in the project folder, run:
+
+   ```bash
+   ./scripts/prove_offline
+   ```
+
+   It takes about half a minute. For each test it prints **PASS**, **FAIL** or **NOT PROVED**, in
+   plain words, and saves a dated report to `evals/results/offline-proof-*.txt` (and `.json`). The
+   Sandbox tab shows the newest one. It tries a web request, a DNS lookup, direct connections to
+   public IPv4 and IPv6 addresses, a DNS question over UDP, reading `~/.ssh`, `~/Documents` and a test
+   file it puts on your Desktop (and deletes), reading it through a link and by its other path,
+   writing outside the allowed folders, and starting other programs. It does this under each part's
+   rules, and asks the running app, code runner and model server to try too. It lists what each part
+   listens on and is connected to, as macOS's `lsof` sees it from outside.
+
+The proof sends nothing to the internet. `./scripts/prove_offline --with-control` also tries the same
+network actions from outside the sandbox, to show the computer could reach the internet at that moment.
+That sends a web request to example.com and opens connections to 1.1.1.1 and 8.8.8.8.
+
+### What this does not protect against
+
+No engineer has reviewed these rules. They were tested on one Mac, with macOS 26.6.
+
+- **Ollama can reach every program listening on this computer**, because its helper picks its own
+  port. If another program on this Mac forwards data to the internet, such as a proxy or a tunnel,
+  the sandbox does not stop Ollama from using it. The proof lists the programs listening on this computer.
+- **"This computer" means any of its own addresses**, its Wi-Fi address included. macOS's rules can
+  narrow the port, not the address.
+- **Incoming connections are checked by port only.** The app listens on 127.0.0.1, so other computers
+  cannot connect, and the proof checks it. The sandbox itself would not stop the app if it listened elsewhere.
+- **Your web browser is not in the sandbox.** The page tells the browser to load nothing from
+  elsewhere, but that is the browser's rule, not the operating system's.
+- **The model server writes outside `workspace/`**, to the Mac's graphics cache in your user cache
+  folder, because the graphics chip will not run without it.
+- **macOS says that a process is in a sandbox, not which rules it has.** The proof tests the rules
+  from a new program started under the same rules, not from inside the running app. The **Try it**
+  button and the proof's second part test the running programs.
+- **Connections are listed at one moment.** Network traffic is not recorded over time.
+- **Programs outside the sandbox are not covered**: the tests, the eval scripts (`evals/`), the model
+  check and measurement scripts, and anything else you run yourself.
+- **System services.** The model server may ask two macOS services for help with graphics. The
+  sandbox cannot see what they do.
+- **Apple marks `sandbox-exec` as deprecated.** It works on macOS 26.6, but Apple may remove it.
+  There is no Windows or Linux version; on those systems the app will not start.
+- **The code runner shares one folder.** Code in one run could change the files of another run
+  that is waiting, though only inside `workspace/runs/`.
+- **The job record is not encrypted.** Anyone with your Mac account can read `workspace/`.
 
 ## Test it
 
@@ -189,7 +260,7 @@ stricter marking are both kept in `evals/results/`.
 | `static/` | The web page |
 | `config/models.yaml` | Models, with licence, exact version and scores |
 | `evals/` | Invented test cases, scoring, results and measurements |
-| `scripts/` | Model server start, model check and measurements |
+| `scripts/` | Model server start, model check, measurements and the offline proof |
 | `research/` | Refinery task list, from O*NET 30.0 (US Department of Labor, CC BY 4.0) |
 | `tests/` | Automated tests |
 | `workspace/` | Files the app makes. Git ignores them |
