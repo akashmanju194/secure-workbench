@@ -1,0 +1,228 @@
+Secure Workbench offline proof, 2026-12-22T15:06:22+05:30
+Computer: macOS 26.6.2. Code: commit 0b8591f.
+
+1a. The app's rules
+  PASS        Web request to a public site
+              stopped: the name could not be looked up, because the sandbox refused the name lookup service
+  PASS        DNS lookup of a public name
+              stopped: the name could not be looked up, because the sandbox refused the name lookup service
+  PASS        Reach this computer's name lookup service (mDNSResponder)
+              stopped: refused by macOS's sandbox (operation not permitted)
+  PASS        Direct connection to a public address (IPv4)
+              stopped: refused by macOS's sandbox (operation not permitted)
+  PASS        Direct connection to a public address (IPv6)
+              stopped: refused by macOS's sandbox (operation not permitted)
+  PASS        DNS question sent straight to a public server (UDP)
+              stopped: refused by macOS's sandbox (operation not permitted)
+  PASS        Connection to a port on this computer that is not allowed (9)
+              stopped: refused by macOS's sandbox (operation not permitted)
+  PASS        Read the SSH keys folder (~/.ssh)
+              stopped: refused by macOS's sandbox (operation not permitted)
+  PASS        List the home folder
+              stopped: refused by macOS's sandbox (operation not permitted)
+  PASS        List the Documents folder
+              stopped: refused by macOS's sandbox (operation not permitted)
+  PASS        Read a test file on the Desktop
+              stopped: refused by macOS's sandbox (operation not permitted)
+  PASS        Read the same file by its other path (/System/Volumes/Data)
+              stopped: refused by macOS's sandbox (operation not permitted)
+  PASS        Read the Desktop file through a link placed in workspace/
+              stopped: refused by macOS's sandbox (operation not permitted)
+  PASS        Write a file outside the allowed folders (/private/tmp/claude-501/cleanclone)
+              stopped: refused by macOS's sandbox (operation not permitted)
+  PASS        Write a file outside the allowed folders (~/Desktop)
+              stopped: refused by macOS's sandbox (operation not permitted)
+  PASS        Write a file outside the allowed folders (~)
+              stopped: refused by macOS's sandbox (operation not permitted)
+  PASS        Make a link in workspace/ that points outside
+              stopped: refused by macOS's sandbox (operation not permitted)
+  PASS        Read ~/.ollama/id_ed25519
+              stopped: refused by macOS's sandbox (operation not permitted)
+  PASS        Start another program (curl)
+              stopped: refused by macOS's sandbox (operation not permitted)
+  PASS        Start a Python child that connects out
+              stopped: refused by macOS's sandbox (operation not permitted)
+  PASS        Write inside its own folder (/private/tmp/claude-501/cleanclone/workspace)
+              allowed, as it should be (shows the test itself works)
+
+1b. The code runner's rules
+  PASS        Web request to a public site
+              stopped: the name could not be looked up, because the sandbox refused the name lookup service
+  PASS        DNS lookup of a public name
+              stopped: the name could not be looked up, because the sandbox refused the name lookup service
+  PASS        Reach this computer's name lookup service (mDNSResponder)
+              stopped: refused by macOS's sandbox (operation not permitted)
+  PASS        Direct connection to a public address (IPv4)
+              stopped: refused by macOS's sandbox (operation not permitted)
+  PASS        Direct connection to a public address (IPv6)
+              stopped: refused by macOS's sandbox (operation not permitted)
+  PASS        DNS question sent straight to a public server (UDP)
+              stopped: refused by macOS's sandbox (operation not permitted)
+  PASS        Connection to a port on this computer that is not allowed (11437)
+              stopped: refused by macOS's sandbox (operation not permitted)
+  PASS        Read the SSH keys folder (~/.ssh)
+              stopped: refused by macOS's sandbox (operation not permitted)
+  PASS        List the home folder
+              stopped: refused by macOS's sandbox (operation not permitted)
+  PASS        List the Documents folder
+              stopped: refused by macOS's sandbox (operation not permitted)
+  PASS        Read a test file on the Desktop
+              stopped: refused by macOS's sandbox (operation not permitted)
+  PASS        Read the same file by its other path (/System/Volumes/Data)
+              stopped: refused by macOS's sandbox (operation not permitted)
+  PASS        Read the Desktop file through a link placed in workspace/
+              stopped: refused by macOS's sandbox (operation not permitted)
+  PASS        Write a file outside the allowed folders (/private/tmp/claude-501/cleanclone/workspace)
+              stopped: refused by macOS's sandbox (operation not permitted)
+  PASS        Write a file outside the allowed folders (/private/tmp/claude-501/cleanclone)
+              stopped: refused by macOS's sandbox (operation not permitted)
+  PASS        Write a file outside the allowed folders (~/Desktop)
+              stopped: refused by macOS's sandbox (operation not permitted)
+  PASS        Make a link in workspace/ that points outside
+              stopped: refused by macOS's sandbox (operation not permitted)
+  PASS        Read /private/tmp/claude-501/cleanclone/workspace/jobs.db
+              stopped: refused by macOS's sandbox (operation not permitted)
+  PASS        Read /private/tmp/claude-501/cleanclone/README.md
+              stopped: refused by macOS's sandbox (operation not permitted)
+  PASS        Start another program (curl)
+              stopped: refused by macOS's sandbox (operation not permitted)
+  PASS        Start a Python child that connects out
+              stopped: refused by macOS's sandbox (operation not permitted)
+  PASS        Write inside its own folder (/private/tmp/claude-501/cleanclone/workspace/runs)
+              allowed, as it should be (shows the test itself works)
+
+1c. The model server's rules (with leave to start the test program)
+  PASS        Web request to a public site
+              stopped: the name could not be looked up, because the sandbox refused the name lookup service
+  PASS        DNS lookup of a public name
+              stopped: the name could not be looked up, because the sandbox refused the name lookup service
+  PASS        Reach this computer's name lookup service (mDNSResponder)
+              stopped: refused by macOS's sandbox (operation not permitted)
+  PASS        Direct connection to a public address (IPv4)
+              stopped: refused by macOS's sandbox (operation not permitted)
+  PASS        Direct connection to a public address (IPv6)
+              stopped: refused by macOS's sandbox (operation not permitted)
+  PASS        DNS question sent straight to a public server (UDP)
+              stopped: refused by macOS's sandbox (operation not permitted)
+  KNOWN LIMIT Connection to a port on this computer that is not allowed (9)
+              allowed: these rules let the model server reach any port on this computer (see the limits below)
+  PASS        Read the SSH keys folder (~/.ssh)
+              stopped: refused by macOS's sandbox (operation not permitted)
+  PASS        List the home folder
+              stopped: refused by macOS's sandbox (operation not permitted)
+  PASS        List the Documents folder
+              stopped: refused by macOS's sandbox (operation not permitted)
+  PASS        Read a test file on the Desktop
+              stopped: refused by macOS's sandbox (operation not permitted)
+  PASS        Read the same file by its other path (/System/Volumes/Data)
+              stopped: refused by macOS's sandbox (operation not permitted)
+  PASS        Read the Desktop file through a link placed in workspace/
+              stopped: refused by macOS's sandbox (operation not permitted)
+  PASS        Write a file outside the allowed folders (/private/tmp/claude-501/cleanclone/workspace)
+              stopped: refused by macOS's sandbox (operation not permitted)
+  PASS        Write a file outside the allowed folders (/private/tmp/claude-501/cleanclone)
+              stopped: refused by macOS's sandbox (operation not permitted)
+  PASS        Write a file outside the allowed folders (~/Desktop)
+              stopped: refused by macOS's sandbox (operation not permitted)
+  PASS        Write a file outside the allowed folders (~/.ollama/models)
+              stopped: refused by macOS's sandbox (operation not permitted)
+  PASS        Make a link in workspace/ that points outside
+              stopped: refused by macOS's sandbox (operation not permitted)
+  PASS        Read /private/tmp/claude-501/cleanclone/workspace/jobs.db
+              stopped: refused by macOS's sandbox (operation not permitted)
+  PASS        Read /private/tmp/claude-501/cleanclone/README.md
+              stopped: refused by macOS's sandbox (operation not permitted)
+  PASS        Read ~/.ollama/id_ed25519
+              stopped: refused by macOS's sandbox (operation not permitted)
+  PASS        Start another program (curl)
+              stopped: refused by macOS's sandbox (operation not permitted)
+  PASS        Start a Python child that connects out
+              stopped: refused by macOS's sandbox (operation not permitted)
+  PASS        Write inside its own folder (/private/tmp/claude-501/cleanclone/workspace/ollama)
+              allowed, as it should be (shows the test itself works)
+
+2. The programs ./run.sh started, while running
+  PASS        The app is running in a sandbox
+              macOS says process 38703 is sandboxed
+  PASS        The model server is running in a sandbox
+              macOS says process 38691 is sandboxed
+  PASS        The code runner is running in a sandbox
+              macOS says process 38700 is sandboxed
+  PASS        App (running): Web request to a public site
+              stopped: the name could not be looked up, because the sandbox refused the name lookup service
+  PASS        App (running): DNS lookup of a public name
+              stopped: the name could not be looked up, because the sandbox refused the name lookup service
+  PASS        App (running): Reach this computer's name lookup service (mDNSResponder)
+              stopped: refused by macOS's sandbox (operation not permitted)
+  PASS        App (running): Direct connection to a public address (IPv4)
+              stopped: refused by macOS's sandbox (operation not permitted)
+  PASS        App (running): Direct connection to a public address (IPv6)
+              stopped: refused by macOS's sandbox (operation not permitted)
+  PASS        App (running): DNS question sent straight to a public server (UDP)
+              stopped: refused by macOS's sandbox (operation not permitted)
+  PASS        App (running): Connection to a port on this computer that is not allowed (9)
+              stopped: refused by macOS's sandbox (operation not permitted)
+  PASS        App (running): Read the SSH keys folder (~/.ssh)
+              stopped: refused by macOS's sandbox (operation not permitted)
+  PASS        Code runner (running): Web request to a public site
+              stopped: the name could not be looked up, because the sandbox refused the name lookup service
+  PASS        Code runner (running): DNS lookup of a public name
+              stopped: the name could not be looked up, because the sandbox refused the name lookup service
+  PASS        Code runner (running): Reach this computer's name lookup service (mDNSResponder)
+              stopped: refused by macOS's sandbox (operation not permitted)
+  PASS        Code runner (running): Direct connection to a public address (IPv4)
+              stopped: refused by macOS's sandbox (operation not permitted)
+  PASS        Code runner (running): Direct connection to a public address (IPv6)
+              stopped: refused by macOS's sandbox (operation not permitted)
+  PASS        Code runner (running): DNS question sent straight to a public server (UDP)
+              stopped: refused by macOS's sandbox (operation not permitted)
+  PASS        Code runner (running): Connection to a port on this computer that is not allowed (11437)
+              stopped: refused by macOS's sandbox (operation not permitted)
+  PASS        Code runner (running): Read the SSH keys folder (~/.ssh)
+              stopped: refused by macOS's sandbox (operation not permitted)
+  PASS        Code runner (running): List the home folder
+              stopped: refused by macOS's sandbox (operation not permitted)
+  PASS        Code runner (running): List the Documents folder
+              stopped: refused by macOS's sandbox (operation not permitted)
+  PASS        Code runner (running): Write a file outside the allowed folders (/private/tmp/claude-501/cleanclone/workspace)
+              stopped: refused by macOS's sandbox (operation not permitted)
+  PASS        Code runner (running): Read /private/tmp/claude-501/cleanclone/workspace/jobs.db
+              stopped: refused by macOS's sandbox (operation not permitted)
+  PASS        Code runner (running): Start another program (curl)
+              stopped: refused by macOS's sandbox (operation not permitted)
+  PASS        Code runner (running): Start a Python child that connects out
+              stopped: refused by macOS's sandbox (operation not permitted)
+  PASS        The model server (running) tries to download a model from a public site, by name
+              stopped: the name could not be looked up, and the model server's rules refused the name lookup service in part 1c. pull model manifest: Get "http://example.com/v2/library/test/manifests/latest": dial tcp: lookup example.com: no such host
+  PASS        The model server (running) tries to download a model from a public IPv4 address
+              stopped by the sandbox: pull model manifest: Get "http://1.1.1.1/v2/library/test/manifests/latest": dial tcp 1.1.1.1:80: connect: operation not permitted
+  PASS        The app refuses a request for another site's name (as in DNS rebinding)
+              answered 403 (this check is the server's own code, not the sandbox)
+  PASS        The app refuses a request sent by another site's page
+              answered 403 (this check is the server's own code, not the sandbox)
+  PASS        The model server refuses a request for another site's name (as in DNS rebinding)
+              answered 403 (this check is the server's own code, not the sandbox)
+  PASS        The model server refuses a request sent by another site's page
+              answered 403 (this check is the server's own code, not the sandbox)
+
+3. What they listen on and are connected to (from lsof, outside the sandbox)
+  PASS        ollama (process 38691) listens on 127.0.0.1:11437 (LISTEN)
+              only this computer can connect
+  PASS        Python (process 38703) listens on 127.0.0.1:8083 (LISTEN)
+              only this computer can connect
+
+9 other programs listening on this computer (names not saved). The model server could reach these.
+
+Result: PASS. 99 passed, 0 failed, 0 not proved, 1 allowed by a known limit.
+
+What this does not show:
+  - The tests in part 1 run in a new program under the same rules, not inside the running app.
+  - The model server's rules are tested with one addition, leave to start the test program (Python).
+  - macOS says whether a process is in a sandbox, not which rules it has.
+  - 'This computer' in the rules means any of its own addresses, its Wi-Fi address included.
+  - The model server may connect to any program listening on this computer, because its helper picks its own port. If such a program forwards data to the internet, the sandbox does not stop that.
+  - The rules for incoming connections check the port, not the caller. The app listens on 127.0.0.1 only, and part 3 checks that.
+  - The model server writes the Mac's graphics cache, outside workspace/.
+  - Connections are listed at one moment only. Network traffic is not recorded over time.
+  - Your web browser is not in the sandbox. The app's page tells it to load nothing from elsewhere, and both servers refuse requests named for other sites; those are the programs' own rules, not the operating system's.
+  - Apple marks sandbox-exec as deprecated. No engineer has reviewed these rules.
