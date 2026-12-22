@@ -71,8 +71,6 @@ def prepare() -> None:
         folder.mkdir(parents=True, exist_ok=True)
         if folder.is_symlink() or not folder.is_dir():
             raise NotConfined(f"{folder} is not a plain folder, so it is not used.")
-    for name in ["heartbeat"]:
-        (RUNS / name).unlink(missing_ok=True)
 
 
 def ollama_binary() -> Path:
@@ -166,6 +164,25 @@ def stop(child: Optional[subprocess.Popen]) -> None:
             child.wait()
 
 
+def watch(app: subprocess.Popen, others: Dict[str, Optional[subprocess.Popen]], state: Dict[str, Optional[int]],
+          every: float = 0.5) -> int:
+    """Waits for the app. A part that stops is collected at once and taken off the record.
+
+    Until its parent collects it, a stopped process still has its id, and macOS still calls it
+    sandboxed. Taken off the record, the app and the page treat it as stopped.
+    """
+    while app.poll() is None:
+        for name, child in list(others.items()):
+            if child is not None and child.poll() is not None:
+                say(f"The {'model server' if name == 'ollama' else 'code runner'} stopped (exit {child.returncode}). "
+                    "The app goes on without it. Start again with ./run.sh to bring it back.")
+                others[name] = None
+                state[name] = None
+                save_state(**state)
+        time.sleep(every)
+    return app.returncode
+
+
 def save_state(**pids) -> None:
     state = {name: pid for name, pid in pids.items() if pid}
     state["started"] = time.time()
@@ -199,6 +216,7 @@ def main(words: List[str]) -> int:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except OSError:
             raise NotConfined("Secure Workbench is already running from ./run.sh. Close it first.") from None
+        (RUNS / "heartbeat").unlink(missing_ok=True)  # Only once the lock shows no other copy is running.
         ollama = start_ollama(ollama_port)
         started += [ollama] if ollama else []
         ollama_pid = (listeners(ollama_port) or [None])[0]
@@ -209,11 +227,12 @@ def main(words: List[str]) -> int:
         pid = wait_for_listener(port, app)
         if pid is None or not confinement.is_sandboxed(pid):
             raise NotConfined("The app did not start in the sandbox, so it was stopped. The reason is above.")
-        save_state(app=pid, ollama=ollama_pid, runner=runner.pid)
+        state = {"app": pid, "ollama": ollama_pid, "runner": runner.pid}
+        save_state(**state)
         saved = True
         say(f"App: running in its sandbox (process {pid}). Open http://127.0.0.1:{port}")
         say("To check the sandbox yourself, run ./scripts/prove_offline in another terminal.")
-        return app.wait()
+        return watch(app, {"ollama": ollama, "runner": runner}, state)
     except NotConfined as problem:
         say(f"Secure Workbench did not start: {problem}")
         return 1

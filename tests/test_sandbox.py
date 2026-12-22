@@ -232,7 +232,7 @@ class Runner(unittest.TestCase):
 
     def test_code_cannot_reach_out_or_read_outside(self):
         for code in ["import socket; socket.create_connection(('1.1.1.1', 443), 3)",
-                     "import socket; socket.create_connection(('127.0.0.1', 11434), 3)",
+                     f"import socket; socket.create_connection(('127.0.0.1', {free_port()}), 3)",
                      f"open({str(self.runs.parent / 'private.txt')!r}).read()",
                      f"open({str(self.runs.parent / 'new.txt')!r}, 'w')",
                      f"import os; os.listdir({str(Path.home())!r})",
@@ -383,6 +383,33 @@ class Launcher(unittest.TestCase):
                 self.assertEqual(1, launch.main([]))
             start.assert_not_called()
             self.assertIn("already running", said.call_args.args[0])
+
+    def test_a_part_that_stops_is_collected_and_taken_off_the_record(self):
+        with tempfile.TemporaryDirectory() as folder:
+            folder = Path(folder)
+            ollama = subprocess.Popen([sys.executable, "-c", "pass"])
+            app = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(1.5)"])
+            state = {"app": app.pid, "ollama": ollama.pid, "runner": None}
+            with mock.patch.object(launch, "SANDBOX_DIR", folder), mock.patch("builtins.print") as said:
+                launch.save_state(**state)
+                self.assertEqual(0, launch.watch(app, {"ollama": ollama, "runner": None}, state, every=0.05))
+            self.assertEqual({"app": app.pid}, confinement.launcher_state(folder))
+            self.assertFalse(confinement.process_exists(ollama.pid))  # Collected, so no defunct entry is left.
+            self.assertIn("model server stopped", said.call_args_list[0].args[0])
+
+    def test_a_refused_second_launcher_leaves_the_heartbeat(self):
+        import fcntl
+        with tempfile.TemporaryDirectory() as folder:
+            folder = Path(folder)
+            (folder / "heartbeat").write_text("{}")
+            held = open(folder / "launch.lock", "a")
+            self.addCleanup(held.close)
+            fcntl.flock(held, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            with mock.patch.object(launch, "SANDBOX_DIR", folder), mock.patch.object(launch, "RUNS", folder), \
+                    mock.patch.object(launch, "WORKSPACE", folder / "ws"), mock.patch.object(launch, "LOGS", folder / "logs"), \
+                    mock.patch("builtins.print"):
+                self.assertEqual(1, launch.main([]))
+            self.assertTrue((folder / "heartbeat").exists())
 
     def test_children_get_a_plain_environment(self):
         with mock.patch.dict(os.environ, {"HTTPS_PROXY": "http://proxy.invalid", "AWS_SECRET_ACCESS_KEY": "x"}):
