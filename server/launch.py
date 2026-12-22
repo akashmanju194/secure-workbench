@@ -183,9 +183,9 @@ def watch(app: subprocess.Popen, others: Dict[str, Optional[subprocess.Popen]], 
     return app.returncode
 
 
-def save_state(**pids) -> None:
+def save_state(started: Optional[float] = None, **pids) -> None:
     state = {name: pid for name, pid in pids.items() if pid}
-    state["started"] = time.time()
+    state["started"] = started or time.time()
     part = SANDBOX_DIR / "state.part"
     part.write_text(json.dumps(state), encoding="utf-8")
     os.replace(part, SANDBOX_DIR / "state.json")
@@ -227,7 +227,7 @@ def main(words: List[str]) -> int:
         pid = wait_for_listener(port, app)
         if pid is None or not confinement.is_sandboxed(pid):
             raise NotConfined("The app did not start in the sandbox, so it was stopped. The reason is above.")
-        state = {"app": pid, "ollama": ollama_pid, "runner": runner.pid}
+        state = {"app": pid, "ollama": ollama_pid, "runner": runner.pid, "started": time.time()}
         save_state(**state)
         saved = True
         say(f"App: running in its sandbox (process {pid}). Open http://127.0.0.1:{port}")

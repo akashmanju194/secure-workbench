@@ -389,11 +389,12 @@ class Launcher(unittest.TestCase):
             folder = Path(folder)
             ollama = subprocess.Popen([sys.executable, "-c", "pass"])
             app = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(1.5)"])
-            state = {"app": app.pid, "ollama": ollama.pid, "runner": None}
+            state = {"app": app.pid, "ollama": ollama.pid, "runner": None, "started": 1000.0}
             with mock.patch.object(launch, "SANDBOX_DIR", folder), mock.patch("builtins.print") as said:
                 launch.save_state(**state)
                 self.assertEqual(0, launch.watch(app, {"ollama": ollama, "runner": None}, state, every=0.05))
             self.assertEqual({"app": app.pid}, confinement.launcher_state(folder))
+            self.assertEqual(1000.0, json.loads((folder / "state.json").read_text())["started"])  # Start time kept.
             self.assertFalse(confinement.process_exists(ollama.pid))  # Collected, so no defunct entry is left.
             self.assertIn("model server stopped", said.call_args_list[0].args[0])
 
