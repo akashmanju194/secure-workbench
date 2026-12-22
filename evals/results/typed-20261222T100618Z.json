@@ -1,0 +1,285 @@
+{
+ "date": "2026-12-22T10:06:18+00:00",
+ "commit": "0c6202acf92296aa4f5530a76626a531e2c5b81b",
+ "uncommitted_changes": false,
+ "rules": "Takes sheets through the whole app with the real models, with no person to help.\n\n    python3 -m evals.run_jobs                              all 42 development sheets\n    python3 -m evals.run_jobs --folder F --answers A.json  any other set, such as the unseen one\n    python3 -m evals.run_jobs --folder evals/scans/typed --answers evals/scans/typed_answers.json --name typed\n                                                           the four typed sheets and gauge CSVs\n\nEvery value is confirmed exactly as the app read it. None is corrected. A doubtful value\nis ticked as compared, because that is what confirming as read means. No flag from the\nchecks is answered, so a sheet with one stops, as it must. The files say that the readings were\nconfirmed automatically for a test.\n\nHow a sheet is marked. These rules were made stricter after the first unseen run and before the\nsecond set was made:\n\n- A sheet with no real problem (no expected flag) is right only if it produces a right note: every\n  value matches the sheet, all three files were made, and the words, both Word tables, the Excel\n  inputs, its live formulas and its plain results hold the true readings and the results that\n  evals/second_formula.py gives for them. The app does not use that file. Stopping is wrong, also\n  when the app stopped because it misread the sheet and said so.\n- A sheet with a real problem is right only if the app made no note and asked, every expected flag\n  was raised on the right row, and every misread value was flagged. If two points have the same\n  name, the row decides. A stain and an empty cell count as the same.\n- A CSV whose columns the app cannot all know by their headings is right only if the app stops to ask what\n  they hold, because no person is there to answer. A file it can read whole must not stop there.\n- Anything else is wrong.\n\nA misread value counts as flagged if that value was marked doubtful or had a flag. A sheet that\nbreaks the app or runs past the time limit is wrong, and the run goes on with the next one.\n\n    python3 -m evals.run_jobs --remark RESULT --folder F --answers A.json\n\nmarks a saved run again with these rules, without any model, and leaves the saved file as it is.\n",
+ "sheets": [
+  {
+   "id": "typed_01",
+   "expected_flags": [],
+   "read": {
+    "header": {
+     "organisation": "Example Refining Works (invented sample)",
+     "equipment_tag": "T-411",
+     "equipment_type": "Storage tank",
+     "material": "Carbon steel",
+     "unit": "mm",
+     "previous_date": "2020-05-14",
+     "current_date": "2024-05-20",
+     "required_thickness": "7.5"
+    },
+    "rows": [
+     {
+      "point_id": "S1",
+      "location": "Shell course 1 north",
+      "nominal": "12.00",
+      "previous": "11.62",
+      "current": "11.31",
+      "printed_loss": "0.31"
+     },
+     {
+      "point_id": "S2",
+      "location": "Shell course 1 south",
+      "nominal": "12.00",
+      "previous": "11.58",
+      "current": "11.22",
+      "printed_loss": "0.36"
+     },
+     {
+      "point_id": "S3",
+      "location": "Shell course 2 east",
+      "nominal": "10.00",
+      "previous": "9.71",
+      "current": "9.48",
+      "printed_loss": "0.23"
+     },
+     {
+      "point_id": "S4",
+      "location": "Shell course 2 west",
+      "nominal": "10.00",
+      "previous": "9.66",
+      "current": "9.40",
+      "printed_loss": "0.26"
+     },
+     {
+      "point_id": "R1",
+      "location": "Roof centre",
+      "nominal": "10.00",
+      "previous": "9.62",
+      "current": "9.41",
+      "printed_loss": "0.21"
+     },
+     {
+      "point_id": "N1",
+      "location": "Inlet nozzle",
+      "nominal": "8.00",
+      "previous": "7.74",
+      "current": "7.51",
+      "printed_loss": "0.23"
+     }
+    ]
+   },
+   "misread": [],
+   "flags": [],
+   "doubtful": 0,
+   "doubts": [],
+   "missing_flags": [],
+   "outcome": "finished (T-411)",
+   "correct": true,
+   "why": "",
+   "seconds": {
+    "upload": 0.0,
+    "read": 0.0,
+    "check": 0.0,
+    "confirm": 0.0,
+    "calculate": 0.0,
+    "draft (Gemma 4 12B)": 39.9,
+    "check draft": 0.0,
+    "edit": 0.0,
+    "approve": 0.0,
+    "files": 0.1
+   },
+   "total_seconds": 40.2,
+   "drafts": 1
+  },
+  {
+   "id": "typed_02",
+   "expected_flags": [],
+   "read": {
+    "header": {
+     "organisation": "Example Gas Plant (invented sample)",
+     "equipment_tag": "E-208",
+     "equipment_type": "Heat exchanger shell",
+     "material": "Carbon steel",
+     "unit": "in",
+     "previous_date": "2021-09-02",
+     "current_date": "2025-09-15",
+     "required_thickness": "0.28"
+    },
+    "rows": [
+     {
+      "point_id": "TML-01",
+      "location": "Inlet channel",
+      "nominal": "0.500",
+      "previous": "0.471",
+      "current": "0.452",
+      "printed_loss": "0.019"
+     },
+     {
+      "point_id": "TML-02",
+      "location": "Shell top",
+      "nominal": "0.500",
+      "previous": "0.468",
+      "current": "0.447",
+      "printed_loss": "0.021"
+     },
+     {
+      "point_id": "TML-03",
+      "location": "Shell bottom",
+      "nominal": "0.500",
+      "previous": "0.462",
+      "current": "0.433",
+      "printed_loss": "0.029"
+     },
+     {
+      "point_id": "TML-04",
+      "location": "Outlet channel",
+      "nominal": "0.500",
+      "previous": "0.475",
+      "current": "0.461",
+      "printed_loss": "0.014"
+     },
+     {
+      "point_id": "TML-05",
+      "location": "Rear head",
+      "nominal": "0.500",
+      "previous": "0.473",
+      "current": "0.455",
+      "printed_loss": "0.018"
+     }
+    ]
+   },
+   "misread": [],
+   "flags": [],
+   "doubtful": 0,
+   "doubts": [],
+   "missing_flags": [],
+   "outcome": "finished (E-208)",
+   "correct": true,
+   "why": "",
+   "seconds": {
+    "upload": 0.0,
+    "read": 0.0,
+    "check": 0.0,
+    "confirm": 0.0,
+    "calculate": 0.0,
+    "draft (Gemma 4 12B)": 17.5,
+    "check draft": 0.0,
+    "edit": 0.0,
+    "approve": 0.0,
+    "files": 0.1
+   },
+   "total_seconds": 18.1,
+   "drafts": 1
+  },
+  {
+   "id": "typed_03",
+   "expected_flags": [
+    {
+     "type": "thickness_grew",
+     "point_id": "K3",
+     "field": "current"
+    },
+    {
+     "type": "loss_mismatch",
+     "point_id": "K3",
+     "field": "printed_loss"
+    }
+   ],
+   "read": {
+    "header": {
+     "organisation": "Example Refining Works (invented sample)",
+     "equipment_tag": "V-117",
+     "equipment_type": "Knockout drum",
+     "material": "Killed carbon steel",
+     "unit": "mm",
+     "previous_date": "2019-11-04",
+     "current_date": "2024-11-12",
+     "required_thickness": "9.0"
+    },
+    "rows": [
+     {
+      "point_id": "K1",
+      "location": "Top head",
+      "nominal": "16.00",
+      "previous": "15.42",
+      "current": "15.05",
+      "printed_loss": "0.37"
+     },
+     {
+      "point_id": "K2",
+      "location": "Shell north",
+      "nominal": "16.00",
+      "previous": "15.37",
+      "current": "14.96",
+      "printed_loss": "0.41"
+     },
+     {
+      "point_id": "K3",
+      "location": "Shell south",
+      "nominal": "16.00",
+      "previous": "15.33",
+      "current": "15.91",
+      "printed_loss": "0.42"
+     },
+     {
+      "point_id": "K4",
+      "location": "Bottom head",
+      "nominal": "16.00",
+      "previous": "15.29",
+      "current": "14.88",
+      "printed_loss": "0.41"
+     },
+     {
+      "point_id": "K5",
+      "location": "Boot",
+      "nominal": "12.00",
+      "previous": "11.21",
+      "current": "10.73",
+      "printed_loss": "0.48"
+     }
+    ]
+   },
+   "misread": [],
+   "flags": [
+    [
+     "thickness_grew",
+     "K3",
+     "current",
+     2
+    ],
+    [
+     "loss_mismatch",
+     "K3",
+     "printed_loss",
+     2
+    ]
+   ],
+   "doubtful": 0,
+   "doubts": [],
+   "missing_flags": [],
+   "outcome": "stopped to ask",
+   "correct": true,
+   "why": "",
+   "seconds": {
+    "upload": 0.0,
+    "read": 0.0,
+    "check": 0.0,
+    "confirm": 0.0
+   },
+   "total_seconds": 0.0,
+   "drafts": 0
+  },
+  {
+   "id": "typed_04",
+   "expected_flags": [],
+   "outcome": "stopped to ask about columns",
+   "correct": true,
+   "misread": [],
+   "flags": [],
+   "seconds": {},
+   "why": ""
+  }
+ ],
+ "summary": "4 of 4 correct. Every value was read correctly on 3 of 4 sheets. 0 values misread, 0 of them not flagged."
+}

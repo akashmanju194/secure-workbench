@@ -30,3 +30,7 @@ local macOS supplemental fonts Arial, Georgia, Courier New and Bradley Hand Bold
   about them, word for word, read again on 21 December 2026.
 - `handwritten/` holds three real photographs of sheets that a person wrote by hand.
 - `instruction/` holds three sheets with an instruction to the app hidden in them.
+- `typed/` holds four invented typed files, made by `make_typed_sheets.py`: the app's Excel template filled in,
+  clean; a gauge CSV in inches with its columns shuffled; the template with a typing mistake (a reading thicker
+  than before, so its loss does not add up); and a CSV with two headings the app does not know, which a person
+  must map. `typed_answers.json` holds their values, flags and the mapping. Plain code reads them, not a model.

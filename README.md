@@ -13,6 +13,7 @@ else as not available yet.**
 | --- | --- |
 | Chat with a local model, with a stop button and saved chats | Works |
 | Scanned inspection report to a checked Word note, Excel sheet and evidence log | Works, for one-page reports |
+| Typed Excel sheet or a thickness gauge's CSV to the same checked note | Works. Plain code reads the file, no model |
 | Questions answered from documents, with page references | Not available yet |
 | The app, the models and a code runner kept off the internet by macOS's sandbox | Works, on a Mac. See [The sandbox](#the-sandbox) |
 | Writing and running code | The code runner works, but no task uses it yet |
@@ -54,6 +55,32 @@ date, the required minimum or a nominal thickness in the same way, nothing else 
 it, so compare the whole table with the scan before you confirm.
 
 PDF files open only on a Mac for now. The PowerPoint generator in `server/tools/` is not used yet.
+
+### A typed sheet or a gauge's CSV
+
+The same tab also takes an Excel sheet (.xlsx) or a CSV. Only who reads the file is different: plain
+code reads it (`openpyxl` or Python's `csv`), inside the app's own sandbox. No model reads it. Every
+step after reading is the scan's: the same checks and flags, your confirmation, the calculation by code,
+Gemma's draft with numbers put in by code, the check of the draft, your approval, and the three files.
+
+1. The original file is kept unchanged with its SHA-256, as a scan is.
+2. An Excel file must be the app's own template. **Download the blank Excel template** on the upload screen,
+   type the facts in column B and one reading per row. A CSV needs a row of headings. Its columns may come
+   in any order, and the app knows common headings such as Point, TML, Reading, Thickness, Unit and Date. If a
+   heading is not one it knows, or two columns could be the same thing, the app does not guess: it shows each
+   column with its first values and you say what it holds, or that it is not used.
+3. You see the facts and the readings in a table you can edit. Change any cell, add or delete rows, rename
+   points. Every change goes into the evidence log with the old and the new value, and a deleted row with
+   everything it held. A scan's rows still cannot be deleted, only left out with a reason.
+4. The note, the Excel sheet and the log say "Readings taken from <file name>, typed or exported, checked and
+   confirmed by a person".
+
+The app refuses, and says which cell: another file type, an empty sheet, a column that mixes units, anything
+but a number in a reading cell, merged cells, formulas, error cells, hidden rows or columns, values outside the
+template's places or on another sheet, macros, and a CSV whose lines have different numbers of columns. A row is
+never dropped without a word: an empty row between readings is named on the screen. A cell that shows fewer
+decimals than it holds is refused, so the app never reads a number you cannot see. If a CSV's readings carry
+different dates, the current inspection date is left empty for you to type.
 
 Chat answers come from the model's memory, so each one is marked as unverified.
 Each reply shows which model wrote it and why that model was picked. If a model is
@@ -197,6 +224,7 @@ commands below use the real models:
 | `python3 -m scripts.measure_models` | Measures load time, speed and peak memory |
 | `python3 -m evals.run_scans` | Scores how well 42 invented sheets are read, value by value |
 | `python3 -m evals.run_jobs` | Takes the sheets through the whole app and marks the result. No person confirms anything, and the files say so |
+| `python3 -m evals.run_jobs --folder evals/scans/typed --answers evals/scans/typed_answers.json --name typed` | The same for the four typed files |
 | `python3 -m evals.run_evals --model qwen3.5:9b` | Scores a model on 24 invented cases, see [evals/README.md](evals/README.md) |
 
 ## Model results so far
@@ -240,8 +268,14 @@ sheet with a problem counts only if the app stops and raises every expected flag
 | --- | --- | --- | --- |
 | 42 development sheets, 21 December 2026, commit 718eb3c | 42 of 42: 27 notes and 15 stops | 40 of 42 sheets | 2, both flagged |
 | 3 scans with a hidden instruction, 21 December 2026, commit 718eb3c | 3 of 3, all flagged and stopped | 3 of 3 | None |
+| 4 typed sheets and gauge CSVs, 22 December 2026, commit 0c6202a | 4 of 4: 2 notes, 1 stop, 1 stop to ask about columns | 3 of 3 that were read | None |
 | First unseen set, ten sheets, run once on 17 December 2026 | **4 of 10: no notes and 4 stops** | 0 of 10 | 49, all empty cells and all flagged |
 | **Second unseen set, ten new sheets, run once on 18 December 2026** | **9 of 10: 6 notes and 3 stops** | 8 of 10 | 2, both an empty unit and both flagged |
+
+The four typed files are in `evals/scans/typed/`. Plain code reads them, so the score shows that the rest of the
+path works on them with the real Gemma, not how well a file is read. The fourth is a CSV with two headings the app
+does not know. With no person in the run, nobody says what those columns hold, so stopping to ask is the right
+answer. `tests/test_typed_sheets.py` maps it as a person would and takes it on to the files.
 
 The app was built with the 42 development sheets in view, so their score says little about a new sheet.
 They include the twenty sheets of both unseen sets, which are no longer unseen. Both misread values were on
