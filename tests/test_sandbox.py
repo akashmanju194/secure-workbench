@@ -551,6 +551,30 @@ class Proof(unittest.TestCase):
         for words in ["PASS        Web", "Result: PASS. 1 passed, 0 failed", "What this does not show:", "  - A limit."]:
             self.assertIn(words, text)
 
+    def test_a_saved_report_has_no_home_folder_and_no_program_names(self):
+        home = Path.home()
+        report = {"when": "now", "macos": "26", "commit": "abc", "verdict": "PASS",
+                  "counts": {"PASS": 2, "FAIL": 0, "NOT PROVED": 0, "KNOWN LIMIT": 0},
+                  "sections": [{"title": "1a", "rows": [
+                      {"test": f"Read {home}/.ssh", "result": "PASS", "why": f"refused ('{home}/.ssh')"},
+                      {"test": f"Write a file outside the allowed folders ({home})", "result": "PASS", "why": "refused"}]}],
+                  "other_programs": ["SecretTool on *:5000", "Another on 127.0.0.1:9999"], "limits": ["A limit."]}
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(prove_offline, "RESULTS", Path(folder)):
+            path = prove_offline.write_report(report)
+            saved = [path.read_text(), path.with_suffix(".txt").read_text()]
+        for text in saved:
+            self.assertNotIn(str(home), text)
+            self.assertNotIn(home.name, text)
+            self.assertNotIn("SecretTool", text)
+            self.assertNotIn("9999", text)
+            self.assertIn("~/.ssh", text)
+            self.assertIn("2 other programs listening on this computer (names not saved)", text)
+        self.assertEqual(2, json.loads(saved[0])["other_programs_count"])
+        screen = prove_offline.as_text(report)  # The screen keeps the detail.
+        self.assertIn("SecretTool on *:5000", screen)
+        self.assertIn(f"{home}/.ssh", screen)
+        self.assertEqual(f"{home}x/a ~/b", prove_offline.for_saving({"p": f"{home}x/a {home}/b"})["p"])  # Only the folder itself.
+
     def test_nothing_is_sent_out_unless_asked(self):
         with mock.patch.object(prove_offline.probes, "network") as network, \
                 mock.patch.object(prove_offline, "profile_tests", return_value=[]), \

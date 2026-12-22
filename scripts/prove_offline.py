@@ -17,9 +17,11 @@ the internet at that moment. That sends a web request to example.com and opens
 connections to 1.1.1.1 and 8.8.8.8, with no data of yours.
 """
 
+import copy
 import json
 import os
 import platform
+import re
 import secrets
 import subprocess
 import sys
@@ -295,12 +297,38 @@ def controls() -> List[Dict[str, str]]:
     return rows
 
 
+def for_saving(report: Dict[str, Any], home: Optional[Path] = None) -> Dict[str, Any]:
+    """The report as it is saved: the home folder written as ~, and other programs only counted.
+
+    The screen shows everything. A saved report may be shared, so it leaves out who you are and what else runs here.
+    """
+    homes = {str(home or Path.home()), str(confinement.real(home or Path.home()))}
+    pattern = re.compile("|".join(re.escape(h) for h in sorted(homes, key=len, reverse=True)) + r"(?![^/\s'\")\]])")
+
+    def clean(value: Any) -> Any:
+        if isinstance(value, str):
+            return pattern.sub("~", value)
+        if isinstance(value, list):
+            return [clean(item) for item in value]
+        if isinstance(value, dict):
+            return {key: clean(item) for key, item in value.items()}
+        return value
+
+    saved = clean(copy.deepcopy(report))
+    others = report.get("other_programs") or []
+    if isinstance(others, list):
+        saved["other_programs"] = f"{len(others)} other programs listening on this computer (names not saved)"
+        saved["other_programs_count"] = len(others)
+    return saved
+
+
 def write_report(report: Dict[str, Any]) -> Path:
     RESULTS.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     path = RESULTS / f"offline-proof-{stamp}.json"
-    path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
-    path.with_suffix(".txt").write_text(as_text(report), encoding="utf-8")
+    saved = for_saving(report)
+    path.write_text(json.dumps(saved, indent=2) + "\n", encoding="utf-8")
+    path.with_suffix(".txt").write_text(as_text(saved), encoding="utf-8")
     return path
 
 
@@ -313,8 +341,10 @@ def as_text(report: Dict[str, Any]) -> str:
             lines.append(f"  {row['result']:<11} {row['test']}")
             lines.append(f"              {row['why']}")
         lines.append("")
-    if report.get("other_programs"):
-        lines.append("Other programs listening on this computer (the model server could reach these):")
+    if isinstance(report.get("other_programs"), str):  # A saved report: only the count.
+        lines += [report["other_programs"] + ". The model server could reach these.", ""]
+    elif report.get("other_programs"):
+        lines.append("Other programs listening on this computer (the model server could reach these; names are not saved):")
         lines += [f"  {name}" for name in report["other_programs"]]
         lines.append("")
     counts = report["counts"]
