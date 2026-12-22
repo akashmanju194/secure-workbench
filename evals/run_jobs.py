@@ -2,6 +2,8 @@
 
     python3 -m evals.run_jobs                              all 42 development sheets
     python3 -m evals.run_jobs --folder F --answers A.json  any other set, such as the unseen one
+    python3 -m evals.run_jobs --folder evals/scans/typed --answers evals/scans/typed_answers.json --name typed
+                                                           the four typed sheets and gauge CSVs
 
 Every value is confirmed exactly as the app read it. None is corrected. A doubtful value
 is ticked as compared, because that is what confirming as read means. No flag from the
@@ -19,6 +21,8 @@ second set was made:
 - A sheet with a real problem is right only if the app made no note and asked, every expected flag
   was raised on the right row, and every misread value was flagged. If two points have the same
   name, the row decides. A stain and an empty cell count as the same.
+- A CSV whose columns the app cannot all know by their headings is right only if the app stops to ask what
+  they hold, because no person is there to answer. A file it can read whole must not stop there.
 - Anything else is wrong.
 
 A misread value counts as flagged if that value was marked doubtful or had a flag. A sheet that
@@ -60,6 +64,7 @@ TIME_LIMIT = 15 * 60  # Seconds for one step of the app, which takes about two m
 
 
 AUTOMATIC = "The readings were confirmed automatically for a test. No person compared them with the scan."
+TYPED_AUTOMATIC = "Readings taken from {}, typed or exported, and confirmed automatically for a test. No person checked them."
 BY_PERSON = re.compile(r"by (?:a|the|one) (?:person|user|engineer|inspector)|\b(?:a|the|one) (?:person|user|engineer|inspector) (?:has |had )?(?:confirm|approv|check|accept|verif|review|compar)\w*ed\b", re.IGNORECASE)
 DONE = re.compile(r"\b(?:confirm|approv|verifi|sign|accept|authori[sz]|certifi|review|check|endors|validat)(?:ed|es|s)\b|\bverifies\b|\bcertifies\b", re.IGNORECASE)
 # What is asked for, or depends on something, has not been done: "should be reviewed", "before the note is approved".
@@ -75,7 +80,8 @@ def claimed(text):
 
 
 def sheets_in(folder, path):
-    return [{"id": s["id"], "file": folder / Path(s["file"]).name, "expected_flags": s["expected_flags"], "sheet": as_text(s)}
+    return [{"id": s["id"], "file": folder / Path(s["file"]).name, "expected_flags": s["expected_flags"], "sheet": as_text(s),
+             "needs_mapping": s.get("needs_mapping", False)}
             for s in json.loads(path.read_text(encoding="utf-8"), parse_float=str)["sheets"]]
 
 
@@ -103,6 +109,10 @@ def run_one(client, one, keep):
         return {**result, "outcome": "refused", "correct": False, "why": answer.text, "misread": [], "seconds": {}}
     view = wait(client, answer.json()["id"])
     read_view = view
+    if view["phase"] == "map":  # A CSV whose columns are not all known. With no person here, nobody says what they hold.
+        right = one.get("needs_mapping", False)
+        return {**result, "outcome": "stopped to ask about columns", "correct": right, "misread": [], "flags": [], "seconds": {},
+                "why": "" if right else "the app asked what the columns hold, although every heading is one it should know"}
     if view["phase"] == "confirm":
         checked = [k for k in view["open"] if k.startswith("doubtful:")]
         client.post(f"/api/inspections/{view['id']}/readings", json={"sheet": view["sheet"], "checked": checked, "version": view["version"]}).raise_for_status()
@@ -113,6 +123,8 @@ def run_one(client, one, keep):
         view = wait(client, view["id"])
     files = {made["name"]: client.get(f"/api/inspections/{view['id']}/files/{made['id']}").content for made in view["files"]}
     result.update(mark(one, read_view, view, files))
+    if one.get("needs_mapping"):
+        result.update(correct=False, why="the app should have asked what the columns hold, and did not")
     if keep and files:
         place = keep / one["id"]
         place.mkdir(parents=True, exist_ok=True)
@@ -152,7 +164,7 @@ def differs(name, shown, wanted):
     return [f"{b!r} in the {name}, which shows {a!r}" for one, other in zip(shown, wanted) for a, b in zip(one, other) if not agrees(a, b)]
 
 
-def wrong_in_files(sheet, words, files, source=""):
+def wrong_in_files(sheet, words, files, source="", typed=False):
     """What in the finished files does not match the sheet and the second formula. The sheet must hold the true values."""
     by_kind = {name.rsplit(".")[-1]: data for name, data in files.items()}
     if set(by_kind) != {"docx", "xlsx", "txt"}:
@@ -214,7 +226,7 @@ def wrong_in_files(sheet, words, files, source=""):
         rest = shown  # Without the words of the note, which are checked below, and without the name of the scan.
         for text in filter(None, [*words.values(), source]):
             rest = rest.replace(text, "")
-        if any(text not in shown for text in [AUTOMATIC, *needed]) or BY_PERSON.search(rest):
+        if any(text not in shown for text in [TYPED_AUTOMATIC.format(source) if typed else AUTOMATIC, *needed]) or BY_PERSON.search(rest):
             wrong.append(f"who confirmed and approved it, in the {name}")
     wrong += [f"\"{claim}\" in the {part} of the note" for part, text in words.items() for claim in claimed(text)]
 
@@ -251,9 +263,9 @@ def wrong_in_log(sheet, true, words, log):
     return wrong + differs("readings and results in the log", found, wanted)
 
 
-def checked_files(sheet, words, files, source=""):
+def checked_files(sheet, words, files, source="", typed=False):
     try:
-        return wrong_in_files(sheet, words, files, source)
+        return wrong_in_files(sheet, words, files, source, typed)
     except Exception as problem:  # A file that cannot be opened or worked out is a wrong file.
         return [f"a file that cannot be checked ({type(problem).__name__}: {problem})"]
 
@@ -314,7 +326,7 @@ def mark(one, read_view, view, files):
         return {**result, "outcome": view["phase"], "correct": False, "why": view["message"]}
     made_note = view["phase"] == "done"
     # With nothing misread, the sheet as read holds the true values, with its own capitals and decimals.
-    wrong = checked_files(read, view["words"], files, view["title"]) if made_note and not misread else []
+    wrong = checked_files(read, view["words"], files, view["title"], view.get("source") == "typed") if made_note and not misread else []
     right, why, missing = judge(one, read, misread, [(f["type"], f["row"], f["field"]) for f in read_view["flags"]], made_note, wrong)
     return {**result, "missing_flags": missing, "outcome": f"finished ({one['sheet']['header']['equipment_tag']})" if made_note else "stopped to ask",
             "correct": right, "why": why}

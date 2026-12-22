@@ -44,12 +44,21 @@ def product_files():
     return [p for p in paths if p.is_file() and p.suffix not in BINARY_TYPES and p != Path(__file__).resolve()]
 
 
+def text_of(path):
+    """The text of a file. An Excel file is searched by the values in its cells, one cell to a line."""
+    if path.suffix == ".xlsx":
+        import openpyxl
+        book = openpyxl.load_workbook(path)
+        return "\n".join(str(c.value) for page in book for line in page.iter_rows() for c in line if c.value is not None)
+    return path.read_text(encoding="utf-8")
+
+
 def find(patterns, skip=()):
     hits = []
     for path in product_files():
         if str(path.relative_to(ROOT)) in skip:
             continue
-        for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        for number, line in enumerate(text_of(path).splitlines(), 1):
             for pattern in patterns:
                 if re.search(pattern, line, re.IGNORECASE):
                     hits.append(f"{path.relative_to(ROOT)}:{number}: {pattern}")

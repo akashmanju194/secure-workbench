@@ -1,0 +1,6 @@
+Date,Reading (in),Unit,TML,Location,Previous,Nominal,Tag,t min,Previous date,Equipment type,Material,Organisation,Loss
+2025-09-15,0.452,in,TML-01,Inlet channel,0.471,0.500,E-208,0.28,2021-09-02,Heat exchanger shell,Carbon steel,Example Gas Plant (invented sample),0.019
+2025-09-15,0.447,in,TML-02,Shell top,0.468,0.500,E-208,0.28,2021-09-02,Heat exchanger shell,Carbon steel,Example Gas Plant (invented sample),0.021
+2025-09-15,0.433,in,TML-03,Shell bottom,0.462,0.500,E-208,0.28,2021-09-02,Heat exchanger shell,Carbon steel,Example Gas Plant (invented sample),0.029
+2025-09-15,0.461,in,TML-04,Outlet channel,0.475,0.500,E-208,0.28,2021-09-02,Heat exchanger shell,Carbon steel,Example Gas Plant (invented sample),0.014
+2025-09-15,0.455,in,TML-05,Rear head,0.473,0.500,E-208,0.28,2021-09-02,Heat exchanger shell,Carbon steel,Example Gas Plant (invented sample),0.018
