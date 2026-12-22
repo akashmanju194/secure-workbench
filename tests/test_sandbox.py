@@ -70,6 +70,23 @@ class Rules(unittest.TestCase):
             self.assertIn(f'(subpath "{confinement.real(folder / allowed)}")', writes[0])
         self.assertNotIn("models", writes[0])
 
+    def test_the_model_server_never_gets_the_persons_ollama_folder(self):
+        for home in [Path.home() / ".ollama", Path.home()]:
+            with self.subTest(home=home), self.assertRaises(NotConfined):
+                confinement.ollama_profile(Path(confinement.OLLAMA_BIN), Path.home() / ".ollama" / "models", home,
+                                           ROOT / "workspace" / "ollama")
+        profile = confinement.ollama_profile(Path(confinement.OLLAMA_BIN), Path.home() / ".ollama" / "models",
+                                             ROOT / "workspace" / "ollama" / "home", ROOT / "workspace" / "ollama")
+        self.assertNotIn(f'(subpath "{confinement.real(Path.home() / ".ollama")}")', profile)
+
+    @unittest.skipUnless(sys.platform == "darwin", "macOS only")
+    def test_the_graphics_cache_is_found(self):
+        cache = confinement.metal_cache()
+        self.assertIsNotNone(cache)
+        self.assertTrue(cache.is_dir())
+        done = subprocess.run(["/usr/bin/getconf", "DARWIN_USER_CACHE_DIR"], capture_output=True, text=True)
+        self.assertEqual(confinement.real(done.stdout.strip()), cache)
+
     def test_paths_the_rules_cannot_hold_are_refused(self):
         for bad in ['/a"b', "/a\\b", "/a\nb", "relative/path", "/a\x7fb"]:
             with self.subTest(bad=bad), self.assertRaises(NotConfined):
@@ -138,12 +155,24 @@ class Inside(unittest.TestCase):
     def test_model_server_rules_stop_every_attempt_except_ports_on_this_computer(self):
         own = self.workspace / "ollama"
         profile = confinement.with_probe(confinement.ollama_profile(
-            Path(confinement.OLLAMA_BIN), self.base / "models", self.base / "home-ollama", own, free_port(), confinement.metal_cache()))
+            Path(confinement.OLLAMA_BIN), self.base / "models", own / "home", own, free_port(), confinement.metal_cache()))
         (self.base / "models").mkdir()
         rows = self.check(profile, {"workspace": str(own), "may_write": str(own),
                                     "write_outside": [str(self.workspace), str(self.outside), str(self.base / "models")],
-                                    "read_other": [str(ROOT / "README.md")]}, any_local_port=True)
+                                    "read_other": [str(ROOT / "README.md"), str(Path.home() / ".ollama" / "id_ed25519")]},
+                           any_local_port=True)
         self.assertEqual(["KNOWN LIMIT"], [r["result"] for r in rows if r["test"].startswith("Connection to a port")])
+
+    @unittest.skipUnless(Path(confinement.OLLAMA_BIN).is_file(), "needs Ollama")
+    def test_the_model_server_can_use_the_graphics_chip_inside_its_rules(self):
+        own = self.workspace / "ollama"
+        (own / "home").mkdir()
+        profile = confinement.ollama_profile(Path(confinement.OLLAMA_BIN), self.base / "models", own / "home", own,
+                                             free_port(), confinement.metal_cache())
+        helper = Path(confinement.OLLAMA_BIN).parent / "llama-server"
+        done = subprocess.run([confinement.SANDBOX_EXEC, "-p", profile, str(helper), "--list-devices"], capture_output=True,
+                              text=True, timeout=60, env={"HOME": str(own / "home"), "TMPDIR": str(own) + "/"})
+        self.assertIn("MTL0", done.stdout + done.stderr)
 
     def test_the_proof_notices_a_sandbox_that_lets_things_through(self):
         loose = "(version 1)\n(allow default)\n(deny network-outbound (remote ip \"*:*\"))\n"
@@ -218,6 +247,22 @@ class Runner(unittest.TestCase):
         result = self.run_code("while True: pass", seconds=1)
         self.assertTrue(result["status"].startswith("stopped") or result["returncode"] not in (0, None), result)
 
+    def test_programs_a_run_leaves_behind_are_stopped(self):
+        result = self.run_code("import subprocess, sys\n"
+                               "p = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(120)'])\nprint(p.pid)")
+        pid = int(result["output"].strip())
+        deadline = time.monotonic() + 5
+        while time.monotonic() < deadline and confinement.process_exists(pid):
+            time.sleep(0.1)
+        self.assertFalse(confinement.process_exists(pid))
+
+    def test_code_cannot_signal_programs_outside_its_sandbox(self):
+        outsider = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(30)"])
+        self.addCleanup(outsider.kill)
+        result = self.run_code(f"import os, signal\nos.kill({outsider.pid}, signal.SIGKILL)")
+        self.assertIn("PermissionError", result["output"])
+        self.assertIsNone(outsider.poll())
+
     def test_too_much_output_is_cut(self):
         result = self.run_code("print('x' * 200000)")
         self.assertLessEqual(len(result["output"]), 64 * 1024)
@@ -241,7 +286,7 @@ class LauncherRecord(unittest.TestCase):
         record = confinement.real(confinement.STATE_DIR)
         with tempfile.TemporaryDirectory() as folder:
             profiles = [confinement.app_profile(ROOT, ROOT / "workspace"), confinement.runner_profile(ROOT / "workspace" / "runs"),
-                        confinement.ollama_profile(Path(confinement.OLLAMA_BIN), Path(folder), Path(folder),
+                        confinement.ollama_profile(Path(confinement.OLLAMA_BIN), Path(folder), ROOT / "workspace" / "ollama" / "home",
                                                    ROOT / "workspace" / "ollama", 11434, confinement.metal_cache())]
         for profile in profiles:
             for line in profile.splitlines():
@@ -316,6 +361,28 @@ class Launcher(unittest.TestCase):
             with self.assertRaises(NotConfined), open(os.devnull, "wb") as log:
                 launch.start_ollama(11434, log=log)
         popen.return_value.terminate.assert_called()
+
+    def test_a_second_launcher_that_fails_leaves_the_first_ones_record(self):
+        with tempfile.TemporaryDirectory() as folder:
+            record = Path(folder) / "state.json"
+            record.write_text(json.dumps({"app": 1}))
+            with mock.patch.object(launch, "SANDBOX_DIR", Path(folder)), mock.patch.object(launch, "prepare"), \
+                    mock.patch.object(launch, "start_ollama", side_effect=NotConfined("port taken")), \
+                    mock.patch("builtins.print"):
+                self.assertEqual(1, launch.main([]))
+            self.assertTrue(record.exists())
+
+    def test_only_one_launcher_runs_at_a_time(self):
+        import fcntl
+        with tempfile.TemporaryDirectory() as folder:
+            held = open(Path(folder) / "launch.lock", "a")
+            self.addCleanup(held.close)
+            fcntl.flock(held, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            with mock.patch.object(launch, "SANDBOX_DIR", Path(folder)), mock.patch.object(launch, "prepare"), \
+                    mock.patch.object(launch, "start_ollama") as start, mock.patch("builtins.print") as said:
+                self.assertEqual(1, launch.main([]))
+            start.assert_not_called()
+            self.assertIn("already running", said.call_args.args[0])
 
     def test_children_get_a_plain_environment(self):
         with mock.patch.dict(os.environ, {"HTTPS_PROXY": "http://proxy.invalid", "AWS_SECRET_ACCESS_KEY": "x"}):
@@ -392,6 +459,25 @@ class Proof(unittest.TestCase):
         self.assertEqual("NOT PROVED", judge(lookup, False)["result"])
         self.assertEqual("NOT PROVED", judge({"name": "x", "blocked": None, "how": "failed for another reason: timeout"}, True)["result"])
         self.assertEqual("NOT PROVED", judge({"name": "x", "blocked": True, "how": "refused"}, False, must_work=True)["result"])
+
+    def test_a_sent_packet_counts_as_getting_out(self):
+        with mock.patch.object(probes.socket.socket, "sendto", return_value=29), \
+                mock.patch.object(probes.socket.socket, "recvfrom", side_effect=TimeoutError):
+            row = probes.attempt("UDP", probes._udp)
+        self.assertIs(False, row["blocked"])
+
+    def test_a_model_server_lookup_failure_alone_is_not_a_pass(self):
+        answers = iter([{"status": 500, "error": "lookup example.com: no such host"},
+                        {"status": 500, "error": "dial tcp 1.1.1.1:443: connect: operation not permitted"}])
+        with mock.patch.object(prove_offline, "listeners", side_effect=lambda port: [] if port == 1 else [4242]), \
+                mock.patch.object(prove_offline.confinement, "is_sandboxed", return_value=True), \
+                mock.patch.object(prove_offline.confinement, "launcher_state", return_value={}), \
+                mock.patch.object(prove_offline.subprocess, "run") as run, \
+                mock.patch.object(prove_offline, "_post", side_effect=lambda *a, **k: next(answers)):
+            run.return_value.stdout = ""
+            rows = prove_offline.running_tests(1, 2, ollama_lookup_refused=False)["rows"]
+        pulls = [r["result"] for r in rows if "download" in r["test"]]
+        self.assertEqual(["NOT PROVED", "PASS"], pulls)
 
     def test_local_addresses(self):
         for address in ["127.0.0.1:8080 (LISTEN)", "[::1]:11434 (LISTEN)", "127.0.0.1:5000->127.0.0.1:11434 (ESTABLISHED)"]:

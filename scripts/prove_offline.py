@@ -51,7 +51,8 @@ LIMITS = [
     "and part 3 checks that.",
     "The model server writes the Mac's graphics cache, outside workspace/.",
     "Connections are listed at one moment only. Network traffic is not recorded over time.",
-    "Your web browser is not in the sandbox. The app's page tells it to load nothing from elsewhere.",
+    "Your web browser is not in the sandbox. The app's page tells it to load nothing from elsewhere, and both servers "
+    "refuse requests named for other sites; those are the programs' own rules, not the operating system's.",
     "Apple marks sandbox-exec as deprecated. No engineer has reviewed these rules.",
 ]
 
@@ -125,14 +126,15 @@ def profile_tests(canary: Path, link: Path) -> List[Dict[str, Any]]:
         ("1c. The model server's rules (with leave to start the test program)", lambda: confinement.with_probe(
             confinement.ollama_profile(Path(os.environ.get("OLLAMA_BIN", confinement.OLLAMA_BIN)),
                                        Path(os.environ.get("OLLAMA_MODELS", Path.home() / ".ollama" / "models")),
-                                       Path.home() / ".ollama", WORKSPACE / "ollama", ollama_port, confinement.metal_cache())), {
+                                       WORKSPACE / "ollama" / "home", WORKSPACE / "ollama", ollama_port, confinement.metal_cache())), {
             **common, "workspace": str(confinement.real(WORKSPACE / "ollama")),
             "may_write": str(confinement.real(WORKSPACE / "ollama")),
             "write_outside": [str(real_ws), str(confinement.real(ROOT)), str(canary.parent),
                               str(confinement.real(Path(os.environ.get("OLLAMA_MODELS", Path.home() / ".ollama" / "models"))))],
-            "read_other": [str(real_ws / "jobs.db"), str(confinement.real(ROOT / "README.md"))]}),
+            "read_other": [str(real_ws / "jobs.db"), str(confinement.real(ROOT / "README.md")),
+                           str(Path.home() / ".ollama" / "id_ed25519")]}),
     ]
-    (WORKSPACE / "ollama").mkdir(parents=True, exist_ok=True)
+    (WORKSPACE / "ollama" / "home").mkdir(parents=True, exist_ok=True)
     (WORKSPACE / "runs").mkdir(parents=True, exist_ok=True)
     for title, profile, settings in plans:
         try:
@@ -156,7 +158,7 @@ def _post(url: str, body: Dict[str, Any], seconds: int = 60) -> Dict[str, Any]:
             return {"status": error.code}
 
 
-def running_tests(app_port: int, ollama_port: int) -> Dict[str, Any]:
+def running_tests(app_port: int, ollama_port: int, ollama_lookup_refused: bool = False) -> Dict[str, Any]:
     """The real programs started by ./run.sh, if they are running."""
     rows: List[Dict[str, str]] = []
     # The runner's id comes from the launcher's own record, which no sandboxed part can change,
@@ -196,15 +198,46 @@ def running_tests(app_port: int, ollama_port: int) -> Dict[str, Any]:
             rows.append({"test": "The running app tries to reach the internet", "result": NOT_PROVED,
                          "why": str(answer.get("detail", answer))[:300]})
     if pids["ollama"]:
-        for model, words in [("example.com/library/test:latest", "a model from a public site, by name"),
-                             ("1.1.1.1/library/test:latest", "a model from a public address, with no name lookup")]:
+        attempts = [("example.com/library/test:latest", "a model from a public site, by name", "no such host"),
+                    ("1.1.1.1/library/test:latest", "a model from a public IPv4 address", "not permitted")]
+        # Ollama refuses an IPv6 address as a model name, so IPv6 is tested under its rules in part 1c.
+        for model, words, expected in attempts:
             answer = _post(f"http://127.0.0.1:{ollama_port}/api/pull", {"model": model, "insecure": True, "stream": False}, 60)
             error = str(answer.get("error", ""))
-            stopped = "not permitted" in error or "no such host" in error
-            rows.append({"test": f"The model server (running) tries to download {words}",
-                         "result": PASS if stopped and answer.get("status") != 200 and "success" not in json.dumps(answer) else FAIL,
-                         "why": ("stopped: " if stopped else "unexpected answer: ") + (error or json.dumps(answer))[:200]})
+            test = f"The model server (running) tries to download {words}"
+            if "success" in json.dumps(answer).lower() or not error:
+                rows.append({"test": test, "result": FAIL, "why": "unexpected answer: " + json.dumps(answer)[:200]})
+            elif expected == "not permitted" and "not permitted" in error:
+                rows.append({"test": test, "result": PASS, "why": "stopped by the sandbox: " + error[:200]})
+            elif expected == "no such host" and "no such host" in error and ollama_lookup_refused:
+                rows.append({"test": test, "result": PASS, "why": "stopped: the name could not be looked up, and the "
+                             "model server's rules refused the name lookup service in part 1c. " + error[:150]})
+            else:
+                rows.append({"test": test, "result": NOT_PROVED, "why": "failed, but not shown to be the sandbox: " + error[:200]})
+    for key, port in (("app", app_port), ("ollama", ollama_port)):
+        if pids[key]:
+            rows += browser_rows(names[key], port)
     return {"rows": rows, "pids": {k: v for k, v in pids.items() if v}, "helpers": helpers}
+
+
+def browser_rows(name: str, port: int) -> List[Dict[str, str]]:
+    """A web page in the browser, which is not sandboxed, might try to reach the local servers. These checks
+    are the servers' own code, not the sandbox: each must refuse a request named for another site."""
+    rows = []
+    path = "/api/sandbox" if name == "The app" else "/api/tags"
+    for header, words in [({"Host": "attacker.invalid"}, "a request for another site's name (as in DNS rebinding)"),
+                          ({"Origin": "http://attacker.invalid"}, "a request sent by another site's page")]:
+        request = urllib.request.Request(f"http://127.0.0.1:{port}{path}", headers=header)
+        try:
+            with urllib.request.urlopen(request, timeout=10) as reply:
+                status = reply.status
+        except urllib.error.HTTPError as error:
+            status = error.code
+        except OSError as error:
+            status = str(error)
+        rows.append({"test": f"{name} refuses {words}", "result": PASS if status == 403 else FAIL,
+                     "why": f"answered {status} (this check is the server's own code, not the sandbox)"})
+    return rows
 
 
 def lsof_rows(pids: List[int], *selectors: str) -> List[Dict[str, str]]:
@@ -319,7 +352,10 @@ def main(words: List[str]) -> int:
     finally:
         link.unlink(missing_ok=True)
         canary.unlink(missing_ok=True)
-    running = running_tests(app_port, ollama_port)
+    model_rules = next((sec for sec in sections if sec["title"].startswith("1c")), {"rows": []})
+    lookup_refused = any(r["test"].startswith("Reach this computer's name lookup service") and r["result"] == PASS
+                         for r in model_rules["rows"])
+    running = running_tests(app_port, ollama_port, lookup_refused)
     sections.append({"title": "2. The programs ./run.sh started, while running", "rows": running["rows"]})
     seen = listening(running)
     sections.append({"title": "3. What they listen on and are connected to (from lsof, outside the sandbox)", "rows": seen["rows"]})

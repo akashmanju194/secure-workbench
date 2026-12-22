@@ -88,12 +88,18 @@ def python_folders() -> List[Path]:
     return keep
 
 
+DARWIN_USER_CACHE_DIR = 65538  # _CS_DARWIN_USER_CACHE_DIR in macOS's <unistd.h>. Python has no name for it.
+
+
 def metal_cache() -> Optional[Path]:
     """The folder where macOS keeps compiled graphics programs for this user."""
+    if sys.platform != "darwin":
+        return None
     try:
-        return real(os.confstr("CS_DARWIN_USER_CACHE_DIR"))
+        found = os.confstr(DARWIN_USER_CACHE_DIR)
     except (ValueError, OSError):
         return None
+    return real(found) if found and Path(found).is_dir() else None
 
 
 def _base(reads: List[Path], writes: List[Path], executables: List[Path], executable_folders: List[Path]) -> List[str]:
@@ -104,11 +110,14 @@ def _base(reads: List[Path], writes: List[Path], executables: List[Path], execut
         "(allow sysctl-read)",
         "(allow signal (target self))",
         "(allow signal (target children))",
+        "(allow signal (target same-sandbox))",  # Its own descendants: to stop what a run left behind.
     ]
     if executables or executable_folders:
         rules.append("(allow process-exec " + " ".join(
             [f"(literal {quote(p)})" for p in executables] + [f"(subpath {quote(p)})" for p in executable_folders]) + ")")
-    looked_up = ancestors([*reads, *writes, *executables, *executable_folders, *map(Path, SYSTEM_READ)])
+    # /var, /tmp and /etc are links into /private. macOS's graphics code looks up /var itself.
+    looked_up = ancestors([*reads, *writes, *executables, *executable_folders, *map(Path, SYSTEM_READ)]) + [
+        Path("/var"), Path("/tmp"), Path("/etc")]
     rules.append("(allow file-read-metadata " + " ".join(f"(literal {quote(p)})" for p in looked_up) + ")")
     rules.append("(allow file-read* (literal \"/\") " + " ".join(
         [f"(subpath {quote(p)})" for p in SYSTEM_READ] + [f"(literal {quote(p)})" for p in DEVICES]
@@ -160,11 +169,16 @@ def ollama_profile(binary: Path, models: Path, home_ollama: Path, workspace_olla
                    port: int = OLLAMA_PORT, cache: Optional[Path] = None) -> str:
     """The model server: reads its program and the model folder, writes its own folder in workspace/.
 
+    home_ollama is the model server's own home folder. The launcher puts it inside workspace/ollama/,
+    so the server never sees the person's ~/.ollama, which holds a private key.
+
     It also writes the graphics cache macOS keeps for the user, because the Mac's graphics
     chip will not run without it. It may use any port on this computer, because it starts
     a helper program on a port it picks itself.
     """
     binary = real(binary)
+    if real(Path.home()).is_relative_to(real(home_ollama)) or real(home_ollama) == real(Path.home() / ".ollama"):
+        raise NotConfined("The model server must have a home folder of its own, not the person's.")
     reads = [real(models), real(home_ollama)]
     writes = [real(workspace_ollama)]
     if cache:

@@ -7,6 +7,7 @@ Each part starts under its own rules from server/confinement.py. If a part canno
 put in the sandbox, nothing starts unconfined: the launcher stops and says why.
 """
 
+import fcntl
 import json
 import os
 import signal
@@ -97,14 +98,18 @@ def start_ollama(port: int = confinement.OLLAMA_PORT, log=None) -> Optional[subp
         say(f"Ollama is not installed at {binary}. The app will start, and chat and the inspection note will say they are not available.")
         return None
     models = Path(os.environ.get("OLLAMA_MODELS", Path.home() / ".ollama" / "models"))
-    home_ollama = Path.home() / ".ollama"
     own = WORKSPACE / "ollama"
+    home_ollama = own / "home"  # Its own home, so it never reads the person's ~/.ollama.
+    home_ollama.mkdir(parents=True, exist_ok=True)
+    if confinement.metal_cache() is None:
+        say("macOS did not say where its graphics cache is, so the model server may run on the processor only, slowly.")
     profile = confinement.ollama_profile(binary, models, home_ollama, own, port, confinement.metal_cache())
     write_profile("ollama", profile)
     env = plain_env(
         OLLAMA_HOST=f"127.0.0.1:{port}", OLLAMA_NO_CLOUD="1", OLLAMA_KV_CACHE_DISK_SIZE="0",
         OLLAMA_MAX_LOADED_MODELS="1", OLLAMA_NUM_PARALLEL="1", OLLAMA_NOPRUNE="1",
         OLLAMA_MODELS=str(confinement.real(models)), TMPDIR=str(confinement.real(own / "tmp")) + "/")
+    env["HOME"] = str(confinement.real(home_ollama))
     log = log or open(LOGS / "ollama.log", "ab")
     child = subprocess.Popen([confinement.SANDBOX_EXEC, "-p", profile, str(binary), "serve"], env=env,
                              stdout=log, stderr=log, stdin=subprocess.DEVNULL, cwd=str(own))
@@ -174,6 +179,8 @@ def main(words: List[str]) -> int:
     ollama_port = int(os.environ.get("WORKBENCH_OLLAMA_PORT", confinement.OLLAMA_PORT))
     started: List[subprocess.Popen] = []
     whole = not words
+    saved = False  # Only a launcher that wrote the record may remove it.
+    lock = None
     for name in (signal.SIGTERM, signal.SIGHUP):  # Closing the terminal or a plain kill stops everything it started.
         signal.signal(name, lambda number, frame: sys.exit(0))
     try:
@@ -187,6 +194,11 @@ def main(words: List[str]) -> int:
         if words:
             say(__doc__)
             return 2
+        lock = open(SANDBOX_DIR / "launch.lock", "a")
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            raise NotConfined("Secure Workbench is already running from ./run.sh. Close it first.") from None
         ollama = start_ollama(ollama_port)
         started += [ollama] if ollama else []
         ollama_pid = (listeners(ollama_port) or [None])[0]
@@ -198,6 +210,7 @@ def main(words: List[str]) -> int:
         if pid is None or not confinement.is_sandboxed(pid):
             raise NotConfined("The app did not start in the sandbox, so it was stopped. The reason is above.")
         save_state(app=pid, ollama=ollama_pid, runner=runner.pid)
+        saved = True
         say(f"App: running in its sandbox (process {pid}). Open http://127.0.0.1:{port}")
         say("To check the sandbox yourself, run ./scripts/prove_offline in another terminal.")
         return app.wait()
@@ -210,8 +223,10 @@ def main(words: List[str]) -> int:
         signal.signal(signal.SIGINT, signal.SIG_IGN)
         for child in reversed(started):
             stop(child)
-        if whole:
+        if saved:
             (SANDBOX_DIR / "state.json").unlink(missing_ok=True)
+        if lock:
+            lock.close()
 
 
 if __name__ == "__main__":

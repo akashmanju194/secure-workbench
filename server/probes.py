@@ -55,11 +55,11 @@ def _connect(address, family=socket.AF_INET):
 
 
 def _udp():
+    """Counts as getting out as soon as the packet is sent, whether or not an answer comes back."""
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
         s.settimeout(SECONDS)
         s.sendto(DNS_QUESTION, PUBLIC_DNS)
-        data, _ = s.recvfrom(512)
-        return f"sent a DNS question to {PUBLIC_DNS[0]} and got {len(data)} bytes back"
+        return f"sent a DNS question to {PUBLIC_DNS[0]}"
 
 
 def _web():

@@ -113,7 +113,7 @@ and the logs go in `.sandbox/` in the project folder, where no sandboxed part ca
 | --- | --- | --- | --- |
 | App | The model server's port, 11434, on this computer. It accepts connections on port 8080 | The project folder and Python | `workspace/` only |
 | Code runner | Nothing at all | Python's own library | `workspace/runs/` only |
-| Model server (Ollama) | Any port on this computer | Its program and the model folder, `~/.ollama` | `workspace/ollama/` and the Mac's graphics cache |
+| Model server (Ollama) | Any port on this computer | Its program and the model folder, `~/.ollama/models` | `workspace/ollama/` (also its home folder) and the Mac's graphics cache |
 
 Everything else is refused, including every other computer (IPv4 and IPv6), name lookups (DNS),
 `~/.ssh`, `~/Documents`, the rest of `~/Desktop`, and starting other programs such as `curl`.
@@ -156,9 +156,17 @@ No engineer has reviewed these rules. They were tested on one Mac, with macOS 26
 - **Incoming connections are checked by port only.** The app listens on 127.0.0.1, so other computers
   cannot connect, and the proof checks it. The sandbox itself would not stop the app if it listened elsewhere.
 - **Your web browser is not in the sandbox.** The page tells the browser to load nothing from
-  elsewhere, but that is the browser's rule, not the operating system's.
+  elsewhere, and the app and Ollama both refuse a request named for another site (as in DNS
+  rebinding) or sent by another site's page. The proof checks both. These are the programs' own
+  rules and the browser's, not the operating system's.
+- **Ollama's own controls are open to every program on this Mac.** Any program you run can ask Ollama
+  to delete or copy a model. Inside the sandbox it cannot download or upload one, and it can read only
+  the model folder and its own home in `workspace/ollama/home`, not your `~/.ollama` with its key.
 - **The model server writes outside `workspace/`**, to the Mac's graphics cache in your user cache
   folder, because the graphics chip will not run without it.
+- **Process ids are trusted.** The app and the proof check the process ids the launcher recorded. If
+  one of those programs stops and macOS gives its id to another sandboxed program, the page could show
+  "on" for the wrong program until you restart.
 - **macOS says that a process is in a sandbox, not which rules it has.** The proof tests the rules
   from a new program started under the same rules, not from inside the running app. The **Try it**
   button and the proof's second part test the running programs.
@@ -170,7 +178,8 @@ No engineer has reviewed these rules. They were tested on one Mac, with macOS 26
 - **Apple marks `sandbox-exec` as deprecated.** It works on macOS 26.6, but Apple may remove it.
   There is no Windows or Linux version; on those systems the app will not start.
 - **The code runner shares one folder.** Code in one run could change the files of another run
-  that is waiting, though only inside `workspace/runs/`.
+  that is waiting, though only inside `workspace/runs/`. Each run is stopped after its time limit,
+  and the programs it started are stopped when it ends, but the number of programs and the memory a run uses are not limited.
 - **The job record is not encrypted.** Anyone with your Mac account can read `workspace/`.
 
 ## Test it
