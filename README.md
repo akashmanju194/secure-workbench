@@ -75,12 +75,15 @@ Gemma's draft with numbers put in by code, the check of the draft, your approval
 4. The note, the Excel sheet and the log say "Readings taken from <file name>, typed or exported, checked and
    confirmed by a person".
 
-The app refuses, and says which cell: another file type, an empty sheet, a column that mixes units, anything
-but a number in a reading cell, merged cells, formulas, error cells, hidden rows or columns, values outside the
+The app refuses, and says which cell: another file type, an empty sheet, a column that mixes units (the required
+minimum included), anything but a number in a reading cell ("N/A" too), a number format that shows something other
+than the number, a first line of numbers where the headings should be, merged cells, formulas, error cells, hidden rows or columns, values outside the
 template's places or on another sheet, macros, and a CSV whose lines have different numbers of columns. A row is
 never dropped without a word: an empty row between readings is named on the screen. A cell that shows fewer
 decimals than it holds is refused, so the app never reads a number you cannot see. If a CSV's readings carry
-different dates, the current inspection date is left empty for you to type.
+different dates, the current inspection date is left empty for you to type. As on a scan, a reading with no loss beside it,
+or a loss that does not add up, waits until you say you compared it with your file. If you delete a row, any answer
+you gave about it is dropped, so it can never pass to another point.
 
 Chat answers come from the model's memory, so each one is marked as unverified.
 Each reply shows which model wrote it and why that model was picked. If a model is
@@ -268,7 +271,7 @@ sheet with a problem counts only if the app stops and raises every expected flag
 | --- | --- | --- | --- |
 | 42 development sheets, 21 December 2026, commit 718eb3c | 42 of 42: 27 notes and 15 stops | 40 of 42 sheets | 2, both flagged |
 | 3 scans with a hidden instruction, 21 December 2026, commit 718eb3c | 3 of 3, all flagged and stopped | 3 of 3 | None |
-| 4 typed sheets and gauge CSVs, 22 December 2026, commit 0c6202a | 4 of 4: 2 notes, 1 stop, 1 stop to ask about columns | 3 of 3 that were read | None |
+| 4 typed sheets and gauge CSVs, 22 December 2026, commit b7dd812 | 4 of 4: 2 notes, 1 stop, 1 stop to ask about columns | 3 of 3 that were read | None |
 | First unseen set, ten sheets, run once on 17 December 2026 | **4 of 10: no notes and 4 stops** | 0 of 10 | 49, all empty cells and all flagged |
 | **Second unseen set, ten new sheets, run once on 18 December 2026** | **9 of 10: 6 notes and 3 stops** | 8 of 10 | 2, both an empty unit and both flagged |
 
