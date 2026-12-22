@@ -196,7 +196,7 @@ def main(words: List[str]) -> int:
     ollama_port = int(os.environ.get("WORKBENCH_OLLAMA_PORT", confinement.OLLAMA_PORT))
     started: List[subprocess.Popen] = []
     whole = not words
-    saved = False  # Only a launcher that wrote the record may remove it.
+    owner = False  # Only the launcher holding the lock may write or remove the record.
     lock = None
     for name in (signal.SIGTERM, signal.SIGHUP):  # Closing the terminal or a plain kill stops everything it started.
         signal.signal(name, lambda number, frame: sys.exit(0))
@@ -216,7 +216,10 @@ def main(words: List[str]) -> int:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except OSError:
             raise NotConfined("Secure Workbench is already running from ./run.sh. Close it first.") from None
-        (RUNS / "heartbeat").unlink(missing_ok=True)  # Only once the lock shows no other copy is running.
+        owner = True  # No other copy is running, so anything left in the record is from one that was killed.
+        for name in ["state.json", "state.part"]:
+            (SANDBOX_DIR / name).unlink(missing_ok=True)
+        (RUNS / "heartbeat").unlink(missing_ok=True)
         ollama = start_ollama(ollama_port)
         started += [ollama] if ollama else []
         ollama_pid = (listeners(ollama_port) or [None])[0]
@@ -229,7 +232,6 @@ def main(words: List[str]) -> int:
             raise NotConfined("The app did not start in the sandbox, so it was stopped. The reason is above.")
         state = {"app": pid, "ollama": ollama_pid, "runner": runner.pid, "started": time.time()}
         save_state(**state)
-        saved = True
         say(f"App: running in its sandbox (process {pid}). Open http://127.0.0.1:{port}")
         say("To check the sandbox yourself, run ./scripts/prove_offline in another terminal.")
         return watch(app, {"ollama": ollama, "runner": runner}, state)
@@ -242,8 +244,9 @@ def main(words: List[str]) -> int:
         signal.signal(signal.SIGINT, signal.SIG_IGN)
         for child in reversed(started):
             stop(child)
-        if saved:
-            (SANDBOX_DIR / "state.json").unlink(missing_ok=True)
+        if owner:  # Also when a stop signal came during a save.
+            for name in ["state.json", "state.part"]:
+                (SANDBOX_DIR / name).unlink(missing_ok=True)
         if lock:
             lock.close()
 

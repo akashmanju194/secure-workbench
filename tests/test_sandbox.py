@@ -363,14 +363,43 @@ class Launcher(unittest.TestCase):
         popen.return_value.terminate.assert_called()
 
     def test_a_second_launcher_that_fails_leaves_the_first_ones_record(self):
+        import fcntl
         with tempfile.TemporaryDirectory() as folder:
             record = Path(folder) / "state.json"
             record.write_text(json.dumps({"app": 1}))
+            held = open(Path(folder) / "launch.lock", "a")  # The first launcher, still running.
+            self.addCleanup(held.close)
+            fcntl.flock(held, fcntl.LOCK_EX | fcntl.LOCK_NB)
             with mock.patch.object(launch, "SANDBOX_DIR", Path(folder)), mock.patch.object(launch, "prepare"), \
-                    mock.patch.object(launch, "start_ollama", side_effect=NotConfined("port taken")), \
                     mock.patch("builtins.print"):
                 self.assertEqual(1, launch.main([]))
-            self.assertTrue(record.exists())
+            self.assertEqual({"app": 1}, json.loads(record.read_text()))
+
+    def test_no_record_is_left_when_a_stop_signal_comes_during_the_first_save(self):
+        class Child:
+            pid = 100002
+            def poll(self): return None
+        with tempfile.TemporaryDirectory() as folder:
+            folder = Path(folder)
+            (folder / "state.json").write_text(json.dumps({"app": 7}))  # From a launcher that was killed.
+            real_save = launch.save_state
+            def save_then_stopped(**state):
+                real_save(**state)
+                self.assertTrue((folder / "state.json").exists())
+                raise SystemExit(0)  # What the SIGTERM handler does, right after the record is written.
+            with mock.patch.object(launch, "SANDBOX_DIR", folder), mock.patch.object(launch, "RUNS", folder), \
+                    mock.patch.object(launch, "prepare"), mock.patch.object(launch, "start_ollama", return_value=Child()), \
+                    mock.patch.object(launch, "listeners", return_value=[100001]), \
+                    mock.patch.object(launch, "start_runner", return_value=Child()), \
+                    mock.patch.object(launch, "start_app", return_value=Child()), \
+                    mock.patch.object(launch, "wait_for_listener", return_value=100002), \
+                    mock.patch.object(launch.confinement, "is_sandboxed", return_value=True), \
+                    mock.patch.object(launch, "stop") as stopped, mock.patch.object(launch, "save_state", save_then_stopped), \
+                    mock.patch("builtins.print"), self.assertRaises(SystemExit):
+                launch.main([])
+            self.assertEqual(3, stopped.call_count)
+            self.assertFalse((folder / "state.json").exists())
+            self.assertFalse((folder / "state.part").exists())
 
     def test_only_one_launcher_runs_at_a_time(self):
         import fcntl
