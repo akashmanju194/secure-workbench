@@ -19,7 +19,7 @@ from server.chat import Busy
 from server.corrosion import CannotCalculate, day
 from server.jobs import JobRecord, NotFound
 from server.ollama import OllamaClient, OllamaError
-from server.readings import EARLIEST, HEADER, LOSS_DIFFERS, MAX_TEXT, ROW, check, clean, instructions_in, is_reason, limits, loss_fits, make_flag, merge, same, tidy
+from server.readings import EARLIEST, HEADER, LOSS_DIFFERS, MAX_TEXT, NO_CROSS_CHECK, ROW, measurement, check, clean, instructions_in, is_reason, limits, loss_fits, make_flag, merge, same, tidy
 from server.router import NoModel, choose
 from server.scan import picture_of
 from server.tools.inspection_files import make_files
@@ -102,7 +102,7 @@ class Inspections:
                 original.write_bytes(data)
                 os.chmod(original, 0o400)  # Nothing in the app writes to it again.
                 self.record.add_file(step, "input", original)
-                self.record.end_step(step, "done", details={"source": "typed", "kind": found["kind"]})
+                self.record.end_step(step, "done", details={"source": "typed", "kind": found["kind"], "file_name": tidy(whole)[:255]})
                 step = self.record.start_step(job_id, "read")
                 self.record.end_step(step, "done", details={
                     "reader": typed.READER[found["kind"]], "kind": found["kind"], "columns": found["columns"], "certain": found["certain"],
@@ -147,11 +147,33 @@ class Inspections:
             if orders := list(dict.fromkeys(instructions_in("\n".join(found["texts"])))):
                 flags.insert(0, make_flag("instruction_in_scan", None, None, None, "The file holds text that looks like an instruction to the app. "
                                           "It was not followed. Compare every value with your file. The text: " + " / ".join(orders)[:600], False))
-            self.record.end_step(step, "done", details={"sheet": sheet, "doubts": [], "flags": flags, "notes": found["notes"], "limits": limit,
+            self.record.end_step(step, "done", details={"sheet": sheet, "doubts": self._loss_doubts(sheet), "flags": flags, "notes": found["notes"], "limits": limit,
                                                         "readers": []})
         except Exception:
             self.record.end_step(step, "failed", error="The app had an unexpected problem while checking the readings.")
             raise
+
+    @staticmethod
+    def _loss_doubts(sheet: Dict[str, Any]) -> List[Dict[str, Any]]:
+        """The scan's cross-check on a typed sheet: a reading with no loss beside it, or a loss that does not add up,
+        is doubtful until a person says they compared it with the file. Two readers do not apply here."""
+        doubts = []
+        for n, row in enumerate(sheet["rows"]):
+            unsure = NO_CROSS_CHECK if measurement(row["printed_loss"])[0] is None else LOSS_DIFFERS if loss_fits(row) is False else None
+            doubts += [{"row": n, "field": field, "seen": [row[field]], "why": unsure} for field in ["previous", "current"]
+                       if unsure and row[field] is not None]
+        return doubts
+
+    @staticmethod
+    def _moved(key: str, places: Dict[int, int]) -> Optional[str]:
+        """An answer's key with its row renumbered after rows were deleted, or None if its row was deleted."""
+        kind, row, rest = (key.split(":", 2) + ["", ""])[:3]
+        if row == "":
+            return key
+        try:
+            return f"{kind}:{places[int(row)]}:{rest}" if int(row) in places else None
+        except ValueError:
+            return None
 
     def confirm(self, job_id: str, answer: Dict[str, Any]) -> Dict[str, Any]:
         """Records a person's corrections and answers. Goes on only when nothing is left open.
@@ -179,31 +201,39 @@ class Inspections:
             if any(n not in map(str, range(len(rows))) for n in left_out):
                 raise Refused("That point does not exist.")
             changes = self._changes(before, sheet, start, now["start_date"])
+            sent_left_out, places = left_out, {n: n for n in range(len(rows))}
             if deleted:
                 if any(int(n) in deleted for n in left_out):
                     raise Refused("A row cannot be both deleted and left out. Choose one.")
-                changes = [c for c in changes if c["row"] not in deleted] + [
-                    {"row": n, "point": before["rows"][n]["point_id"], "field": "row", "old": before["rows"][n], "new": None, "deleted": True}
-                    for n in sorted(deleted) if n < len(before["rows"])]
+                # Edits to a row before it was deleted stay in the record, then the row with what it held at the end.
+                changes += [{"row": n, "point": sheet["rows"][n]["point_id"], "field": "row", "old": sheet["rows"][n], "new": None, "deleted": True}
+                            for n in sorted(deleted) if n < len(before["rows"])]
                 kept = [n for n in range(len(rows)) if n not in deleted]
+                places = {old: new for new, old in enumerate(kept)}
                 sheet = {"header": sheet["header"], "rows": [sheet["rows"][n] for n in kept]}
-                left_out = {str(kept.index(int(n))): reason for n, reason in left_out.items()}
+                left_out = {str(places[int(n)]): reason for n, reason in left_out.items()}
             limit = limits()
             flags = self._flags(now, sheet, start, left_out, limit)
-            # An answer counts only for a flag that is raised now, with these same values.
-            keys, doubtful = {f["key"] for f in flags}, {doubt_key(d) for d in now["doubts"]}
-            accepted = {k: (tidy(v) or "")[:300] for k, v in (answer.get("accepted") or {}).items() if k in keys}
-            checked = [k for k in dict.fromkeys(answer.get("checked") or []) if k in doubtful]
-            still = self._open_questions(now, sheet, flags, left_out, accepted, checked)
+            # A typed sheet's doubts follow its rows as they are now. A scan's stay as the readers left them.
+            doubts = self._loss_doubts(sheet) if now["source"] == "typed" else now["doubts"]
+            # An answer counts only for a flag that is raised now, with these same values, on the same row.
+            # An answer about a deleted row is dropped, so it can never pass to the row that takes its place.
+            keys, doubtful = {f["key"] for f in flags}, {doubt_key(d) for d in doubts}
+            given = {moved: v for k, v in (answer.get("accepted") or {}).items() if (moved := self._moved(str(k), places))}
+            accepted = {k: (tidy(v) or "")[:300] for k, v in given.items() if k in keys}
+            checked = [moved for k in dict.fromkeys(answer.get("checked") or []) if (moved := self._moved(str(k), places)) in doubtful]
+            still = self._open_questions({**now, "doubts": doubts}, sheet, flags, left_out, accepted, checked)
             for change in changes:
                 change["suggested_by"] = self._suggested_by(now, change, sheet["header"]["unit"])
             self._take_turn()
             working = False
             try:
                 step = self.record.start_step(job_id, "confirm", input=json.dumps(
-                    {"changes": changes, "left_out": left_out, "accepted": accepted, "checked": checked, **({"deleted": sorted(deleted)} if deleted else {})}, ensure_ascii=False))
+                    {"changes": changes, "left_out": sent_left_out, "accepted": accepted, "checked": checked,
+                     **({"deleted": sorted(deleted)} if deleted else {})}, ensure_ascii=False))  # Rows numbered as the person saw them.
                 self.record.end_step(step, "stopped" if still else "done", details={
                     "sheet": sheet, "start_date": start, "left_out": left_out, "accepted": accepted, "checked": checked,
+                    **({"doubts": doubts} if now["source"] == "typed" else {}),
                     "flags": flags, "open": still, "limits": limit, "automated": self.automated},
                     error=None if not still else "One thing still needs an answer." if len(still) == 1
                     else f"{len(still)} things still need an answer.")
@@ -351,13 +381,13 @@ class Inspections:
                 "checked": [], "results": None, "words": None, "problems": [], "extras": {}, "files": [],
                 "read_sheet": None, "limits": None, "readers": [], "automated": False, "confirmed_by_test": False, "approved_by_test": False,
                 "rejected_by_test": False, "automating": self.automated,  # automating: whether the next answer, still to come, is automatic.
-                "source": "scan", "file_kind": None, "columns": None, "mapping": None, "certain": None}
+                "source": "scan", "file_kind": None, "file_name": job["title"], "columns": None, "mapping": None, "certain": None}
             for step in job["steps"]:
                 done, details = step["state"] == "done", step["details"]
                 name = step["name"]
                 now["automated"] = now["automated"] or bool(details.get("automated"))
                 if name == "upload":
-                    now.update(source=details.get("source", "scan"), file_kind=details.get("kind"))
+                    now.update(source=details.get("source", "scan"), file_kind=details.get("kind"), file_name=details.get("file_name") or job["title"])
                 elif name == "read":
                     now.update(phase="read_failed", message=None if done else step["error"])
                     if done and details.get("reader") in typed.READER.values():
@@ -378,7 +408,7 @@ class Inspections:
                     now.update(phase="confirm", message=step["error"] or "The app stopped before it could calculate. Confirm the readings again.",
                                results=None, words=None, problems=[])
                     if "sheet" in details:
-                        now.update({k: details[k] for k in ("sheet", "start_date", "left_out", "accepted", "checked", "flags", "open", "limits")
+                        now.update({k: details[k] for k in ("sheet", "start_date", "left_out", "accepted", "checked", "flags", "open", "limits", "doubts")
                                     if k in details})
                         now["flags"] = self._keyed(now["flags"])
                 elif name == "calculate":
@@ -501,6 +531,9 @@ class Inspections:
         for doubt in now["doubts"]:
             row, field = doubt["row"], doubt["field"]
             if str(row) in left_out or doubt_key(doubt) in checked:
+                continue
+            if now["source"] == "typed":  # Every value is the person's own. Only the tick says it was compared with the file.
+                still.append(doubt_key(doubt))
                 continue
             if doubt["why"] == LOSS_DIFFERS and sheet["rows"][row]["printed_loss"] == now["read_sheet"]["rows"][row]["printed_loss"] \
                     and loss_fits(sheet["rows"][row]):

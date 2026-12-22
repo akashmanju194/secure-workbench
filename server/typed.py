@@ -17,7 +17,7 @@ from datetime import date, datetime, time
 from decimal import Decimal, InvalidOperation
 from typing import Any, Dict, List, Optional, Tuple
 
-from server.readings import HEADER, MAX_TEXT, NUMBERS, ROW, UNITS, iso_date, measurement, tidy, unit_of
+from server.readings import HEADER, MAX_TEXT, NUMBERS, OTHER_UNITS, ROW, UNITS, iso_date, measurement, tidy, unit_of
 from server.scan import KINDS, BadScan
 
 TEMPLATE_MARK = "Secure Workbench typed inspection sheet, version 1"
@@ -114,6 +114,8 @@ def number_text(value: Any, where: str) -> Optional[str]:
             raise BadSheet(f"{where} is not a number that can be used: {value!r}.")
         return format(number, "f")
     text = tidy(value)
+    if text is None and str(value).strip():
+        raise BadSheet(f"{where} holds {str(value).strip()[:40]!r}, which is not a number. Leave the cell empty if there is no reading.")
     if text is None:
         return None
     if measurement(text)[0] is None:
@@ -124,20 +126,26 @@ def number_text(value: Any, where: str) -> Optional[str]:
 
 def as_shown(text: Optional[str], value: Any, look: str, where: str) -> Optional[str]:
     """A number from a cell with as many decimals as Excel shows, so that 12.0 stays 12.0. A cell that shows
-    fewer decimals than it holds is refused, because the app would read a number that nobody sees."""
-    found = re.fullmatch(r"(?:#,##)?0\.(0+)", look or "")
-    if text is None or not isinstance(value, (int, float)) or isinstance(value, bool) or not found:
+    fewer decimals than it holds is refused, because the app would read a number that nobody sees. So is a
+    number format other than General or plain decimals, such as "P"000 or 0%, which shows something else."""
+    if text is None or not isinstance(value, (int, float)) or isinstance(value, bool) or (look or "General") == "General":
         return text
-    places, held = len(found[1]), -Decimal(text).as_tuple().exponent
+    found = re.fullmatch(r"(?:#,##)?0(?:\.(0+))?", look)
+    if not found:
+        raise BadSheet(f"{where} holds {text} with the number format {look!r}, so Excel may show something other than what it holds. "
+                       "Set the cell's format to General or Number, or type the value as text.")
+    places, held = len(found[1] or ""), max(0, -Decimal(text).as_tuple().exponent)
     if held > places:
         raise BadSheet(f"{where} shows {places} decimals but holds {text}. Show every decimal, or type the value as it should be read.")
     return format(Decimal(text).quantize(Decimal(1).scaleb(-places)), "f")
 
 
-def text_of(value: Any, where: str, field: str) -> Optional[str]:
-    """A fact or a name as text. A date in a date cell becomes YYYY-MM-DD."""
+def text_of(value: Any, where: str, field: str, look: str = "General") -> Optional[str]:
+    """A fact or a name as text. A date in a date cell becomes YYYY-MM-DD, if the cell shows its day, month and year."""
     if value is None:
         return None
+    if isinstance(value, (datetime, date)) and not ({"d", "y"} <= set((look or "").lower()) and "m" in (look or "").lower()):
+        raise BadSheet(f"{where} holds a date shown as {look!r}, which does not show its day, month and year. Format it as yyyy-mm-dd.")
     if isinstance(value, datetime):
         if value.time() != time(0, 0):
             raise BadSheet(f"{where} holds a date with a time of day, {value.isoformat(sep=' ')}. Type the date only.")
@@ -146,8 +154,8 @@ def text_of(value: Any, where: str, field: str) -> Optional[str]:
         return value.isoformat()
     if isinstance(value, bool):
         raise BadSheet(f"{where} holds TRUE or FALSE, which is not a value for {FIELDS.get(field, field).lower()}.")
-    if isinstance(value, float):
-        value = number_text(value, where)
+    if isinstance(value, (int, float)):
+        value = as_shown(number_text(value, where), value, look, where)
     text = tidy(value)
     if text is not None and len(text) > MAX_TEXT * 4:
         raise BadSheet(f"{where} holds more than {MAX_TEXT * 4} characters.")
@@ -244,6 +252,13 @@ def read_workbook(data: bytes) -> Dict[str, Any]:
         raise BadSheet("This workbook holds macros. Copy the readings into the blank template and upload that.")
     if any(name.startswith("xl/externalLinks/") for name in names):
         raise BadSheet("This workbook links to other files. Copy the readings into the blank template and upload that.")
+    with zipfile.ZipFile(io.BytesIO(data)) as package:
+        for part in parts:
+            if part.filename.lower().endswith((".xml", ".rels", ".vml")):
+                head = package.read(part)
+                if b"<!DOCTYPE" in head.upper() or b"<!ENTITY" in head.upper():
+                    raise BadSheet("The Excel file holds XML that declares its own entities, which the app does not read. "
+                                   "Copy the readings into the blank template and upload that.")
     import openpyxl
     try:
         with warnings.catch_warnings():
@@ -297,7 +312,7 @@ def read_workbook(data: bytes) -> Dict[str, Any]:
         if size.hidden:
             raise BadSheet(f"Column {letter} is hidden. Show every column first, so that you can see everything that is read.")
 
-    header = {field: text_of(page.cell(n, 2).value, f"Cell B{n} ({HEADER[field]})", field)
+    header = {field: text_of(page.cell(n, 2).value, f"Cell B{n} ({HEADER[field]})", field, page.cell(n, 2).number_format)
               for n, field in enumerate(FACTS, FACTS_FROM)}
     required = FACTS_FROM + FACTS.index("required_thickness")
     if isinstance(page.cell(required, 2).value, (int, float, bool)):
@@ -307,14 +322,14 @@ def read_workbook(data: bytes) -> Dict[str, Any]:
     rows, notes, places, empty = [], [], [], []
     for n in range(TABLE_AT + 1, page.max_row + 1):
         values = [page.cell(n, column).value for column in range(1, len(COLUMNS) + 1)]
-        if all(v is None or tidy(str(v)) is None for v in values):
+        if all(v is None or not str(v).strip() for v in values):  # Only a truly empty row. "N/A" in every cell is still a row.
             empty.append(n)
             continue
         row = {}
         for column, (field, value) in enumerate(zip(COLUMNS, values), 1):
             where = f"Cell {cell_name(n, column)} ({COLUMN_TITLES[field]}, row {n})"
             look = page.cell(n, column).number_format
-            row[field] = as_shown(number_text(value, where), value, look, where) if field in READINGS else text_of(value, where, field)
+            row[field] = as_shown(number_text(value, where), value, look, where) if field in READINGS else text_of(value, where, field, look)
         rows.append(row)
         places.append(n)
     between = [n for n in empty if places and n < places[-1]]
@@ -349,15 +364,15 @@ def decode(data: bytes) -> str:
     return text
 
 
-def lines_of(text: str) -> Tuple[List[List[str]], List[int]]:
-    """The cells of each line, and the line number of each. The separator must be the same on every line."""
+def lines_of(text: str) -> Tuple[List[List[str]], List[int], int]:
+    """The cells of each line, the line number of each, and how many lines there are. The separator must be the same on every line."""
     found = []
     for separator in [",", ";", "\t"]:
         try:
             cells = list(csv.reader(io.StringIO(text, newline=""), delimiter=separator, strict=True))
         except csv.Error:
             continue
-        numbered = [(n, line) for n, line in enumerate(cells, 1) if any(tidy(c) for c in line)]
+        numbered = [(n, line) for n, line in enumerate(cells, 1) if any(c.strip() for c in line)]  # Only truly empty lines go.
         if not numbered or len(numbered[0][1]) < 2:
             continue
         width = len(numbered[0][1])
@@ -369,7 +384,7 @@ def lines_of(text: str) -> Tuple[List[List[str]], List[int]]:
     if len(found) > 1:
         raise BadSheet("The CSV file could be split into columns in more than one way. Save it again with commas between the columns.")
     numbered = found[0][1]
-    return [line for _, line in numbered], [n for n, _ in numbered]
+    return [line for _, line in numbered], [n for n, _ in numbered], len(text.splitlines())
 
 
 def heading_name(text: str) -> Tuple[str, Optional[str]]:
@@ -377,7 +392,8 @@ def heading_name(text: str) -> Tuple[str, Optional[str]]:
     text = (tidy(text) or "").casefold()
     unit = None
     found = re.search(r"[(\[]\s*([^()\[\]]+?)\s*[)\]]\s*$", text)
-    if found:
+    # Only a unit in brackets is put aside. "Date (calibration)" keeps its words, so it is not taken for the date.
+    if found and (UNITS.get(found[1].strip(" .")) or found[1].strip(" .") in OTHER_UNITS):
         unit = UNITS.get(found[1].strip(" ."), found[1].strip(" ."))
         text = text[:found.start()]
     text = re.sub(r"[^0-9a-z]+", " ", text).strip()
@@ -386,14 +402,18 @@ def heading_name(text: str) -> Tuple[str, Optional[str]]:
 
 def read_csv(data: bytes, mapping: Optional[Dict[int, str]] = None) -> Dict[str, Any]:
     text = decode(data)
-    lines, numbers = lines_of(text)
+    lines, numbers, count = lines_of(text)
     if len(lines) - 1 > MAX_LINES:
         raise BadSheet(f"The CSV file has more than {MAX_LINES} lines of readings.")
     if len(lines[0]) > MAX_COLUMNS:
         raise BadSheet(f"The CSV file has more than {MAX_COLUMNS} columns.")
     headings, body = lines[0], lines[1:]
+    if any(measurement(tidy(h))[0] is not None for h in headings):
+        raise BadSheet("The first line of the CSV file holds a number, so it looks like readings and not headings. "
+                       "Add a line of headings at the top, such as Point,Reading,Unit,Date.")
     if not body:
         raise BadSheet("The CSV file has headings but no readings.")
+    skipped = [n for n in range(numbers[0] + 1, numbers[-1]) if n not in numbers]
     columns = []
     for n, heading in enumerate(headings):
         name, unit = heading_name(heading)
@@ -426,7 +446,11 @@ def read_csv(data: bytes, mapping: Optional[Dict[int, str]] = None) -> Dict[str,
             values[field].append(row_value)
         rows.append(row)
     header, notes = dict.fromkeys(HEADER), []
-    heading_units = {columns[n]["unit"] for field, n in used.items() if field in READINGS and columns[n]["unit"]}
+    if skipped:
+        notes.append(f"{'Line' if len(skipped) == 1 else 'Lines'} {', '.join(map(str, skipped))} of the file "
+                     f"{'is' if len(skipped) == 1 else 'are'} empty, so {'it gives' if len(skipped) == 1 else 'they give'} no reading.")
+    # The required minimum counts too: a minimum in inches beside readings in mm must never pass as mm.
+    heading_units = {columns[n]["unit"] for field, n in used.items() if field in (*READINGS, "required_thickness") and columns[n]["unit"]}
     for field in [f for f in used if f not in ROW]:
         seen = values[field]
         kinds = [same_value(field, v) for v in seen]

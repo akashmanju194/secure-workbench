@@ -18,7 +18,7 @@ from server.app import create_app
 from server.ollama import OllamaClient
 from server.tools.checks import METHOD_LABEL
 from tests.fake_ollama import UNSANDBOXED, FakeOllama
-from tests.inspection_samples import HEADER, ROWS, Readers
+from tests.inspection_samples import DRAFT, HEADER, ROWS, Readers
 
 FIELDS = ["point_id", "location", "nominal", "previous", "current", "printed_loss"]
 TYPED_SOURCE = "typed or exported, checked and confirmed by a person"
@@ -219,6 +219,60 @@ class ReadingTests(unittest.TestCase):
         self.refused(data, "a.csv", "more than one value", "'V-301' and 'V-302'")
         data = gauge_csv([["Point", "Reading", "Tag"], ["P1", "11.2", "V-301"], ["P2", "10.7", ""]])
         self.refused(data, "a.csv", "Line 3", "is empty, but other lines have a value")
+
+    # What the first review found
+
+    def test_a_required_minimum_in_another_unit_is_refused(self):
+        data = gauge_csv([["Point", "Reading (mm)", "Previous", "Required (in)"], ["P1", "11.2", "11.6", "0.28"]])
+        self.refused(data, "a.csv", "different units", "in and mm")
+
+    def test_words_in_brackets_are_not_put_aside_as_a_unit(self):
+        for heading in ["Date (calibration)", "Date (previous)", "Reading [probe 2]"]:
+            with self.subTest(heading=heading):
+                found = typed.read(gauge_csv([["Point", "Reading", heading][:2] + [heading], ["P1", "11.2", "2025-03-10"]]), "a.csv")
+                self.assertIsNone(found["sheet"])
+                self.assertEqual(None, found["columns"][2]["match"])
+        self.assertEqual(("thickness", "mm"), typed.heading_name("Thickness (mm)"))
+
+    def test_empty_lines_are_named_and_placeholders_are_refused(self):
+        found = typed.read(gauge_csv([["Point", "Reading"], ["P1", "11.2"], ["", ""], ["P2", "10.7"]]), "a.csv")
+        self.assertEqual(["Line 3 of the file is empty, so it gives no reading."], found["notes"])
+        self.refused(gauge_csv([["Point", "Reading"], ["P1", "11.2"], ["N/A", "N/A"]]), "a.csv", "Line 3", "'N/A'", "not a number")
+
+        def placeholder(book, page):
+            page["E15"] = "n/a"
+        self.refused(workbook(change=placeholder), "a.xlsx", "Cell E15", "'n/a'")
+
+    def test_a_first_line_of_readings_is_not_taken_for_headings(self):
+        self.refused(gauge_csv([["P1", "11.2"], ["P2", "10.7"], ["P3", "11.0"]]), "a.csv", "looks like readings and not headings")
+
+    def test_number_formats_that_show_something_else_are_refused(self):
+        def whole(book, page):
+            page["E14"], page["E14"].number_format = 11.2, "0"
+        self.refused(workbook(change=whole), "a.xlsx", "E14", "shows 0 decimals but holds 11.2")
+
+        def named(book, page):
+            page["A14"], page["A14"].number_format = 7, '"P"000'
+        self.refused(workbook(change=named), "a.xlsx", "A14", "number format")
+
+        def percent(book, page):
+            page["D14"], page["D14"].number_format = 11.6, "0%"
+        self.refused(workbook(change=percent), "a.xlsx", "D14", "number format")
+
+        def month(book, page):
+            page["B8"], page["B8"].number_format = datetime(2021, 3, 12), "mmm-yy"
+        self.refused(workbook(change=month), "a.xlsx", "B8", "does not show its day, month and year")
+
+    def test_xml_with_its_own_entities_is_refused(self):
+        import zipfile
+        out, data = io.BytesIO(), workbook()
+        with zipfile.ZipFile(io.BytesIO(data)) as old, zipfile.ZipFile(out, "w") as new:
+            for part in old.infolist():
+                body = old.read(part)
+                if part.filename == "xl/workbook.xml":
+                    body = b'<!DOCTYPE x [<!ENTITY a "aaaa">]>' + body.split(b"?>", 1)[-1] if body.startswith(b"<?xml") else b'<!DOCTYPE x [<!ENTITY a "aaaa">]>' + body
+                new.writestr(part, body)
+        self.refused(out.getvalue(), "a.xlsx", "declares its own entities")
 
 
 class TypedJobTests(unittest.TestCase):
@@ -431,6 +485,68 @@ class TypedJobTests(unittest.TestCase):
         self.assertEqual("scan", view["source"])
         answer = self.confirm(view, deleted=[0], status=422)
         self.assertEqual("A row cannot be removed. Leave the point out instead, with a reason.", answer["detail"])
+
+    # What the first review found, through the app
+
+    def test_an_answer_about_a_deleted_row_never_passes_to_another(self):
+        rows = [["P1", "North", "12.0", "11.6", "5.5", "6.1"], ["P1B", "South", "12.0", "11.6", "5.5", "6.1"], *ROWS[2:]]
+        view = self.upload(workbook(rows=rows), "rows.xlsx")
+        below = {f["row"]: f["key"] for f in view["flags"] if f["type"] == "below_required_thickness"}
+        self.assertEqual({0, 1}, set(below))
+        view = self.confirm(view, accepted={below[0]: "Confirmed against the North gauge"}, deleted=[0])
+        self.assertEqual("confirm", view["phase"])
+        still = [f for f in view["flags"] if f["type"] == "below_required_thickness"]
+        self.assertEqual([(0, "P1B")], [(f["row"], f["point_id"]) for f in still])
+        self.assertIn(still[0]["key"], view["open"])
+        self.assertEqual({}, view["accepted"])
+
+    def test_an_answer_about_a_later_row_follows_it_when_an_earlier_row_is_deleted(self):
+        rows = [*ROWS[:3], ["P4", "Bottom head", "12.0", "6.4", "5.9", "0.5"]]
+        view = self.upload(workbook(rows=rows), "rows.xlsx")
+        key = next(f["key"] for f in view["flags"] if f["type"] == "below_required_thickness")
+        view = self.confirm(view, accepted={key: "Known thin spot, repair planned"}, deleted=[0])
+        self.assertEqual("approve", view["phase"], view["message"])
+        self.assertEqual(["Known thin spot, repair planned"], list(view["accepted"].values()))
+
+    def test_a_typed_reading_with_no_loss_must_be_compared_with_the_file(self):
+        rows = [*ROWS[:3], ["P4", "Bottom head", "12.0", "11.3", "10.4", None]]
+        view = self.upload(workbook(rows=rows), "noloss.xlsx")
+        self.assertEqual([(3, "previous"), (3, "current")], [(d["row"], d["field"]) for d in view["doubts"]])
+        missing = next(f["key"] for f in view["flags"] if f["type"] == "missing")
+        view = self.confirm(view, accepted={missing: ""})
+        self.assertEqual(["doubtful:3:previous", "doubtful:3:current"], view["open"])
+        view = self.confirm(view, accepted={missing: ""}, checked=["doubtful:3:previous", "doubtful:3:current"])
+        self.assertEqual("approve", view["phase"], view["message"])
+        log = self.files(self.approve(view))["txt"].decode()
+        self.assertIn("Compared with the file by a person: doubtful:3:previous, doubtful:3:current", log)
+
+    def test_an_edit_and_a_deletion_in_one_answer_are_both_recorded_with_row_numbers_as_shown(self):
+        view = self.upload(workbook(), "both.xlsx")
+        sheet = json.loads(json.dumps(view["sheet"]))
+        sheet["rows"][0]["current"] = "11.0"
+        self.readers.drafts = [{**DRAFT, "findings": DRAFT["findings"] + " The record also lists the {left_out}."}]
+        view = self.confirm(view, sheet, deleted=[0], left_out={"1": "Insulation not removed"})
+        self.assertEqual("approve", view["phase"], view["message"])
+        log = self.files(self.approve(view))["txt"].decode()
+        self.assertIn("Changed by a person: P1, Current: 11.2 -> 11.0", log)
+        self.assertIn("Row deleted by a person: row 1, which held point P1, location Top head, nominal 12.0, previous 11.6, current 11.0", log)
+        self.assertIn("Left out by a person: row 2. Reason: Insulation not removed", log)
+
+    def test_the_log_keeps_notes_made_after_the_columns_were_chosen_and_the_whole_file_name(self):
+        name = "Gauge export for separator drum V-301, north and south shell, second survey, revision 4.csv"
+        self.assertGreater(len(name), 80)
+        data = gauge_csv([["Point", "Wall (mm)", "Previous", "Location", "Nominal", "Loss", "Tag", "Date", "Previous date", "Required",
+                           "Equipment type", "Material", "Organisation"]] + [
+            [p, cur, prev, where, nom, loss, HEADER["equipment_tag"], HEADER["current_date"], HEADER["previous_date"],
+             HEADER["required_thickness"], HEADER["equipment_type"], HEADER["material"], HEADER["organisation"]]
+            for p, where, nom, prev, cur, loss in ROWS])
+        view = self.upload(data, name)
+        mapping = {str(c["column"]): c["match"] or "current" for c in view["columns"]}
+        view = self.post(view, "columns", {"mapping": mapping})
+        self.assertEqual(["The unit, mm, is taken from the headings of the columns."], view["notes"])
+        log = self.files(self.approve(self.confirm(view)))["txt"].decode()
+        self.assertIn("Note: The unit, mm, is taken from the headings of the columns.", log)
+        self.assertIn(f"Readings taken from {name}, {TYPED_SOURCE}.", log)
 
     def test_the_blank_template_can_be_downloaded_and_read_back(self):
         response = self.client.get("/api/inspections/template.xlsx")

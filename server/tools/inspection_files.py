@@ -35,8 +35,8 @@ def readings_source(view) -> str:
     if view.get("source") != "typed":
         return CONFIRMED[view["confirmed_by_test"]]
     if view["confirmed_by_test"]:
-        return f"Readings taken from {view['title']}, typed or exported, and confirmed automatically for a test. No person checked them."
-    return f"Readings taken from {view['title']}, typed or exported, checked and confirmed by a person."
+        return f"Readings taken from {view.get('file_name') or view['title']}, typed or exported, and confirmed automatically for a test. No person checked them."
+    return f"Readings taken from {view.get('file_name') or view['title']}, typed or exported, checked and confirmed by a person."
 
 
 def by_whom(automatic: bool) -> str:
@@ -204,7 +204,7 @@ def make_log(path: Path, job, view, words, extras, approved, made: List[Path]) -
     upload = view["upload"]
     lines += ["SOURCE", f"  File kept unchanged: {upload['name']}, {upload['size']} bytes", f"  SHA-256: {upload['sha256']}"]
     if view.get("source") == "typed":
-        lines += [f"  Uploaded as: {view['title']}, a typed sheet or a gauge's export. No model read it."]
+        lines += [f"  Uploaded as: {view.get('file_name') or view['title']}, a typed sheet or a gauge's export. No model read it."]
     lines += ["", "STEPS (times are in UTC)"]
     for step in job["steps"]:
         took = ""
@@ -220,7 +220,6 @@ def make_log(path: Path, job, view, words, extras, approved, made: List[Path]) -
         who = by_whom(bool(details.get("automated")))
         if step["name"] == "read" and details.get("reader") and step["state"] == "done":
             lines.append(f"      Read by {details['reader']}. No model read this file.")
-            lines += [f"      Note: {one}" for one in details.get("notes", [])]
             if details.get("columns") and details.get("certain"):
                 lines.append("      Columns known by their headings: " + "; ".join(
                     f"{c['heading'] or 'no heading'} -> {FIELDS.get(c['match'], c['match'])}" for c in details["columns"]))
@@ -230,6 +229,8 @@ def make_log(path: Path, job, view, words, extras, approved, made: List[Path]) -
         if step["name"] == "map":
             lines += [f"      Column chosen {who}: column {c['column'] + 1}, {c['heading'] or 'no heading'} -> "
                       f"{FIELDS.get(c['field'], 'not used')}" for c in json.loads(step["input"])]
+        if step["name"] == "check" and step["state"] == "done" and view.get("source") == "typed":
+            lines += [f"      Note: {one}" for one in details.get("notes", [])]  # As shown on the screen, after any choice of columns.
         if step["name"] == "check" and step["state"] == "done":
             lines += [f"      Flag: {(f['point_id'] + ': ') if f['point_id'] else ''}{f['text']}" for f in details["flags"]]
             for doubt in details["doubts"]:
@@ -251,6 +252,7 @@ def make_log(path: Path, job, view, words, extras, approved, made: List[Path]) -
             lines += [f"      Answered {who}: {raised.get(flag, flag)} Answer: {show(reason)}" for flag, reason in answer["accepted"].items()]
             if answer["checked"]:
                 lines.append(("      Doubtful values passed automatically for a test, as they were read: " if details.get("automated")
+                              else "      Compared with the file by a person: " if view.get("source") == "typed"
                               else "      Compared with the scan by a person: ") + ", ".join(answer["checked"]))
         if step["name"] in ("check draft", "edit"):
             lines += [f"      Problem: {p}" for p in details.get("problems", [])]

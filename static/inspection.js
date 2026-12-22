@@ -333,7 +333,7 @@ function question(cell, open) {
     box.append(line);
   }
   // A suggestion has no tick: the field stays empty until a value is typed or accepted.
-  if (cell.doubt && !cell.doubt.suggestion) box.append(tick('I compared this value with the scan', form.checked.has(doubtKey(cell.doubt)), (on) => form.checked[on ? 'add' : 'delete'](doubtKey(cell.doubt))));
+  if (cell.doubt && !cell.doubt.suggestion) box.append(tick(typedJob() ? 'I compared this value with my file' : 'I compared this value with the scan', form.checked.has(doubtKey(cell.doubt)), (on) => form.checked[on ? 'add' : 'delete'](doubtKey(cell.doubt))));
   if (cell.flags.some((flag) => flag.fix)) box.append(element('p', 'note', cell.row === null ? 'Fill in or correct the value.' : 'Correct the value, or leave the point out below.'));
   for (const flag of cell.flags.filter((f) => !f.fix && f.type === 'missing')) {
     const id = flag.key;
@@ -425,6 +425,7 @@ function readingRow(n) {
     remove.addEventListener('change', () => {
       if (remove.checked) { form.deleted.add(n); box.checked = false; reason.hidden = true; delete form.left_out[n]; } else form.deleted.delete(n);
       box.disabled = remove.checked;
+      for (const input of line.querySelectorAll('input:not([type=checkbox])')) input.disabled = remove.checked;  // A deleted row cannot be edited.
       line.classList.toggle('deleted', remove.checked);
     });
     gone.append(remove);
