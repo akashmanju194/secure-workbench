@@ -3,7 +3,8 @@
 The launcher starts it inside its own sandbox, tighter than the app's: no network at
 all, not even this computer, and it may write only to workspace/runs/. Every program
 it starts inherits those rules. It uses only Python's standard library and is started
-as `python -I -S -c <this file> <runs folder>`, so it reads nothing from the project.
+as `python -I -S - <runs folder>` with this file on standard input, so it reads nothing
+from the project.
 
 How the app talks to it, through files only:
   runs/<id>/request.json  {"code": ..., "stdin": ..., "seconds": ...}, written by the app
@@ -101,6 +102,6 @@ def serve(runs):
 
 if __name__ == "__main__":
     if len(sys.argv) != 2:
-        print("Usage: python -I -S -c <this file> <runs folder>", file=sys.stderr)
+        print("Usage: python -I -S - <runs folder>, with this file on standard input", file=sys.stderr)
         sys.exit(2)
     serve(sys.argv[1])

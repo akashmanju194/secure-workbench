@@ -14,6 +14,7 @@
     <nav class="tabs" aria-label="Work">
       <button type="button" id="tab-chat" aria-current="page">Chat</button>
       <button type="button" id="tab-inspection">Inspection note</button>
+      <button type="button" id="tab-sandbox">Sandbox</button>
     </nav>
   </header>
 
@@ -27,6 +28,28 @@
       <h2 id="job-title">New inspection</h2>
       <p class="problem" id="job-problem" role="alert" hidden></p>
       <div id="job-body"></div>
+    </section>
+  </main>
+
+  <main class="layout sandbox" id="sandbox-page" hidden>
+    <section class="card" aria-labelledby="sandbox-title">
+      <h2 id="sandbox-title">Sandbox</h2>
+      <p class="note">macOS's built-in sandbox, not the app, keeps each part away from the internet and from files
+        outside its own folders. Each part below is checked when you open this page.</p>
+      <p class="problem" id="sandbox-problem" role="alert" hidden></p>
+      <ul class="rows" id="sandbox-parts"><li>Loading…</li></ul>
+    </section>
+    <section class="card" aria-labelledby="challenge-title">
+      <h2 id="challenge-title">Try to reach the internet now</h2>
+      <p class="note">The app and the code runner try to reach public addresses and to read your SSH keys folder.
+        Every attempt should be stopped. Each test is kept in workspace/sandbox/blocked.log.</p>
+      <button type="button" class="primary" id="challenge">Try it</button>
+      <div id="challenge-result"></div>
+    </section>
+    <section class="card" aria-labelledby="proof-title">
+      <h2 id="proof-title">Last full proof</h2>
+      <div id="proof"><p class="note">Loading…</p></div>
+      <p class="note">Run it yourself in a terminal, in the project folder: <code>./scripts/prove_offline</code></p>
     </section>
   </main>
 
@@ -70,5 +93,6 @@
 
   <script src="/static/app.js"></script>
   <script src="/static/inspection.js"></script>
+  <script src="/static/sandbox.js"></script>
 </body>
 </html>

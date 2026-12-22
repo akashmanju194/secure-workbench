@@ -20,7 +20,7 @@ from server import confinement
 from server.confinement import NotConfined
 
 ROOT = confinement.ROOT
-WORKSPACE = ROOT / "workspace"
+WORKSPACE = Path(os.environ.get("WORKBENCH_WORKSPACE", ROOT / "workspace"))  # Another folder only for tests.
 SANDBOX_DIR = WORKSPACE / "sandbox"
 LOGS = WORKSPACE / "logs"
 RUNS = WORKSPACE / "runs"
@@ -119,9 +119,12 @@ def start_runner() -> subprocess.Popen:
     write_profile("runner", profile)
     source = (ROOT / "server" / "runner.py").read_text(encoding="utf-8")
     log = open(LOGS / "runner.log", "ab")
+    # The source goes in on standard input, so the runner reads nothing from the project folder.
     child = subprocess.Popen([confinement.SANDBOX_EXEC, "-p", profile, str(confinement.python_binary()),
-                              "-I", "-S", "-B", "-c", source, str(confinement.real(RUNS))],
-                             env={}, stdout=log, stderr=log, stdin=subprocess.DEVNULL, cwd=str(RUNS))
+                              "-I", "-S", "-B", "-", str(confinement.real(RUNS))],
+                             env={}, stdout=log, stderr=log, stdin=subprocess.PIPE, cwd=str(RUNS))
+    child.stdin.write(source.encode())
+    child.stdin.close()
     from server.tools.sandbox import runner_state
     deadline = time.monotonic() + 10
     while time.monotonic() < deadline and child.poll() is None:
@@ -140,7 +143,8 @@ def start_app(port: int, ollama_port: int) -> subprocess.Popen:
     profile = confinement.app_profile(ROOT, WORKSPACE, port, ollama_port)
     write_profile("app", profile)
     env = plain_env(TMPDIR=str(confinement.real(WORKSPACE / "tmp")) + "/", PYTHONDONTWRITEBYTECODE="1",
-                    WORKBENCH_PORT=str(port), WORKBENCH_OLLAMA_PORT=str(ollama_port))
+                    WORKBENCH_PORT=str(port), WORKBENCH_OLLAMA_PORT=str(ollama_port),
+                    WORKBENCH_WORKSPACE=str(confinement.real(WORKSPACE)))
     return subprocess.Popen([confinement.SANDBOX_EXEC, "-p", profile, str(confinement.python_binary()),
                              "-B", "-m", "server.serve"], env=env, cwd=str(ROOT))
 
@@ -168,6 +172,8 @@ def main(words: List[str]) -> int:
     ollama_port = int(os.environ.get("WORKBENCH_OLLAMA_PORT", confinement.OLLAMA_PORT))
     started: List[subprocess.Popen] = []
     whole = not words
+    for name in (signal.SIGTERM, signal.SIGHUP):  # Closing the terminal or a plain kill stops everything it started.
+        signal.signal(name, lambda number, frame: sys.exit(0))
     try:
         prepare()
         if words == ["ollama"]:

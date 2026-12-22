@@ -41,6 +41,17 @@ def last_proof(results: Path = RESULTS) -> Optional[Dict[str, Any]]:
                 "commit": "", "failures": ["The newest report could not be read."]}
 
 
+def explain_lookups(tries: List[Dict[str, Any]]) -> None:
+    """A name that could not be looked up counts as stopped when the sandbox refused that program the lookup service."""
+    for who in {row.get("by") for row in tries}:
+        mine = [row for row in tries if row.get("by") == who]
+        if any(row["name"].startswith("Reach this computer's name lookup service") and row["blocked"] is True for row in mine):
+            for row in mine:
+                if row["blocked"] is None and row["how"] == "the name could not be looked up":
+                    row["blocked"] = True
+                    row["how"] = "the name could not be looked up, because the sandbox refused the name lookup service"
+
+
 class SandboxStatus:
     def __init__(self, workspace: Path, unsandboxed: Optional[str], results: Path = RESULTS):
         self.workspace = workspace
@@ -88,6 +99,7 @@ class SandboxStatus:
             for row in tries:
                 row["by"] = "App"
             tries += self._runner_tries()
+            explain_lookups(tries)
             entry = {"when": datetime.now(timezone.utc).isoformat(timespec="seconds"),
                      "results": tries, "got_through": [r["name"] for r in tries if r["blocked"] is False]}
             self.log.parent.mkdir(parents=True, exist_ok=True)

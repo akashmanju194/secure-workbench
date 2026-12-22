@@ -129,6 +129,9 @@ def app_profile(root: Path = ROOT, workspace: Optional[Path] = None, port: int =
     """The web app: reads the project and Python, writes workspace/ only, talks only to the model server."""
     root = real(root)
     workspace = real(workspace or root / "workspace")
+    home = real(Path.home())
+    if workspace == Path("/") or home.is_relative_to(workspace) or workspace in (real(Path.home() / name) for name in ("Desktop", "Documents")):
+        raise NotConfined(f"The workspace {workspace} would let the app write over the home folder. Use the project's workspace/ folder.")
     python = python_binary()
     rules = _base(reads=[root, *python_folders()], writes=[workspace], executables=[python], executable_folders=[])
     rules += [
@@ -142,7 +145,8 @@ def app_profile(root: Path = ROOT, workspace: Optional[Path] = None, port: int =
 def runner_profile(runs: Path) -> str:
     """The code runner: no network at all, reads Python's own library, writes only its runs folder.
 
-    It is started as `python -I -S -c <source>`, so it needs nothing from the project or the home folder.
+    It is started as `python -I -S -`, with its source on standard input, so it needs nothing from the
+    project or the home folder.
     """
     runs = real(runs)
     rules = _base(reads=[real(sys.base_prefix)], writes=[runs], executables=[python_binary()], executable_folders=[])
@@ -161,6 +165,7 @@ def ollama_profile(binary: Path, models: Path, home_ollama: Path, workspace_olla
     reads = [real(models), real(home_ollama)]
     writes = [real(workspace_ollama)]
     if cache:
+        cache = real(cache)
         writes += [cache / "com.apple.metal", cache / "com.apple.metalfe"]
     rules = _base(reads=reads, writes=writes, executables=[], executable_folders=[binary.parent])
     if cache:

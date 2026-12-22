@@ -6,6 +6,7 @@ in a sandbox, and a few forbidden actions must fail. If either check fails, it s
 
 import os
 import sys
+from pathlib import Path
 
 from server import confinement, probes
 
@@ -40,7 +41,8 @@ def main() -> None:
     from server.ollama import OllamaClient
     port = int(os.environ.get("WORKBENCH_PORT", confinement.APP_PORT))
     ollama_port = int(os.environ.get("WORKBENCH_OLLAMA_PORT", confinement.OLLAMA_PORT))
-    app = create_app(client=OllamaClient(f"http://127.0.0.1:{ollama_port}"))
+    workspace = Path(os.environ.get("WORKBENCH_WORKSPACE", confinement.ROOT / "workspace"))
+    app = create_app(workspace / "jobs.db", client=OllamaClient(f"http://127.0.0.1:{ollama_port}"))
     print("The sandbox is on. Outside connections and files outside workspace/ were refused.", flush=True)
     uvicorn.run(app, host="127.0.0.1", port=port)
 

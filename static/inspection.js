@@ -511,15 +511,17 @@ async function loadJobs() {
 }
 
 function showPage(name) {
-  for (const page of ['chat', 'inspection']) {
+  for (const page of ['chat', 'inspection', 'sandbox']) {
     $(`${page}-page`).hidden = page !== name;
     if (page === name) $(`tab-${page}`).setAttribute('aria-current', 'page');
     else $(`tab-${page}`).removeAttribute('aria-current');
   }
   if (name === 'inspection') loadJobs();
+  if (name === 'sandbox') loadSandbox();
 }
 
 $('tab-chat').addEventListener('click', () => showPage('chat'));
 $('tab-inspection').addEventListener('click', () => showPage('inspection'));
+$('tab-sandbox').addEventListener('click', () => showPage('sandbox'));
 $('new-job').addEventListener('click', newJob);
 newJob();
