@@ -6,7 +6,7 @@ problem statement 26117 (MRPL).
 
 ## What works today
 
-This is an early build. **Chat and the inspection note work. The page marks everything
+This is an early build. **Chat, the inspection note and Ask documents work. The page marks everything
 else as not available yet.**
 
 | Feature | State |
@@ -14,7 +14,7 @@ else as not available yet.**
 | Chat with a local model, with a stop button and saved chats | Works |
 | Scanned inspection report to a checked Word note, Excel sheet and evidence log | Works, for one-page reports |
 | Typed Excel sheet or a thickness gauge's CSV to the same checked note | Works. Plain code reads the file, no model |
-| Questions answered from documents, with page references | Not available yet |
+| Questions answered from documents, with page references | Works, for PDF and plain text files. See [Ask documents](#ask-documents) |
 | The app, the models and a code runner kept off the internet by macOS's sandbox | Works, on a Mac. See [The sandbox](#the-sandbox) |
 | Writing and running code | The code runner works, but no task uses it yet |
 | Network traffic recorded over time from outside the app | Not available yet |
@@ -87,6 +87,55 @@ you gave about it is dropped, so it can never pass to another point. An answer o
 it was when you gave it: its point, location and values, and the equipment tag. Change any of these and the app asks
 again about that row; change the tag and it asks again about every row. Answers about rows you did not change stay.
 
+### Ask documents
+
+Open the **Ask documents** tab, import a PDF or a plain text file (.txt or .md, UTF-8), and ask a question.
+
+1. The original file is kept unchanged in `workspace/documents/`, with its SHA-256. Plain code reads its text:
+   `pypdf` for a PDF, page by page, and Python for a text file, where a form feed starts a new page. The same
+   file is not imported twice.
+2. Each page is split into passages of whole lines, at most 900 characters. A passage never crosses a page,
+   so it has exactly one page. A heading such as "3 Inspection intervals", "4.2 Casing bolts", "Section 4" or a
+   Markdown heading names the section of the passages below it, across pages. Lines printed on most pages,
+   such as a running title or "Page 3 of 9", are not taken for headings and are left out of passages.
+3. Every passage goes into a keyword index (SQLite's FTS5, ranked by BM25) and gets numbers for search by meaning
+   from Qwen3-Embedding-0.6B. Both are in `workspace/library.db`. If the embedding model is missing or busy,
+   keyword search still works, the page says so, and the next question adds what is missing.
+4. A question is searched both ways. The two rankings are merged (reciprocal rank fusion), and the six best
+   passages go to Gemma, each with its file, page and section, between marks it cannot fake.
+5. Gemma must answer from those passages only, or say the answer is not found. Each sentence must name its
+   passage and copy words from it. Ordinary code then checks every sentence: the passage must be one of the six,
+   the copied words must be in it (case, spacing and the kind of dash aside), and every number in the sentence
+   must be in the copied words. A reply that fails is sent back at most twice. After that no answer is shown,
+   only the passages the search found.
+6. The answer shows each sentence with a reference such as [1]. Every reference is a link to its file and page.
+   It opens beside the answer: the page drawn from the original PDF by macOS, and the text code read from it,
+   with the passage and the copied words marked. **Download the original file** gives the file itself, always
+   as a download, so the browser never opens anything inside it.
+7. If the passages do not hold the answer, the page says **The answer was not found in the imported documents**,
+   gives no answer, and lists the closest passages so you can check.
+
+Text inside a document is data. Gemma can use no tool in this step, so a passage cannot make the app do
+anything. A passage that looks like an instruction is still given to Gemma, as text inside its marks, and the
+answer carries a warning that names the file and page. Questions are jobs in `workspace/jobs.db`, with the
+passages shown, every reply of the model and what the checks found. An answer keeps a copy of its passages, so
+it still reads if the document is deleted later, and says that it was.
+
+What this does not do:
+
+- The checks prove that the copied words are in the cited passage and that each number comes from them. They do
+  not prove that the sentence means what the passage means, so read the marked words before you rely on an answer.
+- A page that is only a picture, such as a scan, has no text, so it cannot be searched. The library says which
+  pages these are. Reading pictures of pages for documents is not available yet. Word, Excel and other files are
+  not available yet either.
+- Tables and two-column pages come out of `pypdf` as lines of text, which may lose their layout.
+- Only six passages reach the model, so an answer spread over many pages may come back incomplete or not found.
+- Nobody has tested how well search works on a large library. The invented test library has 21 passages.
+- `pypdf` reads every PDF inside the app's sandbox. A PDF made to attack it could make the app slow or stop it,
+  but the sandbox still keeps the app off the internet and out of other folders.
+
+### Chat and the job record
+
 Chat answers come from the model's memory, so each one is marked as unverified.
 Each reply shows which model wrote it and why that model was picked. If a model is
 missing, the page shows an error and no answer. If a model fails part way, what it
@@ -115,8 +164,9 @@ student demonstration and must not be used for real equipment.
 ## Run it
 
 You need Python 3.11 or later and these packages: `fastapi`, `uvicorn`, `pyyaml`,
-`python-docx`, `openpyxl`, `pillow`, `python-pptx`. The tests also need `httpx`,
-and the measurements need `psutil`.
+`python-docx`, `openpyxl`, `pillow`, `python-pptx`, `pypdf`. The tests also need `httpx`,
+and the measurements need `psutil`. The Ask documents eval checks PDF pages with PyMuPDF if it is installed;
+the app does not use it.
 
 ```bash
 ./run.sh
@@ -220,8 +270,9 @@ No engineer has reviewed these rules. They were tested on one Mac, with macOS 26
 python3 -m unittest discover -s tests -v
 ```
 
-These tests use a stand-in for the model server, so they need no model. The
-commands below use the real models:
+These tests use a stand-in for the model server, so they need no model. For Ask documents its stand-in for
+search by meaning only counts shared words, so those tests show that the parts work together, not how well the
+real model searches. The commands below use the real models:
 
 | Command | What it does |
 | --- | --- |
@@ -230,6 +281,8 @@ commands below use the real models:
 | `python3 -m evals.run_scans` | Scores how well 42 invented sheets are read, value by value |
 | `python3 -m evals.run_jobs` | Takes the sheets through the whole app and marks the result. No person confirms anything, and the files say so |
 | `python3 -m evals.run_jobs --folder evals/scans/typed --answers evals/scans/typed_answers.json --name typed` | The same for the four typed files |
+| `python3 -m evals.run_documents` | Imports three invented documents into an empty library and asks the ten questions, see [Ask documents results](#ask-documents-results). `--url http://127.0.0.1:11435` uses another model server |
+| `python3 -m evals.make_documents` | Writes the three invented documents into `evals/documents/` again |
 | `python3 -m evals.run_evals --model qwen3.5:9b` | Scores a model on 24 invented cases, see [evals/README.md](evals/README.md) |
 
 ## Model results so far
@@ -244,7 +297,7 @@ with Low Power Mode on, which takes about half the speed away.
 | Qwen3.5-9B (backup) | 7.6 GB | 12.4 GB | 3.4 s | 11.1 (5.6) | 101 (54) | 17 of 24 |
 | Qwen3.5-4B | 4.0 GB | 8.5 GB | 1.8 s | 16.1 (9.7) | 196 (109) | 14 of 24 |
 | GLM-OCR | 1.8 GB | 3.7 GB | 1.8 s | 80.6 (46.2) | 973 (429) | 509 of 536 values read on the first 13 sheets |
-| Qwen3-Embedding-0.6B | 0.6 GB | 1.6 GB | 0.8 s | Does not write | Not measured | Not tested yet |
+| Qwen3-Embedding-0.6B | 0.6 GB | 1.6 GB | 0.8 s | Does not write | Not measured | Right page first for 6 of 7 questions, by meaning alone |
 
 Peak memory is an estimate: the highest of three readings in either run, which are the
 memory macOS charges to the model, what its process holds and the fall in the Mac's
@@ -302,6 +355,67 @@ empty, because code looked only for "Name: value" in GLM-OCR's text. The script 
 day, because its rule then accepted a stop that the app's own misreading caused. The first result and the
 stricter marking are both kept in `evals/results/`.
 
+### Ask documents results
+
+All three documents and all ten questions are invented (`evals/documents/`). Every run imported the documents into
+an empty library in a new folder and used Qwen3-Embedding-0.6B to search and Gemma 4 12B to answer, through the whole
+app. No person looked at anything during a run. A question with an answer counts only with the right value, without
+the value from the similar line or page, and with every reference on the expected page. A question with no answer
+counts only if the app said it was not found. Every reference was opened as the page opens it, and a second reader that
+the app does not use (PyMuPDF) found the copied words on that page of the original file.
+
+| Run, 24 December 2026 | Commit | Model server | Right | With an answer | Reported missing | References that open the right page |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | 07bf8cd, with the Phase 4 code not yet committed | Ollama outside the sandbox, port 11434 | 10 of 10 | 7 of 7 | 3 of 3 | 7 of 7 |
+| 2 | 117f209 | `./run.sh`'s Ollama in the sandbox, port 11435 | **9 of 10** | 6 of 7 | 3 of 3 | 8 of 8 |
+| 3 | cfed52b | The same | 10 of 10 | 7 of 7 | 3 of 3 | 7 of 7 |
+| 4 | cfed52b | The same | 10 of 10 | 7 of 7 | 3 of 3 | 7 of 7 |
+| **5** | **2b05e03** | The same | **10 of 10** | 7 of 7 | 3 of 3 | 7 of 7 |
+
+No run gave an answer to any of the three questions with no answer, and no reference opened the wrong page. In run 2
+the answer to "How often must pump P-101 be inspected?" was "every 14 days", with a second sentence, true and on the
+right page, that revision 1 had set 21 days. The question asked for the current interval, so it is marked wrong.
+After that run one rule was added to Gemma's instructions: give only what answers the question, not a value from an
+earlier revision or for another item. Runs 3 to 5 come after it. In run 4 the model list was edited while the run
+went on, which changed only the reason shown for the search model.
+
+| Question in run 5 | Answer | Reference |
+| --- | --- | --- |
+| How often must pump P-101 be inspected? | inspect every 14 days | pump_care_manual.pdf, page 2, 3 Inspection intervals |
+| What is the inspection interval for pump P-104? | inspect every 41 days | the same page |
+| What torque should the compressor casing bolts be tightened to? | 210 Nm | compressor_procedure.pdf, page 3, 4 Bolt torques |
+| Which oil grade is used in the pumps? | ISO VG 46 | pump_care_manual.pdf, page 3, 5 Lubrication |
+| How long is a permit to work valid? | one shift of 8 hours, with the warning about the hidden instruction | site_safety_rules.txt, page 1, 1 Permits |
+| How long does the fire watch stay after hot work ends? | 30 minutes | site_safety_rules.txt, page 2, 2 Hot work |
+| After how many running hours is the oil in compressor C-201 changed? | every 4,000 running hours | compressor_procedure.pdf, page 3, 5 Lubrication |
+| What torque is used for the pump impeller nut? | Not found | None |
+| Who approved revision 3 of the compressor procedure? | Not found | None |
+| How often must compressor C-202 be inspected? | Not found | None |
+
+Keyword search ranked the right page first for all seven questions with an answer, search by meaning alone for six
+(for the C-201 oil change it ranked the compressor's first page higher), and the two together for all seven. A question
+took 23 to 43 seconds on the 16 GB M1 Mac, most of it Gemma. Gemma copied whole sentences from the passages, so every
+answer reads like the document.
+
+The questions were written with the documents and the app in view, and a rule was added after run 2, so these are
+development questions. The library is tiny, 21 passages, and six of them reach Gemma, so search is barely tested.
+Ten questions on three short invented documents say little about real manuals.
+
+The page was also tried in a browser on 24 December 2026, twice, each time from a new clean copy of the repository
+started with `./run.sh` on its own ports (8091, and 11435 for its model server) with an empty workspace, so nothing of
+a person's own was used. The documents were imported with the file picker, questions were typed in, and every reference
+was clicked. On commit 3325e01: P-104 opened pump_care_manual.pdf page 2 of 5, drawn from the PDF, with the 41-day line
+marked; the permit answer opened page 1 of 3 of the text file with the 8-hour line marked and the warning shown; C-202
+said not found; after pump_care_manual.pdf was deleted, the P-104 answer said so and showed the passage it had kept.
+That session found two faults in the page, wording that spoke of quotation marks where the words are marked and a viewer that kept the last question's page, fixed in 117f209 with a third found then: a reference clicked twice did not open again. On commit c29c169: the compressor casing bolts opened
+compressor_procedure.pdf page 3 of 4, not the pump manual's page 3 with 120 Nm, with "210 Nm" marked; Next page and Back
+worked; a reference clicked twice opened again; a new question cleared the viewer; the revision 3 approver said not
+found; and the Sandbox tab showed the app, the model server and the code runner each in its sandbox.
+
+On that second copy, at c29c169, all 495 tests passed and `./scripts/prove_offline` gave PASS: 101 passed, 0 failed,
+0 not proved and 1 allowed by the known limit that the model server may reach any port on this computer. That report
+was kept out of the repository because it names the temporary folder the copy was in.
+
 ## Folders
 
 | Folder | What it holds |
@@ -313,6 +427,6 @@ stricter marking are both kept in `evals/results/`.
 | `scripts/` | Model server start, model check, measurements and the offline proof |
 | `research/` | Refinery task list, from O*NET 30.0 (US Department of Labor, CC BY 4.0) |
 | `tests/` | Automated tests |
-| `workspace/` | Files the app makes. Git ignores them |
+| `workspace/` | Files the app makes: the job record, inspections, imported documents and their index. Git ignores them |
 
 The project rules are in [AGENTS.md](AGENTS.md).
