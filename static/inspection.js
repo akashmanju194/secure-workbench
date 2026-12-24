@@ -21,7 +21,8 @@ let sendingJob = false;
 const typedExtras = new Map();  // What a person typed under "Not on the sheet", by job, until the files are made.
 
 const cellKey = (row, field) => `${row === null ? '' : row}:${field}`;
-const doubtKey = (doubt) => `doubtful:${cellKey(doubt.row, doubt.field)}`;
+// A typed sheet's doubt carries its own key, which changes with its values. A scan's key is its place.
+const doubtKey = (doubt) => doubt.key || `doubtful:${cellKey(doubt.row, doubt.field)}`;
 
 function jobProblem(text, list) {
   const box = $('job-problem');

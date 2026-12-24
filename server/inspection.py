@@ -7,6 +7,7 @@ A person confirms the readings and approves the note. Every step is in the job r
 and is never changed afterwards, so where a job stands is worked out from its steps.
 """
 
+import hashlib
 import json
 import os
 import shutil
@@ -42,7 +43,8 @@ class Refused(Exception):
 
 
 def doubt_key(doubt: Dict[str, Any]) -> str:
-    return f"doubtful:{'' if doubt['row'] is None else doubt['row']}:{doubt['field']}"
+    """A typed sheet's doubt has its own key, which changes with its values. A scan's is its place."""
+    return doubt.get("key") or f"doubtful:{'' if doubt['row'] is None else doubt['row']}:{doubt['field']}"
 
 
 class Inspections:
@@ -160,8 +162,10 @@ class Inspections:
         doubts = []
         for n, row in enumerate(sheet["rows"]):
             unsure = NO_CROSS_CHECK if measurement(row["printed_loss"])[0] is None else LOSS_DIFFERS if loss_fits(row) is False else None
-            doubts += [{"row": n, "field": field, "seen": [row[field]], "why": unsure} for field in ["previous", "current"]
-                       if unsure and row[field] is not None]
+            # The key holds the point and the values, so a tick given before a change never counts for the new value.
+            about = lambda field: hashlib.sha256(json.dumps([row["point_id"], row[field], row["printed_loss"], sheet["header"]["unit"]]).encode()).hexdigest()[:12]
+            doubts += [{"row": n, "field": field, "seen": [row[field]], "why": unsure, "key": f"doubtful:{n}:{field}:{about(field)}"}
+                       for field in ["previous", "current"] if unsure and row[field] is not None]
         return doubts
 
     @staticmethod

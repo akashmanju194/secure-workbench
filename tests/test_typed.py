@@ -514,11 +514,13 @@ class TypedJobTests(unittest.TestCase):
         self.assertEqual([(3, "previous"), (3, "current")], [(d["row"], d["field"]) for d in view["doubts"]])
         missing = next(f["key"] for f in view["flags"] if f["type"] == "missing")
         view = self.confirm(view, accepted={missing: ""})
-        self.assertEqual(["doubtful:3:previous", "doubtful:3:current"], view["open"])
-        view = self.confirm(view, accepted={missing: ""}, checked=["doubtful:3:previous", "doubtful:3:current"])
+        ticks = [d["key"] for d in view["doubts"]]
+        self.assertEqual(["doubtful:3:previous", "doubtful:3:current"], [k.rpartition(":")[0] for k in view["open"]])
+        self.assertEqual(ticks, view["open"])
+        view = self.confirm(view, accepted={missing: ""}, checked=ticks)
         self.assertEqual("approve", view["phase"], view["message"])
         log = self.files(self.approve(view))["txt"].decode()
-        self.assertIn("Compared with the file by a person: doubtful:3:previous, doubtful:3:current", log)
+        self.assertIn(f"Compared with the file by a person: {ticks[0]}, {ticks[1]}", log)
 
     def test_an_edit_and_a_deletion_in_one_answer_are_both_recorded_with_row_numbers_as_shown(self):
         view = self.upload(workbook(), "both.xlsx")
@@ -547,6 +549,77 @@ class TypedJobTests(unittest.TestCase):
         log = self.files(self.approve(self.confirm(view)))["txt"].decode()
         self.assertIn("Note: The unit, mm, is taken from the headings of the columns.", log)
         self.assertIn(f"Readings taken from {name}, {TYPED_SOURCE}.", log)
+
+    # Deleting rows: answers stay with their own row, and a change asks again
+
+    def answered(self, view):
+        """Every open question answered: an empty cell ticked, a doubt ticked, anything else with a reason."""
+        accepted = {f["key"]: ("" if f["type"] == "missing" else f"Checked {f['point_id'] or 'heading'} against the file")
+                    for f in view["flags"] if not f["fix"]}
+        return {"accepted": accepted, "checked": [d["key"] for d in view["doubts"]], "left_out": view["left_out"]}
+
+    def stopped(self, view):
+        """A note waiting for approval, rejected so that the readings can be changed again. No files are made."""
+        self.assertEqual("approve", view["phase"], view["message"])
+        return self.post(view, "decision", {"decision": "reject"})
+
+    THIN = [ROWS[0], ["P2", "Shell north", "12.0", "11.4", "10.7", None], ROWS[2], ["P4", "Bottom head", "12.0", "6.4", "5.9", "0.5"]]
+
+    def test_unchanged_answers_on_other_rows_survive_a_deletion_on_the_same_points(self):
+        view = self.upload(workbook(rows=self.THIN), "keep.xlsx")
+        self.readers.drafts = [{**DRAFT, "findings": DRAFT["findings"] + " The record also lists the {left_out}."}]
+        view = self.stopped(self.confirm(view, **{**self.answered(view), "left_out": {"2": "Insulation not removed"}}))
+        before = {(f["point_id"], f["type"]): view["accepted"][f["key"]] for f in view["flags"] if f["key"] in view["accepted"]}
+        view = self.confirm(view, accepted=view["accepted"], checked=view["checked"], left_out=view["left_out"], deleted=[0])
+        self.assertEqual("approve", view["phase"], view["message"])  # Nothing asked again: none of these rows changed.
+        self.assertEqual(before, {(f["point_id"], f["type"]): view["accepted"][f["key"]] for f in view["flags"] if f["key"] in view["accepted"]})
+        self.assertEqual({"P2"}, {view["sheet"]["rows"][int(k.split(":")[1])]["point_id"] for k in view["checked"]})
+        self.assertEqual({"1": "Insulation not removed"}, view["left_out"])
+        self.assertEqual("P3", view["sheet"]["rows"][1]["point_id"])
+
+    def test_a_changed_value_needs_a_fresh_tick_and_its_unchanged_neighbour_keeps_its_own(self):
+        view = self.upload(workbook(rows=self.THIN), "change.xlsx")
+        view = self.stopped(self.confirm(view, **self.answered(view)))
+        sheet = json.loads(json.dumps(view["sheet"]))
+        sheet["rows"][1]["current"] = "10.6"
+        view = self.confirm(view, sheet, accepted=view["accepted"], checked=view["checked"], deleted=[0])
+        self.assertEqual("confirm", view["phase"])
+        self.assertEqual(["doubtful:0:current"], [k.rpartition(":")[0] for k in view["open"]])
+        self.assertIn(next(d["key"] for d in view["doubts"] if d["field"] == "previous"), view["checked"])
+
+    def test_newly_flagged_data_needs_an_answer_while_old_answers_stand(self):
+        view = self.upload(workbook(rows=self.THIN), "new.xlsx")
+        view = self.stopped(self.confirm(view, **self.answered(view)))
+        sheet = json.loads(json.dumps(view["sheet"]))
+        sheet["rows"][2].update(previous="6.6", current="5.8", printed_loss="0.8")  # P3 now below the minimum.
+        view = self.confirm(view, sheet, accepted=view["accepted"], checked=view["checked"], deleted=[0])
+        self.assertEqual("confirm", view["phase"])
+        self.assertEqual([("below_required_thickness", "P3")], [(f["type"], f["point_id"]) for f in view["flags"] if f["key"] in view["open"]])
+        self.assertEqual("Checked P4 against the file", view["accepted"][next(
+            f["key"] for f in view["flags"] if f["point_id"] == "P4" and f["type"] == "below_required_thickness")])
+
+    def test_renaming_a_point_asks_again_about_it(self):
+        view = self.upload(workbook(rows=self.THIN), "rename.xlsx")
+        view = self.stopped(self.confirm(view, **self.answered(view)))
+        sheet = json.loads(json.dumps(view["sheet"]))
+        sheet["rows"][3]["point_id"] = "P4A"
+        view = self.confirm(view, sheet, accepted=view["accepted"], checked=view["checked"])
+        self.assertEqual([("below_required_thickness", "P4A")], [(f["type"], f["point_id"]) for f in view["flags"] if f["key"] in view["open"]])
+
+    def test_an_answer_never_moves_to_a_twin_row_with_the_same_name_and_values(self):
+        twins = [["P1", "Shell", "12.0", "6.4", "5.9", "0.5"], ["P1", "Shell", "12.0", "6.4", "5.9", "0.5"], *ROWS[2:]]
+        view = self.upload(workbook(rows=twins), "twins.xlsx")
+        first = {f["row"]: f["key"] for f in view["flags"] if f["type"] == "below_required_thickness"}
+        # The duplicate name must be fixed anyway, so the second twin is renamed, and the first, answered, is deleted.
+        sheet = json.loads(json.dumps(view["sheet"]))
+        sheet["rows"][1]["point_id"] = "P1B"
+        view = self.confirm(view, sheet, accepted={first[0]: "Answer about the first twin only"}, deleted=[0])
+        self.assertEqual({}, view["accepted"])
+        self.assertEqual([("below_required_thickness", 0, "P1B")],
+                         [(f["type"], f["row"], f["point_id"]) for f in view["flags"] if f["key"] in view["open"]])
+        # A key sent for a row that was deleted, or for a row that does not exist, is never applied to another row.
+        view = self.confirm(view, accepted={first[0].replace(":0:", ":1:"): "Stale"})
+        self.assertEqual({}, view["accepted"])
 
     def test_the_blank_template_can_be_downloaded_and_read_back(self):
         response = self.client.get("/api/inspections/template.xlsx")
