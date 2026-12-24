@@ -14,6 +14,7 @@
     <nav class="tabs" aria-label="Work">
       <button type="button" id="tab-chat" aria-current="page">Chat</button>
       <button type="button" id="tab-inspection">Inspection note</button>
+      <button type="button" id="tab-documents">Ask documents</button>
       <button type="button" id="tab-sandbox">Sandbox</button>
     </nav>
   </header>
@@ -28,6 +29,42 @@
       <h2 id="job-title">New inspection</h2>
       <p class="problem" id="job-problem" role="alert" hidden></p>
       <div id="job-body"></div>
+    </section>
+  </main>
+
+  <main class="layout documents" id="documents-page" hidden>
+    <nav class="card chats" aria-labelledby="library-title">
+      <h2 id="library-title">Documents</h2>
+      <label class="import">
+        <span class="row-name">Import a document</span>
+        <input type="file" id="import" accept=".pdf,.txt,.md,application/pdf,text/plain,text/markdown">
+      </label>
+      <p class="row-detail">PDF or plain text, up to 20 MB. The file stays on this computer, unchanged. Plain code reads its text.</p>
+      <p class="row-detail" id="library-note" role="status"></p>
+      <p class="problem" id="library-problem" role="alert" hidden></p>
+      <ul class="rows" id="library"><li>Loading…</li></ul>
+      <h2 class="later" id="questions-title">Saved questions</h2>
+      <button type="button" id="new-question">New question</button>
+      <ul class="rows" id="questions"><li>Loading…</li></ul>
+    </nav>
+    <section class="card ask" aria-labelledby="ask-title">
+      <h2 id="ask-title">Ask documents</h2>
+      <form class="composer" id="ask-form">
+        <textarea id="question" rows="3" maxlength="1000" aria-label="Question" placeholder="Ask a question about your documents"></textarea>
+        <div class="composer-actions">
+          <span class="row-detail">Answers come only from the documents, with a file and page for each sentence.</span>
+          <div>
+            <button type="button" id="ask-stop" hidden>Stop</button>
+            <button type="submit" class="primary" id="ask">Ask</button>
+          </div>
+        </div>
+      </form>
+      <p class="problem" id="ask-problem" role="alert" hidden></p>
+      <div id="answer" aria-live="polite"></div>
+    </section>
+    <section class="card viewer" aria-labelledby="viewer-title">
+      <h2 id="viewer-title">Source</h2>
+      <div id="viewer"><p class="note">Click a reference such as [1] to open its page here, with the passage marked.</p></div>
     </section>
   </main>
 
@@ -94,5 +131,6 @@
   <script src="/static/app.js"></script>
   <script src="/static/inspection.js"></script>
   <script src="/static/sandbox.js"></script>
+  <script src="/static/documents.js"></script>
 </body>
 </html>

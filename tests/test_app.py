@@ -303,7 +303,7 @@ class AppTests(unittest.TestCase):
     def test_status_says_what_works(self):
         features = self.client.get("/api/status").json()["features"]
         self.assertEqual(["chat", "inspection", "documents", "code", "network"], [f["id"] for f in features])
-        self.assertEqual(["chat", "inspection"], [f["id"] for f in features if f["available"]])
+        self.assertEqual(["chat", "inspection", "documents"], [f["id"] for f in features if f["available"]])
 
     def test_code_cannot_be_run_without_the_runner(self):
         with self.assertRaises(sandbox.SandboxNotAvailable):

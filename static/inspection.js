@@ -575,13 +575,14 @@ async function loadJobs() {
 }
 
 function showPage(name) {
-  for (const page of ['chat', 'inspection', 'sandbox']) {
+  for (const page of ['chat', 'inspection', 'documents', 'sandbox']) {
     $(`${page}-page`).hidden = page !== name;
     if (page === name) $(`tab-${page}`).setAttribute('aria-current', 'page');
     else $(`tab-${page}`).removeAttribute('aria-current');
   }
   if (name === 'inspection') loadJobs();
   if (name === 'sandbox') loadSandbox();
+  if (name === 'documents') loadLibrary();
 }
 
 $('tab-chat').addEventListener('click', () => showPage('chat'));

@@ -16,9 +16,11 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from server import confinement
+from server.ask import Questions
 from server.chat import Busy, Chat, read_events
 from server.inspection import Inspections, Refused
 from server.jobs import JobRecord, NotFound
+from server.library import MAX_BYTES as DOCUMENT_BYTES, BadDocument, Library
 from server.ollama import OllamaClient, OllamaError
 from server.router import NoModel, choose, list_models
 from server.sandbox_status import SandboxStatus
@@ -31,7 +33,6 @@ LOCAL_NAMES = {"127.0.0.1", "localhost"}
 
 # What is not built yet. The page shows this list as it is.
 NOT_BUILT = [
-    {"id": "documents", "name": "Ask documents", "available": False, "detail": "No reference documents are loaded."},
     {"id": "code", "name": "Run code", "available": False,
      "detail": "The code runner and its sandbox are built, but no task uses them yet."},
     {"id": "network", "name": "Network traffic measured from outside", "available": False,
@@ -60,6 +61,10 @@ class Columns(BaseModel):
     """What each column of a CSV holds: {column number: field, or "not_used"}."""
     mapping: Dict[str, str]
     version: int
+
+
+class Question(BaseModel):
+    question: str = Field(min_length=1, max_length=1000)
 
 
 class Again(BaseModel):
@@ -96,6 +101,8 @@ def create_app(database: Path = ROOT / "workspace" / "jobs.db", client: Optional
     chats = Chat(client, record, lambda: list_models(), turn)
     inspections = Inspections(client, record, lambda: list_models(), turn, database.parent / "jobs", automated)
     sandboxing = SandboxStatus(database.parent, unsandboxed)
+    library = Library(database.parent / "library.db", database.parent / "documents")
+    questions = Questions(client, record, lambda: list_models(), turn, library)
 
     # FastAPI's own /docs and /redoc pages load scripts from the internet, so they are off.
     app = FastAPI(title="Secure Workbench", docs_url=None, redoc_url=None, openapi_url=None)
@@ -155,7 +162,18 @@ def create_app(database: Path = ROOT / "workspace" / "jobs.db", client: Optional
                 choose(need, list_models(), installed)
         except (OllamaError, NoModel) as problem:
             note.update(available=False, detail=str(problem))
-        return {"features": [chat, note, *NOT_BUILT]}
+        documents = {"id": "documents", "name": "Ask documents", "available": True}
+        try:
+            installed = client.installed()
+            choose("write", list_models(), installed)
+            try:
+                choose("search", list_models(), installed)
+                documents["detail"] = "PDF and text files, searched by keyword and by meaning, answered with page references."
+            except NoModel as problem:
+                documents["detail"] = f"Keyword search only. Search by meaning is not available: {problem}"
+        except (OllamaError, NoModel) as problem:
+            documents.update(available=False, detail=str(problem))
+        return {"features": [chat, note, documents, *NOT_BUILT]}
 
     @app.get("/api/models")
     def models():
@@ -290,6 +308,108 @@ def create_app(database: Path = ROOT / "workspace" / "jobs.db", client: Optional
     def stop_inspection(job_id: str):
         return {"stopped": inspections.stop(job_id)}
 
-    app.state.record, app.state.inspections, app.state.sandboxing = record, inspections, sandboxing  # For tests, which close the record as a restart would.
+    # Ask documents
+
+    @app.post("/api/documents")
+    async def add_document(request: Request, name: str = "document"):
+        """The body is the file itself. Plain code reads it, and the original is kept unchanged."""
+        data = bytearray()
+        async for part in request.stream():
+            data += part
+            if len(data) > DOCUMENT_BYTES:
+                raise HTTPException(413, f"The file is larger than {DOCUMENT_BYTES // 1024 // 1024} MB.")
+        try:
+            document = await run_in_threadpool(library.add, bytes(data), name)
+        except BadDocument as problem:
+            raise HTTPException(422, str(problem)) from None
+        return {"document": document, "meaning": await run_in_threadpool(index_now)}
+
+    def index_now() -> Dict[str, Any]:
+        """Gives the new passages their numbers for search by meaning, if no other model is working. Otherwise the next question does it."""
+        try:
+            choice = choose("search", list_models(), client.installed())
+        except (OllamaError, NoModel) as problem:
+            return {"done": False, "detail": f"Search by meaning is not available: {problem} Keyword search works."}
+        if not turn.acquire(blocking=False):
+            return {"done": False, "detail": "Another model is working now, so search by meaning is added when you next ask a question."}
+        try:
+            client.unload_others(choice["model"]["id"])
+            count = library.index(client, choice["model"]["id"], choice["digest"])
+            return {"done": True, "detail": f"{count} passages ready for search by meaning, with {choice['model']['name']}."}
+        except OllamaError as problem:
+            return {"done": False, "detail": f"Search by meaning could not be added: {problem} The next question tries again."}
+        finally:
+            turn.release()
+
+    @app.get("/api/documents")
+    def list_documents():
+        return {"documents": library.documents()}
+
+    def known(document_id: str) -> Dict[str, Any]:
+        try:
+            return library.document(document_id)
+        except KeyError:
+            raise HTTPException(404, "That document is not in the library. It may have been deleted.") from None
+
+    @app.delete("/api/documents/{document_id}")
+    def delete_document(document_id: str):
+        known(document_id)
+        library.delete(document_id)
+        return {"deleted": document_id}
+
+    @app.get("/api/documents/{document_id}/file")
+    def original_document(document_id: str):
+        """The original file, always as a download, so the browser never runs anything inside it."""
+        document = known(document_id)
+        return FileResponse(library.original(document_id), filename=document["name"], media_type="application/octet-stream",
+                            content_disposition_type="attachment")
+
+    @app.get("/api/documents/{document_id}/pages/{number}")
+    def document_page(document_id: str, number: int):
+        known(document_id)
+        try:
+            return library.page(document_id, number)
+        except KeyError:
+            raise HTTPException(404, "That page is not in this document.") from None
+
+    @app.get("/api/documents/{document_id}/pages/{number}/picture")
+    def document_picture(document_id: str, number: int):
+        if known(document_id)["kind"] != "pdf":
+            raise HTTPException(404, "A text file has no picture of its pages.")
+        try:
+            path = library.picture(document_id, number)
+        except KeyError:
+            raise HTTPException(404, "That page is not in this document.") from None
+        except BadScan as problem:
+            raise HTTPException(422, f"The page could not be drawn: {problem}") from None
+        return FileResponse(path, media_type="image/png")
+
+    @app.post("/api/questions")
+    def ask(body: Question):
+        try:
+            return {"id": questions.ask(body.question)}
+        except ValueError as problem:
+            raise HTTPException(422, str(problem)) from None
+
+    @app.get("/api/questions")
+    def list_questions():
+        return {"questions": questions.list()}
+
+    @app.get("/api/questions/{job_id}")
+    def open_question(job_id: str):
+        return questions.view(job_id)
+
+    @app.post("/api/questions/{job_id}/stop")
+    def stop_question(job_id: str):
+        return {"stopped": questions.stop(job_id)}
+
+    @app.delete("/api/questions/{job_id}")
+    def delete_question(job_id: str):
+        questions.delete(job_id)
+        return {"deleted": job_id}
+
+    # For tests, which close the record as a restart would.
+    app.state.record, app.state.inspections, app.state.sandboxing = record, inspections, sandboxing
+    app.state.library, app.state.questions = library, questions
     app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
     return app
