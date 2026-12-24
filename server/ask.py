@@ -305,7 +305,8 @@ class Questions:
             details = search["details"]
             now["passages"] = details.get("passages", [])
             now["search"] = {"meaning": details.get("meaning"), "meaning_problem": details.get("meaning_problem"),
-                             "model": search["model_name"], "reason": search["model_reason"], "searched": details.get("searched"),
+                             "model": search["model_name"], "model_id": search["model_id"], "digest": search["model_digest"],
+                             "reason": search["model_reason"], "searched": details.get("searched"),
                              "state": search["state"], "error": search["error"]}
             if details.get("empty"):
                 now.update(outcome="no_documents", message=NO_DOCUMENTS)
@@ -315,7 +316,8 @@ class Questions:
         now["attempts"] = len(answers)
         if answers:
             last = answers[-1]
-            now["answer_model"] = {"name": last["model_name"], "reason": last["model_reason"], "digest": last["model_digest"]}
+            now["answer_model"] = {"name": last["model_name"], "id": last["model_id"], "reason": last["model_reason"],
+                                   "digest": last["model_digest"]}
             details = last["details"]
             if last["state"] == "stopped":
                 now.update(outcome="stopped", message=STOPPED)
