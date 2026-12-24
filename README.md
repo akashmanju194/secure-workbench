@@ -83,7 +83,9 @@ never dropped without a word: an empty row between readings is named on the scre
 decimals than it holds is refused, so the app never reads a number you cannot see. If a CSV's readings carry
 different dates, the current inspection date is left empty for you to type. As on a scan, a reading with no loss beside it,
 or a loss that does not add up, waits until you say you compared it with your file. If you delete a row, any answer
-you gave about it is dropped, so it can never pass to another point.
+you gave about it is dropped, so it can never pass to another point. An answer or a tick belongs to its row as
+it was when you gave it: its point, location and values, and the equipment tag. Change any of these and the app asks
+again about that row; change the tag and it asks again about every row. Answers about rows you did not change stay.
 
 Chat answers come from the model's memory, so each one is marked as unverified.
 Each reply shows which model wrote it and why that model was picked. If a model is

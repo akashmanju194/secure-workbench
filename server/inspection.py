@@ -145,7 +145,7 @@ class Inspections:
         try:
             sheet = clean(found["sheet"], keep=len(found["sheet"]["rows"]))  # Every row stays, even an empty one, to be flagged.
             limit = limits()
-            flags = check(sheet, limit)
+            flags = self._bound(check(sheet, limit), sheet)
             if orders := list(dict.fromkeys(instructions_in("\n".join(found["texts"])))):
                 flags.insert(0, make_flag("instruction_in_scan", None, None, None, "The file holds text that looks like an instruction to the app. "
                                           "It was not followed. Compare every value with your file. The text: " + " / ".join(orders)[:600], False))
@@ -163,10 +163,23 @@ class Inspections:
         for n, row in enumerate(sheet["rows"]):
             unsure = NO_CROSS_CHECK if measurement(row["printed_loss"])[0] is None else LOSS_DIFFERS if loss_fits(row) is False else None
             # The key holds the point and the values, so a tick given before a change never counts for the new value.
-            about = lambda field: hashlib.sha256(json.dumps([row["point_id"], row[field], row["printed_loss"], sheet["header"]["unit"]]).encode()).hexdigest()[:12]
+            # The location and the equipment tag are in it too, so a tick on one of two twin rows never passes to the other.
+            about = lambda field: hashlib.sha256(json.dumps([row["point_id"], row.get("location"), sheet["header"].get("equipment_tag"), row[field],
+                                                             row["printed_loss"], sheet["header"]["unit"]]).encode()).hexdigest()[:12]
             doubts += [{"row": n, "field": field, "seen": [row[field]], "why": unsure, "key": f"doubtful:{n}:{field}:{about(field)}"}
                        for field in ["previous", "current"] if unsure and row[field] is not None]
         return doubts
+
+    @staticmethod
+    def _bound(flags: List[Dict[str, Any]], sheet: Dict[str, Any]) -> List[Dict[str, Any]]:
+        """A typed sheet's row flags, each keyed to its row's location and the equipment tag as well.
+        Rows can be deleted on a typed sheet, so two rows with the same point and values could swap places.
+        An answer about one must never count for the other, or for the same row once it is moved or the tag changes."""
+        for flag in flags:
+            if flag["row"] is not None and flag["row"] < len(sheet["rows"]):
+                place = json.dumps([sheet["rows"][flag["row"]].get("location"), sheet["header"].get("equipment_tag")])
+                flag["key"] += ":" + hashlib.sha256(place.encode()).hexdigest()[:12]
+        return flags
 
     @staticmethod
     def _moved(key: str, places: Dict[int, int]) -> Optional[str]:
@@ -512,6 +525,8 @@ class Inspections:
         if seen in ("mm", "in") and unit in ("mm", "in") and seen != unit:
             flags.append(make_flag("unit_changed", None, None, "unit", f"The app read the unit as {seen}, and it is now {unit}. "
                                    f"Every number on the sheet now counts as {unit}. None was converted.", False))
+        if now["source"] == "typed":
+            Inspections._bound([f for f in flags if f["type"] != "instruction_in_scan"], sheet)
         if start is not None:
             try:
                 right = EARLIEST <= day(start, "first date") < day(sheet["header"]["previous_date"], "previous date")

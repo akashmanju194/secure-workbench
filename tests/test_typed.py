@@ -621,6 +621,70 @@ class TypedJobTests(unittest.TestCase):
         view = self.confirm(view, accepted={first[0].replace(":0:", ":1:"): "Stale"})
         self.assertEqual({}, view["accepted"])
 
+    # Twins on the same point: an answer is bound to the row's location and the equipment tag as well
+
+    TWINS = [["P1", "North", "12.0", "6.4", "5.9", "0.5"], ["P1", "South", "12.0", "6.4", "5.9", "0.5"],
+             ["P2", "Shell north", "12.0", "11.4", "10.7", None], ["P4", "Bottom head", "12.0", "6.4", "5.9", "0.5"]]
+    NORTH = "Only checked North on the original vessel"
+
+    def twins(self, name, change=None, deleted=(1,)):
+        """The twins sheet with North's flag answered, every other question answered, and the rows in deleted deleted."""
+        view = self.upload(workbook(rows=self.TWINS), name)
+        below = {f["row"]: f["key"] for f in view["flags"] if f["type"] == "below_required_thickness"}
+        self.assertEqual({0, 1, 3}, set(below))
+        answers = self.answered(view)
+        answers["accepted"] = {k: v for k, v in answers["accepted"].items() if k != below[1]}
+        answers["accepted"][below[0]] = self.NORTH
+        sheet = json.loads(json.dumps(view["sheet"]))
+        if change:
+            change(sheet)
+        return self.confirm(view, sheet, **answers, deleted=list(deleted))
+
+    def open_about(self, view):
+        return sorted((view["sheet"]["rows"][f["row"]]["point_id"] if f["row"] is not None else None, f["type"])
+                      for f in view["flags"] if f["key"] in view["open"]) + sorted(
+            (view["sheet"]["rows"][d["row"]]["point_id"], d["field"]) for d in view["doubts"] if d["key"] in view["open"])
+
+    def test_an_answer_does_not_follow_a_twin_whose_location_is_changed_after_the_other_is_deleted(self):
+        view = self.twins("twin_location.xlsx", lambda sheet: sheet["rows"][0].update(location="South"))
+        self.assertEqual("confirm", view["phase"])
+        self.assertNotIn(self.NORTH, view["accepted"].values())
+        self.assertEqual([("P1", "below_required_thickness")], self.open_about(view))  # Only the changed row is asked again.
+        self.assertEqual("Checked P4 against the file", view["accepted"][next(
+            f["key"] for f in view["flags"] if f["point_id"] == "P4" and f["type"] == "below_required_thickness")])
+        self.assertEqual({"P2"}, {view["sheet"]["rows"][d["row"]]["point_id"] for d in view["doubts"] if d["key"] in view["checked"]})
+
+    def test_changing_the_equipment_tag_asks_again_about_every_row(self):
+        view = self.twins("twin_tag.xlsx", lambda sheet: sheet["header"].update(equipment_tag="V-999"))
+        self.assertEqual("confirm", view["phase"])
+        self.assertEqual({}, {k: v for k, v in view["accepted"].items() if k.split(":")[1] != ""})  # No row's answer stands.
+        self.assertEqual([("P1", "below_required_thickness"), ("P2", "missing"), ("P4", "below_required_thickness"),
+                          ("P2", "current"), ("P2", "previous")], self.open_about(view))
+
+    def test_an_unchanged_twin_keeps_its_own_answer_when_the_other_is_deleted(self):
+        view = self.twins("twin_kept.xlsx")
+        self.assertEqual("approve", view["phase"], view["message"])
+        north = next(f["key"] for f in view["flags"] if f["type"] == "below_required_thickness" and f["row"] == 0)
+        self.assertEqual(self.NORTH, view["accepted"][north])
+        self.assertEqual("North", view["sheet"]["rows"][0]["location"])
+
+    def test_the_other_twin_is_asked_when_the_answered_twin_is_deleted(self):
+        view = self.twins("twin_deleted.xlsx", deleted=(0,))
+        self.assertEqual("confirm", view["phase"])
+        self.assertNotIn(self.NORTH, view["accepted"].values())
+        self.assertEqual([("P1", "below_required_thickness")], self.open_about(view))
+        self.assertEqual("South", view["sheet"]["rows"][0]["location"])
+
+    def test_a_location_change_asks_again_only_about_its_own_row(self):
+        view = self.upload(workbook(rows=self.THIN), "location.xlsx")
+        view = self.stopped(self.confirm(view, **self.answered(view)))
+        sheet = json.loads(json.dumps(view["sheet"]))
+        sheet["rows"][1]["location"] = "Shell north, lower strake"
+        view = self.confirm(view, sheet, accepted=view["accepted"], checked=view["checked"])
+        self.assertEqual([("P2", "missing"), ("P2", "current"), ("P2", "previous")], self.open_about(view))
+        self.assertEqual("Checked P4 against the file", view["accepted"][next(
+            f["key"] for f in view["flags"] if f["point_id"] == "P4" and f["type"] == "below_required_thickness")])
+
     def test_the_blank_template_can_be_downloaded_and_read_back(self):
         response = self.client.get("/api/inspections/template.xlsx")
         self.assertEqual(200, response.status_code)
