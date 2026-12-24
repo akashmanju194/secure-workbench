@@ -143,6 +143,18 @@ class OllamaClient:
                 "thinking": "".join(p.get("thinking", "") for p in parts),
                 "stats": stream.stats, "done_reason": stream.done_reason}
 
+    def embed(self, model: str, texts: List[str], timeout: float = 120) -> List[List[float]]:
+        """One list of numbers for each text, in the same order. Text that does not fit is reported, never cut."""
+        reply = self.request("POST", "/api/embed", {"model": model, "input": texts, "truncate": False}, timeout=timeout)
+        if reply.get("model", model) != model:
+            raise OllamaError(f"A different model answered: {reply['model']}.")
+        vectors = reply.get("embeddings")
+        if (not isinstance(vectors, list) or len(vectors) != len(texts)
+                or not all(isinstance(v, list) and v and all(isinstance(x, (int, float)) for x in v) for v in vectors)
+                or len({len(v) for v in vectors}) > 1):
+            raise OllamaError("The search model sent a reply that cannot be read.")
+        return vectors
+
     def request(self, method: str, path: str, body: Optional[Dict[str, Any]] = None,
                 timeout: float = 30) -> Dict[str, Any]:
         connection = self._connect()

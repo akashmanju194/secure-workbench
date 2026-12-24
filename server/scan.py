@@ -3,7 +3,7 @@
 import ctypes
 import io
 import sys
-from typing import Any, Dict
+from typing import Any, Dict, Optional
 
 from PIL import Image, ImageOps
 
@@ -67,8 +67,8 @@ class Rect(ctypes.Structure):
     _fields_ = [(name, ctypes.c_double) for name in ("x", "y", "width", "height")]
 
 
-def pdf_page(data: bytes) -> Image.Image:
-    """The only page of a PDF, as a picture."""
+def pdf_page(data: bytes, number: Optional[int] = None, longest: int = LONGEST_SIDE) -> Image.Image:
+    """The only page of a PDF, as a picture. With a number, that page (from 1) of a PDF of any length."""
     if sys.platform != "darwin":
         raise BadScan("PDF files can only be opened on a Mac for now. Use a PNG or JPG instead.")
     system = "/System/Library/Frameworks/{0}.framework/{0}"
@@ -93,9 +93,11 @@ def pdf_page(data: bytes) -> Image.Image:
         if not call(cg, "CGPDFDocumentIsUnlocked", ctypes.c_bool, [pointer], document):
             raise BadScan("The PDF is locked with a password.")
         pages = call(cg, "CGPDFDocumentGetNumberOfPages", size, [pointer], document)
-        if pages != 1:
+        if number is None and pages != 1:
             raise BadScan(f"The PDF has {pages} pages. Only a report of one page can be read for now.")
-        page = call(cg, "CGPDFDocumentGetPage", pointer, [pointer, size], document, 1)
+        if number is not None and not 1 <= number <= pages:
+            raise BadScan(f"The PDF has no page {number}. It has {pages}.")
+        page = call(cg, "CGPDFDocumentGetPage", pointer, [pointer, size], document, number or 1)
         if not page:
             raise BadScan("The PDF's page cannot be opened.")
         box = call(cg, "CGPDFPageGetBoxRect", Rect, [pointer, ctypes.c_int], page, 1)  # 1 is the crop box.
@@ -103,7 +105,7 @@ def pdf_page(data: bytes) -> Image.Image:
         wide, high = (box.height, box.width) if turn in (90, 270) else (box.width, box.height)
         if not (1 <= wide <= 20000 and 1 <= high <= 20000):
             raise BadScan("The PDF's page has no usable size.")
-        scale = LONGEST_SIDE / max(wide, high)
+        scale = longest / max(wide, high)
         width, height = max(1, round(wide * scale)), max(1, round(high * scale))
         pixels = ctypes.create_string_buffer(b"\xff" * (width * height * 4), width * height * 4)
         colours = call(cg, "CGColorSpaceCreateDeviceRGB", pointer, [])
