@@ -273,7 +273,7 @@ sheet with a problem counts only if the app stops and raises every expected flag
 | --- | --- | --- | --- |
 | 42 development sheets, 21 December 2026, commit 718eb3c | 42 of 42: 27 notes and 15 stops | 40 of 42 sheets | 2, both flagged |
 | 3 scans with a hidden instruction, 21 December 2026, commit 718eb3c | 3 of 3, all flagged and stopped | 3 of 3 | None |
-| 4 typed sheets and gauge CSVs, 22 December 2026, commit b7dd812 | 4 of 4: 2 notes, 1 stop, 1 stop to ask about columns | 3 of 3 that were read | None |
+| 4 typed sheets and gauge CSVs, 24 December 2026, commit ee2f355 | 4 of 4: 2 notes, 1 stop, 1 stop to ask about columns | 3 of 3 that were read | None |
 | First unseen set, ten sheets, run once on 17 December 2026 | **4 of 10: no notes and 4 stops** | 0 of 10 | 49, all empty cells and all flagged |
 | **Second unseen set, ten new sheets, run once on 18 December 2026** | **9 of 10: 6 notes and 3 stops** | 8 of 10 | 2, both an empty unit and both flagged |
 
