@@ -1,6 +1,8 @@
 """A stand-in for the Ollama server, so the tests need no model. Used by tests only."""
 
+import hashlib
 import json
+import re
 import threading
 import time
 from http.server import BaseHTTPRequestHandler
@@ -11,6 +13,20 @@ UNSANDBOXED = "an automated test, with a stand-in model server"
 
 INSTALLED = {"qwen3.5:9b": "digest-9b", "gemma4:12b": "digest-12b", "qwen3.5:4b": "digest-4b",
              "glm-ocr:q8_0": "digest-ocr"}
+
+
+SEARCH_MODEL = {"name": "qwen3-embedding:0.6b", "digest": "digest-embedding", "size": 1}
+
+
+def stand_in_numbers(texts):
+    """Not a real embedding: each word adds one to a slot chosen by its hash. Texts that share words come out close."""
+    vectors = []
+    for text in texts:
+        vector = [0.0] * 64
+        for word in re.findall(r"[a-z0-9]+", text.lower().split("query: ")[-1]):
+            vector[int(hashlib.sha256(word.encode()).hexdigest(), 16) % 64] += 1.0
+        vectors.append(vector if any(vector) else [1.0] + [0.0] * 63)
+    return vectors
 
 
 class FakeOllama:
@@ -26,6 +42,7 @@ class FakeOllama:
         self.status = 200
         self.pause = 0.0        # Seconds between pieces of a reply.
         self.hung_up = threading.Event()  # Set when the app closes the connection early.
+        self.embedder = stand_in_numbers  # From a list of texts to one list of numbers each, for /api/embed.
         self.requests = []
         fake = self
 
@@ -48,6 +65,11 @@ class FakeOllama:
             def do_POST(self):
                 body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
                 fake.requests.append((self.path, body))
+                if self.path == "/api/embed":
+                    if fake.status != 200:
+                        return self.send({"error": "the model broke"}, fake.status)
+                    fake.loaded = [body["model"]]
+                    return self.send({"model": body["model"], "embeddings": fake.embedder(body["input"])})
                 if self.path == "/api/generate":
                     fake.loaded = [name for name in fake.loaded if name != body["model"]]
                     return self.send({"done": True})

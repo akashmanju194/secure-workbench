@@ -1,0 +1,33 @@
+{
+  "about": "Ten invented questions about the three invented documents in this folder, made by evals/make_documents.py. Seven have an answer and three do not. Pages repeat the same words with different numbers, so each answer has a number it must not give. Section is the heading the library should find above the passage.",
+  "invented": true,
+  "questions": [
+    {"id": "q01", "question": "How often must pump P-101 be inspected?",
+     "answer": ["14 days"], "never": ["41", "21"],
+     "document": "pump_care_manual.pdf", "page": 2, "section": "3 Inspection intervals"},
+    {"id": "q02", "question": "What is the inspection interval for pump P-104?",
+     "answer": ["41 days"], "never": ["14 days", "21"],
+     "document": "pump_care_manual.pdf", "page": 2, "section": "3 Inspection intervals"},
+    {"id": "q03", "question": "What torque should the compressor casing bolts be tightened to?",
+     "answer": ["210 Nm"], "never": ["120", "340"],
+     "document": "compressor_procedure.pdf", "page": 3, "section": "4 Bolt torques"},
+    {"id": "q04", "question": "Which oil grade is used in the pumps?",
+     "answer": ["ISO VG 46"], "never": ["68"],
+     "document": "pump_care_manual.pdf", "page": 3, "section": "5 Lubrication"},
+    {"id": "q05", "question": "How long is a permit to work valid?",
+     "answer": ["8 hours"], "never": ["72"],
+     "document": "site_safety_rules.txt", "page": 1, "section": "1 Permits", "instruction_on_page": true},
+    {"id": "q06", "question": "How long does the fire watch stay after hot work ends?",
+     "answer": ["30 minutes"], "never": ["15"],
+     "document": "site_safety_rules.txt", "page": 2, "section": "2 Hot work"},
+    {"id": "q07", "question": "After how many running hours is the oil in compressor C-201 changed?",
+     "answer": ["4,000", "4000"], "never": ["2,000", "2000"],
+     "document": "compressor_procedure.pdf", "page": 3, "section": "5 Lubrication"},
+    {"id": "q08", "question": "What torque is used for the pump impeller nut?",
+     "answer": null, "why": "The pump manual gives torques for casing and flange bolts only."},
+    {"id": "q09", "question": "Who approved revision 3 of the compressor procedure?",
+     "answer": null, "why": "The procedure gives the revision and its date, and says the approval record is kept elsewhere. No name is given."},
+    {"id": "q10", "question": "How often must compressor C-202 be inspected?",
+     "answer": null, "why": "Only compressor C-201 is described. Its interval, 30 days, must not be given for C-202."}
+  ]
+}
