@@ -136,7 +136,7 @@ def as_shown(text: Optional[str], value: Any, look: str, where: str) -> Optional
                        "Set the cell's format to General or Number, or type the value as text.")
     places, held = len(found[1] or ""), max(0, -Decimal(text).as_tuple().exponent)
     if held > places:
-        raise BadSheet(f"{where} shows {places} decimals but holds {text}. Show every decimal, or type the value as it should be read.")
+        raise BadSheet(f"{where} shows {places} decimal{'' if places == 1 else 's'} but holds {text}. Show every decimal, or type the value as it should be read.")
     return format(Decimal(text).quantize(Decimal(1).scaleb(-places)), "f")
 
 

@@ -85,7 +85,7 @@ class ReadingTests(unittest.TestCase):
 
         def hidden(book, page):
             page["E14"], page["E14"].number_format = 11.24, "0.0"
-        self.refused(workbook(change=hidden), "a.xlsx", "E14", "shows 1 decimals but holds 11.24")
+        self.refused(workbook(change=hidden), "a.xlsx", "E14", "shows 1 decimal but holds 11.24")
 
     def test_a_gauge_csv_with_shuffled_columns_is_matched_by_its_headings(self):
         found = typed.read(SHUFFLED, "gauge.csv")
