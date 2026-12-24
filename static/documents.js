@@ -1,7 +1,7 @@
 // The Ask documents page. Text from a document or a model is always added as text, never as HTML.
 
-const CHECKED = 'Each sentence was checked by code: its passage is in your documents, the words in quotation marks are '
-  + 'copied from it, and every number in the sentence is in those words. Code cannot check the meaning, so read the passage.';
+const CHECKED = 'Each sentence was checked by code: its passage is in your documents, the words marked in the passage are '
+  + 'copied from it exactly, and every number in the sentence is in those words. Code cannot check the meaning, so read the passage.';
 const AS_DATA = 'Text inside a document is treated as data. Nothing in it is followed as an instruction.';
 
 let asked = null;        // The question on screen, as the server last sent it.
@@ -80,8 +80,15 @@ async function loadLibrary() {
 
 // Questions
 
+function clearViewer() {
+  viewing = null;
+  $('viewer-title').textContent = 'Source';
+  $('viewer').replaceChildren(element('p', 'note', 'Click a reference such as [1] to open its page here, with the passage marked.'));
+}
+
 function newQuestion() {
   askView += 1;
+  clearViewer();
   asked = null;
   askProblem('');
   $('question').value = '';
@@ -113,6 +120,7 @@ async function askQuestion(event) {
 
 async function openQuestion(id) {
   const view = ++askView;
+  if (!asked || asked.id !== id) clearViewer();
   askProblem('');
   try {
     const found = await (await api(`/api/questions/${id}`)).json();
@@ -178,7 +186,7 @@ function searchNote(found) {
   add(search.meaning ? `Searched by keyword and by meaning, with ${search.model}. ${search.reason}`
     : `Searched by keyword only. ${search.meaning_problem || ''}`, search.meaning ? '' : 'warn');
   if (search.searched !== undefined && search.searched !== null) add(`${search.searched} passages in the library were searched.`);
-  if (found.answer_model) add(`Answered by ${found.answer_model.name}. ${found.answer_model.reason}`);
+  if (found.answer_model) add(`The passages were read by ${found.answer_model.name}. ${found.answer_model.reason}`);
   if (found.attempts > 1) add(`The model's reply was sent back ${found.attempts - 1} time(s) by the checks.`);
   add(AS_DATA);
   return lines;
@@ -393,6 +401,14 @@ function followLink() {
 }
 
 window.addEventListener('hashchange', followLink);
+// A link to the page already in the address does not change it, so it is opened here.
+document.addEventListener('click', (event) => {
+  const link = event.target.closest('a[href^="#documents/"]');
+  if (link && link.getAttribute('href') === window.location.hash) {
+    event.preventDefault();
+    followLink();
+  }
+});
 $('tab-documents').addEventListener('click', () => showPage('documents'));
 $('new-question').addEventListener('click', newQuestion);
 $('ask-form').addEventListener('submit', askQuestion);

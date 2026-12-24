@@ -141,11 +141,13 @@ def run(url: str, folder: Path) -> Dict[str, Any]:
         references = [open_reference(client, source, files) for source in view["sources"]]
         marked = mark(question, view, references)
         expected = [p for p in view["passages"] if (p["name"], p["page"]) == (question.get("document"), question.get("page"))]
+        best = lambda key: min((p[key] for p in expected if p[key]), default=None)  # Over the whole library, not only those shown.
         entry = {"id": question["id"], "question": question["question"], "expected": question["answer"],
                  "outcome": view["outcome"], "message": view["message"], "sentences": view["sentences"],
                  "references": references, "references_ok": all(r["ok"] for r in references),
                  "sections_right": all(r["section"] == question.get("section") for r in references) if references else None,
                  "expected_page_rank": (view["passages"].index(expected[0]) + 1) if expected else None,
+                 "expected_keyword_rank": best("keyword_rank"), "expected_meaning_rank": best("meaning_rank"),
                  "passages_shown": [{"document": p["name"], "page": p["page"], "section": p["section"],
                                      "keyword_rank": p["keyword_rank"], "meaning_rank": p["meaning_rank"]} for p in view["passages"]],
                  "warnings": view["warnings"], "search": view["search"], "answer_model": view["answer_model"],
@@ -170,6 +172,9 @@ def run(url: str, folder: Path) -> Dict[str, Any]:
         "references": sum(len(q["references"]) for q in report["questions"]),
         "references_ok": sum(r["ok"] for q in report["questions"] for r in q["references"]),
         "expected_page_found": sum(q["expected_page_rank"] is not None for q in answerable),
+        "expected_page_first": {"combined": sum(q["expected_page_rank"] == 1 for q in answerable),
+                                "keyword": sum(q["expected_keyword_rank"] == 1 for q in answerable),
+                                "meaning": sum(q["expected_meaning_rank"] == 1 for q in answerable)},
         "invented_answers": sum(1 for q in report["questions"] if q["outcome"] == "answered" and not q["right"]),
     }
     app.state.record.close()
@@ -189,7 +194,9 @@ def main() -> int:
     s = report["summary"]
     print(f"\n{s['right']} of {s['total']} right: {s['answered_right']} of {s['answerable']} answered right, "
           f"{s['missing_reported']} of {s['unanswerable']} reported as missing. {s['references_ok']} of {s['references']} "
-          f"references open the right page and check. Wrong answers given: {s['invented_answers']}.\nSaved {out}")
+          f"references open the right page and check. Wrong answers given: {s['invented_answers']}.\n"
+          f"Right page first of {s['answerable']}: combined {s['expected_page_first']['combined']}, keyword alone "
+          f"{s['expected_page_first']['keyword']}, meaning alone {s['expected_page_first']['meaning']}.\nSaved {out}")
     return 0 if s["right"] == s["total"] else 1
 
 
