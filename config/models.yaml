@@ -5,7 +5,8 @@
 # whose size differs from the general one, under the same name.
 # scores are from evals/run_evals.py. The picker uses them, best first. A model
 # with no score is not tested. GLM-OCR is scored on the values it read from 13
-# invented sheets, with evals/run_scans.py. Gemma read 524 of the same 536.
+# invented sheets, with evals/run_scans.py. Gemma read 524 of the same 536. Qwen3-Embedding is scored on the
+# seven answerable questions of evals/run_documents.py: how often search by meaning alone ranks the right page first.
 
 runtime:
   provider: ollama
@@ -74,5 +75,5 @@ models:
     disk_gb: 0.64
     peak_memory_gb: 1.6
     exact_version: ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d
-    tested: false
-    scores: null
+    tested: true
+    scores: {passed: 6, total: 7, run: documents-20261224T231430Z.json}

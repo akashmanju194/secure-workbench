@@ -85,6 +85,14 @@ class RouterTests(unittest.TestCase):
                     self.assertEqual((model["scores"]["passed"], model["scores"]["total"]),
                                      (sum(total - len(wrong) for wrong, total in scores), sum(total for _, total in scores)))
                     continue
+                if "questions" in run:  # A run of Ask documents. The search model's score is worked out again from its ranks.
+                    answerable = [q for q in run["questions"] if q["expected"] is not None]
+                    for question in run["questions"]:
+                        self.assertEqual((model["id"], model["exact_version"], True),
+                                         (question["search"]["model_id"], question["search"]["digest"], question["search"]["meaning"]))
+                    self.assertEqual((model["scores"]["passed"], model["scores"]["total"]),
+                                     (sum(q["expected_meaning_rank"] == 1 for q in answerable), len(answerable)))
+                    continue
                 self.assertEqual((model["id"], model["exact_version"], True), (run["model"], run["digest"], run["complete"]))
                 self.assertEqual([model["scores"]["passed"], model["scores"]["total"]], run["total"])
         self.assertEqual(["scan_reader"], [m["role"] for m in models if "read_scans" in m["can"]])
