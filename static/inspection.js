@@ -533,7 +533,7 @@ function doneScreen() {
     item.append(link, element('span', 'row-detail', `${Math.ceil(file.size / 1024)} KB`));
     list.append(item);
   }
-  return [element('p', '', madeBy()), list, resultTable(), stepList(job)];
+  return [element('p', '', madeBy()), list, button('Create a slide deck', () => startPackFrom(job.id, 'brief-slides')), resultTable(), stepList(job)];
 }
 
 // List of jobs
@@ -575,11 +575,13 @@ async function loadJobs() {
 }
 
 function showPage(name) {
-  for (const page of ['chat', 'inspection', 'documents', 'sandbox']) {
+  for (const page of ['chat', 'inspection', 'documents', 'code', 'packs', 'sandbox']) {
     $(`${page}-page`).hidden = page !== name;
     if (page === name) $(`tab-${page}`).setAttribute('aria-current', 'page');
     else $(`tab-${page}`).removeAttribute('aria-current');
   }
+  if (name === 'code') showCodeTasks();
+  if (name === 'packs') showPacks();
   if (name === 'inspection') loadJobs();
   if (name === 'sandbox') loadSandbox();
   if (name === 'documents') loadLibrary();
@@ -587,6 +589,8 @@ function showPage(name) {
 
 $('tab-chat').addEventListener('click', () => showPage('chat'));
 $('tab-inspection').addEventListener('click', () => showPage('inspection'));
+$('tab-code').addEventListener('click', () => showPage('code'));
+$('tab-packs').addEventListener('click', () => showPage('packs'));
 $('tab-sandbox').addEventListener('click', () => showPage('sandbox'));
 $('new-job').addEventListener('click', newJob);
 newJob();

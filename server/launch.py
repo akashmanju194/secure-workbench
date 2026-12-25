@@ -150,6 +150,10 @@ def start_app(port: int, ollama_port: int) -> subprocess.Popen:
     env = plain_env(TMPDIR=str(confinement.real(WORKSPACE / "tmp")) + "/", PYTHONDONTWRITEBYTECODE="1",
                     WORKBENCH_PORT=str(port), WORKBENCH_OLLAMA_PORT=str(ollama_port),
                     WORKBENCH_WORKSPACE=str(confinement.real(WORKSPACE)))
+    if os.environ.get("WORKBENCH_AUTOMATED_TEST") == "1":
+        if confinement.real(WORKSPACE) == confinement.real(ROOT / "workspace"):
+            raise NotConfined("Automated tests require a separate WORKBENCH_WORKSPACE.")
+        env["WORKBENCH_AUTOMATED_TEST"] = "1"
     return subprocess.Popen([confinement.SANDBOX_EXEC, "-p", profile, str(confinement.python_binary()),
                              "-B", "-m", "server.serve"], env=env, cwd=str(ROOT))
 

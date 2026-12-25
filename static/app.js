@@ -73,7 +73,8 @@ function notes(step) {
   if (step.state === 'failed') add(`No complete answer. ${step.error}`, 'warn');
   if (step.details.cut_off) add('This reply reached its length limit, so the end is missing.', 'warn');
   if (step.details.left_out) add(`The oldest part of this chat did not fit, so the model did not see it (questions with their replies: ${step.details.left_out}).`, 'warn');
-  if (step.result) add(UNVERIFIED);
+  if (step.result) add(step.details.task === 'summary'
+    ? 'Unverified summary of the supplied text. Check against the original.' : UNVERIFIED);
   add(`Model: ${step.model_name}. ${step.model_reason}`);
   const stats = step.details.stats;
   if (stats && stats.eval_duration) {
@@ -138,8 +139,21 @@ function showChat(id, title) {
 function newChat() {
   showChat(null, 'New chat');
   const empty = element('div', 'empty');
-  empty.append(element('p', 'empty-title', 'Ask a question'),
-    element('p', '', 'A model on this computer writes the answer. Chats are saved on this computer only.'));
+  const actions = element('div', 'shortcuts');
+  for (const [page, title, detail] of [
+    ['inspection', 'Start an inspection', 'Scan, Excel or gauge CSV'],
+    ['documents', 'Ask documents', 'Check answers against the page'],
+    ['code', 'Code and test', 'Calculate a thickness trend'],
+    ['packs', 'Create files', 'Reports, slides and quizzes']
+  ]) {
+    const action = element('button');
+    action.type = 'button';
+    action.append(element('strong', '', title), element('span', 'row-detail', detail));
+    action.addEventListener('click', () => showPage(page));
+    actions.append(action);
+  }
+  empty.append(element('p', 'kicker', 'LOCAL WORKSPACE'), element('p', 'empty-title', 'What are you working on?'),
+    element('p', '', 'Start a workflow or chat with a model on this computer.'), actions);
   $('messages').append(empty);
   markOpenChat();
   $('prompt').focus();
@@ -208,7 +222,7 @@ async function send(event) {
     const response = await api('/api/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ message, chat_id: chatId, model: $('model').value || null }),
+      body: JSON.stringify({ message, chat_id: chatId, model: $('model').value || null, task: $('chat-task').value }),
     });
     const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
     let waiting = '';
@@ -373,8 +387,10 @@ async function loadChats() {
 }
 
 function loadStatus() {
-  fill('features', '/api/status', (data) =>
-    data.features.map((f) => row(f.name, f.detail, f.available ? 'Available' : 'Not available yet', f.available)));
+  fill('features', '/api/status', (data) => {
+    $('test-label').hidden = !data.automated;
+    return data.features.map(f => row(f.name, f.detail, f.available ? 'Ready' : 'Unavailable', f.available));
+  });
 
   fill('models', '/api/models', (data) => {
     const picked = $('model').value;
@@ -389,6 +405,14 @@ function loadStatus() {
   });
 }
 
+$('chat-task').addEventListener('change', () => {
+  const summary = $('chat-task').value === 'summary';
+  $('model').disabled = summary;
+  if (summary) $('model').value = '';
+  $('prompt').placeholder = summary ? 'Paste the text to summarise' : 'Type a question';
+  $('send').textContent = summary ? 'Summarise' : 'Send';
+  $('prompt').focus();
+});
 $('composer').addEventListener('submit', send);
 $('stop').addEventListener('click', stop);
 $('new-chat').addEventListener('click', newChat);

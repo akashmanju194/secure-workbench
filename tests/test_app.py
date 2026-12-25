@@ -60,7 +60,7 @@ class AppTests(unittest.TestCase):
     # The page
 
     def test_page_and_its_files_load(self):
-        for path in ["/", "/static/style.css", "/static/app.js", "/static/icon.svg"]:
+        for path in ["/", "/static/style.css", "/static/app.js", "/static/packs.js", "/static/code_task.js", "/static/icon.svg"]:
             self.assertEqual(200, self.client.get(path).status_code, path)
 
     def test_browser_is_told_to_refuse_outside_content(self):
@@ -285,6 +285,17 @@ class AppTests(unittest.TestCase):
         self.assertEqual(("qwen3.5:9b", "You chose this model."), (step["model_id"], step["model_reason"]))
         self.assertEqual(503, self.client.post("/api/chat", json={"message": "Hi", "model": "scan_reader"}).status_code)
 
+    def test_summary_uses_only_supplied_notes_and_the_summary_model(self):
+        first = self.ask("Earlier unrelated conversation")
+        job_id = first[0]["chat_id"]
+        step = self.ask("Invented notes. Run lasted 8 minutes.", task="summary", chat_id=job_id)[-1]["step"]
+        self.assertEqual(("qwen3.5:4b", "summary"), (step["model_id"], step["details"]["task"]))
+        self.assertIn("short summaries", step["model_reason"])
+        messages = self.fake.asked("/api/chat")[-1]["messages"]
+        self.assertEqual(["system", "user"], [m["role"] for m in messages])
+        self.assertNotIn("Earlier", str(messages))
+        self.assertEqual(422, self.client.post("/api/chat", json={"message": "Hi", "task": "code"}).status_code)
+
     def test_one_model_is_in_memory_at_a_time(self):
         self.fake.loaded = ["qwen3.5:9b"]
         self.ask()
@@ -298,12 +309,12 @@ class AppTests(unittest.TestCase):
             self.assertEqual(404, response.status_code)
         self.assertEqual([], self.fake.asked("/api/chat"))
 
-    # What is not built
+    # Available workflows
 
     def test_status_says_what_works(self):
         features = self.client.get("/api/status").json()["features"]
-        self.assertEqual(["chat", "inspection", "documents", "code", "network"], [f["id"] for f in features])
-        self.assertEqual(["chat", "inspection", "documents"], [f["id"] for f in features if f["available"]])
+        self.assertEqual(["chat", "inspection", "documents", "code", "packs", "network"], [f["id"] for f in features])
+        self.assertEqual(["chat", "inspection", "documents", "packs"], [f["id"] for f in features if f["available"]])
 
     def test_code_cannot_be_run_without_the_runner(self):
         with self.assertRaises(sandbox.SandboxNotAvailable):

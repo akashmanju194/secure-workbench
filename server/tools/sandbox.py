@@ -2,7 +2,7 @@
 
 The runner has no network at all and can write only to workspace/runs/ (see server/runner.py).
 If it is not running, nothing runs: SandboxNotAvailable is raised with a reason fit to show.
-No step of the app uses this yet. The in-app sandbox test and the proof script do.
+The code task, in-app sandbox test and proof script use this runner.
 """
 
 import json

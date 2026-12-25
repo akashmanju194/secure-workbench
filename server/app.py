@@ -6,7 +6,7 @@ import os
 import sqlite3
 import threading
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Literal, Optional
 from urllib.parse import urlsplit
 
 from fastapi import FastAPI, HTTPException, Request
@@ -18,10 +18,12 @@ from pydantic import BaseModel, Field
 from server import confinement
 from server.ask import Questions
 from server.chat import Busy, Chat, read_events
+from server.code_task import install_code_tasks
 from server.inspection import Inspections, Refused
 from server.jobs import JobRecord, NotFound
 from server.library import MAX_BYTES as DOCUMENT_BYTES, BadDocument, Library
 from server.ollama import OllamaClient, OllamaError
+from server.packs import install_packs
 from server.router import NoModel, choose, list_models
 from server.sandbox_status import SandboxStatus
 from server.scan import MAX_BYTES, BadScan
@@ -31,16 +33,9 @@ ROOT = Path(__file__).resolve().parent.parent
 STATIC_DIR = ROOT / "static"
 LOCAL_NAMES = {"127.0.0.1", "localhost"}
 
-# What is not built yet. The page shows this list as it is.
-NOT_BUILT = [
-    {"id": "code", "name": "Run code", "available": False,
-     "detail": "The code runner and its sandbox are built, but no task uses them yet."},
-    {"id": "network", "name": "Network traffic measured from outside", "available": False,
-     "detail": "Not available yet. The sandbox blocks outside connections; see the Sandbox tab."},
-]
-
 
 class Message(BaseModel):
+    task: Literal["chat", "summary"] = "chat"
     message: str = Field(min_length=1, max_length=12000)
     chat_id: Optional[str] = None
     model: Optional[str] = None  # A role from the model list. Empty means the app chooses.
@@ -107,6 +102,9 @@ def create_app(database: Path = ROOT / "workspace" / "jobs.db", client: Optional
     # FastAPI's own /docs and /redoc pages load scripts from the internet, so they are off.
     app = FastAPI(title="Secure Workbench", docs_url=None, redoc_url=None, openapi_url=None)
 
+    install_packs(app, record, inspections, questions, database.parent / "packs", automated)
+    install_code_tasks(app, client, record, turn, sandboxing, automated)
+
     @app.exception_handler(sqlite3.Error)
     def record_problem(request: Request, problem: sqlite3.Error):
         return JSONResponse({"detail": "The job record could not be read or written. Check the free disk space."}, 500)
@@ -148,32 +146,56 @@ def create_app(database: Path = ROOT / "workspace" / "jobs.db", client: Optional
 
     @app.get("/api/status")
     def status():
+        inventory = list_models()
+        try:
+            installed, unavailable = client.installed(), None
+        except OllamaError as exc:
+            installed, unavailable = {}, str(exc)
+
+        def pick(task):
+            if unavailable:
+                raise OllamaError(unavailable)
+            return choose(task, inventory, installed)
+
         chat = {"id": "chat", "name": "Chat", "available": True}
         try:
-            choice = choose("chat", list_models(), client.installed())
+            choice = pick("chat")
             chat["detail"] = f"Ready with {choice['model']['name']}, on this computer."
         except (OllamaError, NoModel) as problem:
             chat.update(available=False, detail=str(problem))
         note = {"id": "inspection", "name": "Inspection note", "available": True,
                 "detail": "Scan, typed sheet or gauge CSV to checked Word note and Excel sheet. One-page PNG, JPG or PDF, .xlsx or .csv."}
         try:
-            installed = client.installed()
             for need in ["read_scans", "read_forms", "write"]:
-                choose(need, list_models(), installed)
+                pick(need)
         except (OllamaError, NoModel) as problem:
             note.update(available=False, detail=str(problem))
         documents = {"id": "documents", "name": "Ask documents", "available": True}
         try:
-            installed = client.installed()
-            choose("write", list_models(), installed)
+            pick("write")
             try:
-                choose("search", list_models(), installed)
+                pick("search")
                 documents["detail"] = "PDF and text files, searched by keyword and by meaning, answered with page references."
             except NoModel as problem:
                 documents["detail"] = f"Keyword search only. Search by meaning is not available: {problem}"
         except (OllamaError, NoModel) as problem:
             documents.update(available=False, detail=str(problem))
-        return {"features": [chat, note, documents, *NOT_BUILT]}
+        parts = sandboxing.view()["parts"]
+        ready = all(part["on"] for part in parts)
+        code = {"id": "code", "name": "Code and test", "available": ready,
+                "detail": "The app, model server and runner must all be sandboxed."}
+        if ready:
+            try:
+                model = pick("code")["model"]["name"]
+                code["detail"] = f"Generate Python with {model} and check the result in the isolated runner."
+            except (OllamaError, NoModel) as problem:
+                code.update(available=False, detail=str(problem))
+        packs = {"id": "packs", "name": "Create files", "available": True,
+                 "detail": "Prepare a report, study pack or slide deck. Review the draft before export."}
+        network = {"id": "network", "name": "Sandbox", "available": ready,
+                   "detail": "All three processes report a sandbox. See the Sandbox tab for checks and limits." if ready
+                   else "One or more processes are unavailable or outside the sandbox."}
+        return {"features": [chat, note, documents, code, packs, network], "automated": automated}
 
     @app.get("/api/models")
     def models():
@@ -191,7 +213,7 @@ def create_app(database: Path = ROOT / "workspace" / "jobs.db", client: Optional
         if not body.message.strip():
             raise HTTPException(422, "Type a message first.")
         try:
-            events = chats.start(body.message.strip(), body.chat_id, body.model)
+            events = chats.start(body.message.strip(), body.chat_id, body.model, task=body.task)
         except Busy as problem:
             raise HTTPException(409, str(problem)) from None
         except NotFound:

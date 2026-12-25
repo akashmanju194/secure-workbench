@@ -9,12 +9,14 @@
 </head>
 <body>
   <header class="top-bar">
-    <h1>Secure Workbench</h1>
-    <span class="tag">Early build</span>
+    <h1><img src="/static/icon.svg" width="30" height="30" alt="">Secure Workbench</h1>
+    <span class="tag" id="test-label" hidden>Automated test</span>
     <nav class="tabs" aria-label="Work">
       <button type="button" id="tab-chat" aria-current="page">Chat</button>
       <button type="button" id="tab-inspection">Inspection note</button>
       <button type="button" id="tab-documents">Ask documents</button>
+      <button type="button" id="tab-code">Code and test</button>
+      <button type="button" id="tab-packs">Create files</button>
       <button type="button" id="tab-sandbox">Sandbox</button>
     </nav>
   </header>
@@ -68,11 +70,26 @@
     </section>
   </main>
 
+  <main class="layout inspection" id="code-page" hidden></main>
+
+  <main class="layout inspection" id="packs-page" hidden>
+    <nav class="card chats" aria-labelledby="pack-history-title">
+      <h2 id="pack-history-title">Drafts and files</h2>
+      <button type="button" id="pack-new">New file</button>
+      <ul class="rows" id="pack-history"></ul>
+    </nav>
+    <section class="card job" aria-labelledby="pack-title">
+      <h2 id="pack-title">Create files</h2>
+      <p class="problem" id="pack-error" role="alert" hidden></p>
+      <p id="pack-message" role="status"></p>
+      <div id="pack-body"></div>
+    </section>
+  </main>
+
   <main class="layout sandbox" id="sandbox-page" hidden>
     <section class="card" aria-labelledby="sandbox-title">
       <h2 id="sandbox-title">Sandbox</h2>
-      <p class="note">macOS's built-in sandbox, not the app, keeps each part away from the internet and from files
-        outside its own folders. Each part below is checked when you open this page.</p>
+      <p class="note">Each process is checked when you open this page. The model server can reach other local programs, including those that forward requests. The browser is outside these rules.</p>
       <p class="problem" id="sandbox-problem" role="alert" hidden></p>
       <ul class="rows" id="sandbox-parts"><li>Loading…</li></ul>
     </section>
@@ -82,6 +99,8 @@
         Every attempt should be stopped. Each test is kept in workspace/sandbox/blocked.log.</p>
       <button type="button" class="primary" id="challenge">Try it</button>
       <div id="challenge-result"></div>
+      <h2 class="later">Observe connections over time</h2>
+      <p class="note">Run <code>python3 scripts/measure_network.py --seconds 60</code> in the project folder while you use the app. This separate check samples connections and may miss short ones.</p>
     </section>
     <section class="card" aria-labelledby="proof-title">
       <h2 id="proof-title">Last full proof</h2>
@@ -104,6 +123,9 @@
       <form class="composer" id="composer">
         <textarea id="prompt" rows="3" maxlength="12000" aria-label="Message" placeholder="Type a question"></textarea>
         <div class="composer-actions">
+          <label>Task
+            <select id="chat-task"><option value="chat">Chat</option><option value="summary">Summarise</option></select>
+          </label>
           <label>Model
             <select id="model"><option value="">Choose for me</option></select>
           </label>
@@ -132,5 +154,7 @@
   <script src="/static/inspection.js"></script>
   <script src="/static/sandbox.js"></script>
   <script src="/static/documents.js"></script>
+  <script src="/static/code_task.js"></script>
+  <script src="/static/packs.js"></script>
 </body>
 </html>

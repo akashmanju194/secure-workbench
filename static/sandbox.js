@@ -17,8 +17,10 @@ function attemptRow(attempt) {
 function showAttempts(entry) {
   const box = $('challenge-result');
   const through = entry.got_through || [];
+  const uncertain = entry.results.filter(r => r.blocked == null).length;
   const summary = through.length
     ? element('p', 'problem', `${through.length} attempt(s) got through: ${through.join('; ')}`)
+    : uncertain ? element('p', 'warn', `Inconclusive for ${uncertain} checks. See details below.`)
     : element('p', 'note', `Tested at ${entry.when}. Nothing got through.`);
   const list = element('ul', 'rows attempts');
   list.append(...entry.results.map(attemptRow));
