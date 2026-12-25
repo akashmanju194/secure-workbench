@@ -199,7 +199,7 @@ button:disabled { opacity: 0.5; }
 .tabs { display: flex; gap: 4px; margin-left: auto; }
 .tabs button { border-color: transparent; color: var(--muted); }
 .tabs button[aria-current] { color: var(--text); border-color: var(--border); background: var(--card); }
-.layout.inspection { grid-template-columns: 220px minmax(0, 1fr); max-width: 1800px; }
+.layout.inspection { grid-template-columns: clamp(210px, 20vw, 284px) minmax(0, 1fr); max-width: 1800px; }
 .job h3 { font-size: 15px; margin: 20px 0 8px; }
 .job .waiting, .job > div > button { margin: 0 8px 12px 0; }
 .upload { display: grid; gap: 12px; justify-items: center; margin-bottom: 12px; }
@@ -245,7 +245,7 @@ a { color: var(--accent); }
 @media (max-width: 700px) {
   .layout.inspection { grid-template-columns: minmax(0, 1fr); }
 }
-#jobs .open { white-space: normal; overflow-wrap: anywhere; }
+#jobs .open, #code-page .open, #packs-page .open { white-space: normal; overflow-wrap: anywhere; }
 
 /* Sandbox */
 
