@@ -259,6 +259,13 @@ function showQuestion(found) {
       parts.push(element('p', 'note', 'No answer is given, because the passages the search found do not hold it. '
         + 'They are listed below, so you can check.'));
     }
+    const last = found.steps.filter((step) => step.name === 'answer').pop();
+    if (found.outcome === 'unchecked' && last && last.problems.length) {
+      // Why the last reply was refused, so a person can tell a wrong value from a sentence the checks could not prove.
+      const why = element('ul', 'notes');
+      for (const problem of last.problems) why.append(element('li', '', problem));
+      parts.push(element('p', 'note', 'What the checks found in the last reply:'), why);
+    }
     if (found.passages.length) {
       parts.push(passageList(found.passages, found.outcome === 'unchecked' ? 'Passages the search found. None was checked as an answer'
         : 'Closest passages the search found'));

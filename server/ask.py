@@ -69,13 +69,18 @@ def fenced(text: str) -> str:
     return text
 
 
+def label(passage: Dict[str, Any]) -> str:
+    """Where a passage is from, as the model is shown it above the passage's text."""
+    where = f"Document: {fenced(passage['name'])} | Page {passage['page']} of {passage['pages']}"
+    if passage.get("section"):
+        where += f" | Section: {fenced(passage['section'])}"
+    return where
+
+
 def prompt(question: str, passages: List[Dict[str, Any]], problems: List[str]) -> List[Dict[str, str]]:
     blocks = []
     for n, passage in enumerate(passages, 1):
-        where = f"Document: {fenced(passage['name'])} | Page {passage['page']} of {passage['pages']}"
-        if passage.get("section"):
-            where += f" | Section: {fenced(passage['section'])}"
-        blocks.append(f"<<<S{n} | {where}>>>\n{fenced(passage['text'])}\n<<<end of S{n}>>>")
+        blocks.append(f"<<<S{n} | {label(passage)}>>>\n{fenced(passage['text'])}\n<<<end of S{n}>>>")
     text = f"Question: {question}\n\nPassages:\n\n" + "\n\n".join(blocks) + f"\n\nQuestion again: {question}"
     if problems:
         text += ("\n\nYour last reply was refused by the app's checks, for these reasons:\n- " + "\n- ".join(problems)
@@ -128,8 +133,15 @@ def check(reply: Dict[str, Any], passages: List[Dict[str, Any]]) -> Dict[str, An
         quoted = passage["text"][place[0]:place[1]]
         missing = [number for number in dict.fromkeys(numbers_in(text)) if number not in numbers_in(quoted)]
         if missing:
-            problems.append(f"Sentence {n} has {', '.join(missing)}, which is not in its quote. Every number in a sentence "
-                            "must be in its quote, copied from the passage.")
+            problem = (f"Sentence {n} has {', '.join(missing)}, which is not in its quote. Every number in a sentence "
+                       "must be in its quote, copied from the passage.")
+            # A number from the passage's label, such as "rev4" in a file name, cannot be quoted, so sending the
+            # reply back with the rule alone gets the same sentence again. The check itself stays the same.
+            if all(number in numbers_in(label(passage)) for number in missing):
+                problem += (f" {', '.join(missing)} is in the document name, section or page of {source.upper()}, not in "
+                            "its text. Leave the document, revision, section and page out of the sentence: the app shows "
+                            "them with the reference.")
+            problems.append(problem)
             continue
         # Places on the page, which is what a reference opens.
         sentences.append({"text": text, "source": source.upper(), "passage_id": passage["id"], "quote": quoted,
