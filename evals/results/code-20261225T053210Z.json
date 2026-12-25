@@ -1,0 +1,966 @@
+{
+  "when": "2026-12-25T05:32:10.624321+00:00",
+  "commit": "4602546d5496ea6b2b2ff0fb6c4d2fbadd6b0be8",
+  "uncommitted_changes": false,
+  "invented": true,
+  "automated": true,
+  "sandboxed_at_start": [
+    "App",
+    "Model server (Ollama)",
+    "Code runner"
+  ],
+  "values": [
+    10.5,
+    10.0,
+    10.9,
+    9.0,
+    9.5
+  ],
+  "cases": [
+    {
+      "task": "trend",
+      "model": "gemma4:12b",
+      "digest": "c7597fc90b86aff6965317f37dd5465402284e26382d9b4bf2dfe3ef1491f4b6",
+      "ollama": "0.40.22",
+      "expected": -0.25,
+      "attempts": [
+        {
+          "reply": "(values[-1] - values[0]) / (len(values) - 1)",
+          "code": "def calculate(values):\n    return (values[-1] - values[0]) / (len(values) - 1)\n",
+          "practice": [
+            {
+              "values": [
+                12.0,
+                11.5,
+                11.2
+              ],
+              "expected": -0.40000000000000036,
+              "actual": -0.40000000000000036,
+              "passed": true
+            },
+            {
+              "values": [
+                3.0,
+                3.5
+              ],
+              "expected": 0.5,
+              "actual": 0.5,
+              "passed": true
+            },
+            {
+              "values": [
+                7.0,
+                7.0,
+                7.0,
+                7.0
+              ],
+              "expected": 0.0,
+              "actual": 0.0,
+              "passed": true
+            }
+          ],
+          "held_out": [
+            {
+              "values": [
+                8.21,
+                9.43,
+                7.12,
+                8.19,
+                8.32
+              ],
+              "expected": 0.027499999999999858,
+              "actual": 0.027499999999999858,
+              "passed": true
+            },
+            {
+              "values": [
+                0.65,
+                0.42
+              ],
+              "expected": -0.23000000000000004,
+              "actual": -0.23000000000000004,
+              "passed": true
+            },
+            {
+              "values": [
+                6.11,
+                4.22,
+                6.01,
+                6.11
+              ],
+              "expected": 0.0,
+              "actual": 0.0,
+              "passed": true
+            }
+          ],
+          "requested": {
+            "values": [
+              10.5,
+              10.0,
+              10.9,
+              9.0,
+              9.5
+            ],
+            "expected": -0.25,
+            "actual": -0.25,
+            "passed": true
+          }
+        }
+      ],
+      "error": null,
+      "passed": true,
+      "sha256": "b9d11dbcd72493b7483dfcdb1c1fe10a2fbe93edfaf461a0e7750c4bf0c6f385"
+    },
+    {
+      "task": "loss",
+      "model": "gemma4:12b",
+      "digest": "c7597fc90b86aff6965317f37dd5465402284e26382d9b4bf2dfe3ef1491f4b6",
+      "ollama": "0.40.22",
+      "expected": 1.0,
+      "attempts": [
+        {
+          "reply": "values[0]-values[-1]",
+          "code": "def calculate(values):\n    return values[0] - values[-1]\n",
+          "practice": [
+            {
+              "values": [
+                12.0,
+                11.5,
+                11.2
+              ],
+              "expected": 0.8000000000000007,
+              "actual": 0.8000000000000007,
+              "passed": true
+            },
+            {
+              "values": [
+                3.0,
+                3.5
+              ],
+              "expected": -0.5,
+              "actual": -0.5,
+              "passed": true
+            },
+            {
+              "values": [
+                7.0,
+                7.0,
+                7.0,
+                7.0
+              ],
+              "expected": 0.0,
+              "actual": 0.0,
+              "passed": true
+            }
+          ],
+          "held_out": [
+            {
+              "values": [
+                8.21,
+                9.43,
+                7.12,
+                8.19,
+                8.32
+              ],
+              "expected": -0.10999999999999943,
+              "actual": -0.10999999999999943,
+              "passed": true
+            },
+            {
+              "values": [
+                0.65,
+                0.42
+              ],
+              "expected": 0.23000000000000004,
+              "actual": 0.23000000000000004,
+              "passed": true
+            },
+            {
+              "values": [
+                6.11,
+                4.22,
+                6.01,
+                6.11
+              ],
+              "expected": 0.0,
+              "actual": 0.0,
+              "passed": true
+            }
+          ],
+          "requested": {
+            "values": [
+              10.5,
+              10.0,
+              10.9,
+              9.0,
+              9.5
+            ],
+            "expected": 1.0,
+            "actual": 1.0,
+            "passed": true
+          }
+        }
+      ],
+      "error": null,
+      "passed": true,
+      "sha256": "9f30ce35f4250ba6622a2d09777b6f583b6b2c04f7511b32616b204a52e291b5"
+    },
+    {
+      "task": "mean",
+      "model": "gemma4:12b",
+      "digest": "c7597fc90b86aff6965317f37dd5465402284e26382d9b4bf2dfe3ef1491f4b6",
+      "ollama": "0.40.22",
+      "expected": 9.98,
+      "attempts": [
+        {
+          "reply": "sum(values)/len(values)",
+          "code": "def calculate(values):\n    return sum(values) / len(values)\n",
+          "practice": [
+            {
+              "values": [
+                12.0,
+                11.5,
+                11.2
+              ],
+              "expected": 11.566666666666668,
+              "actual": 11.566666666666668,
+              "passed": true
+            },
+            {
+              "values": [
+                3.0,
+                3.5
+              ],
+              "expected": 3.25,
+              "actual": 3.25,
+              "passed": true
+            },
+            {
+              "values": [
+                7.0,
+                7.0,
+                7.0,
+                7.0
+              ],
+              "expected": 7.0,
+              "actual": 7.0,
+              "passed": true
+            }
+          ],
+          "held_out": [
+            {
+              "values": [
+                8.21,
+                9.43,
+                7.12,
+                8.19,
+                8.32
+              ],
+              "expected": 8.254000000000001,
+              "actual": 8.254000000000001,
+              "passed": true
+            },
+            {
+              "values": [
+                0.65,
+                0.42
+              ],
+              "expected": 0.535,
+              "actual": 0.535,
+              "passed": true
+            },
+            {
+              "values": [
+                6.11,
+                4.22,
+                6.01,
+                6.11
+              ],
+              "expected": 5.6125,
+              "actual": 5.6125,
+              "passed": true
+            }
+          ],
+          "requested": {
+            "values": [
+              10.5,
+              10.0,
+              10.9,
+              9.0,
+              9.5
+            ],
+            "expected": 9.98,
+            "actual": 9.98,
+            "passed": true
+          }
+        }
+      ],
+      "error": null,
+      "passed": true,
+      "sha256": "dfbadfb2dc940960d8fb579946088db169ef3aa9349c49036a753aa87cdd0c24"
+    },
+    {
+      "task": "range",
+      "model": "gemma4:12b",
+      "digest": "c7597fc90b86aff6965317f37dd5465402284e26382d9b4bf2dfe3ef1491f4b6",
+      "ollama": "0.40.22",
+      "expected": 1.9,
+      "attempts": [
+        {
+          "reply": "max(values)-min(values)",
+          "code": "def calculate(values):\n    return max(values) - min(values)\n",
+          "practice": [
+            {
+              "values": [
+                12.0,
+                11.5,
+                11.2
+              ],
+              "expected": 0.8000000000000007,
+              "actual": 0.8000000000000007,
+              "passed": true
+            },
+            {
+              "values": [
+                3.0,
+                3.5
+              ],
+              "expected": 0.5,
+              "actual": 0.5,
+              "passed": true
+            },
+            {
+              "values": [
+                7.0,
+                7.0,
+                7.0,
+                7.0
+              ],
+              "expected": 0.0,
+              "actual": 0.0,
+              "passed": true
+            }
+          ],
+          "held_out": [
+            {
+              "values": [
+                8.21,
+                9.43,
+                7.12,
+                8.19,
+                8.32
+              ],
+              "expected": 2.3099999999999996,
+              "actual": 2.3099999999999996,
+              "passed": true
+            },
+            {
+              "values": [
+                0.65,
+                0.42
+              ],
+              "expected": 0.23000000000000004,
+              "actual": 0.23000000000000004,
+              "passed": true
+            },
+            {
+              "values": [
+                6.11,
+                4.22,
+                6.01,
+                6.11
+              ],
+              "expected": 1.8900000000000006,
+              "actual": 1.8900000000000006,
+              "passed": true
+            }
+          ],
+          "requested": {
+            "values": [
+              10.5,
+              10.0,
+              10.9,
+              9.0,
+              9.5
+            ],
+            "expected": 1.9000000000000004,
+            "actual": 1.9000000000000004,
+            "passed": true
+          }
+        }
+      ],
+      "error": null,
+      "passed": true,
+      "sha256": "a3f3f1fa3d1dd08fb34b8c7dccfe6e114740c673731a35708f7a321833d975f3"
+    },
+    {
+      "task": "latest",
+      "model": "gemma4:12b",
+      "digest": "c7597fc90b86aff6965317f37dd5465402284e26382d9b4bf2dfe3ef1491f4b6",
+      "ollama": "0.40.22",
+      "expected": -0.5,
+      "attempts": [
+        {
+          "reply": "values[-2] - values[-1]",
+          "code": "def calculate(values):\n    return values[-2] - values[-1]\n",
+          "practice": [
+            {
+              "values": [
+                12.0,
+                11.5,
+                11.2
+              ],
+              "expected": 0.3000000000000007,
+              "actual": 0.3000000000000007,
+              "passed": true
+            },
+            {
+              "values": [
+                3.0,
+                3.5
+              ],
+              "expected": -0.5,
+              "actual": -0.5,
+              "passed": true
+            },
+            {
+              "values": [
+                7.0,
+                7.0,
+                7.0,
+                7.0
+              ],
+              "expected": 0.0,
+              "actual": 0.0,
+              "passed": true
+            }
+          ],
+          "held_out": [
+            {
+              "values": [
+                8.21,
+                9.43,
+                7.12,
+                8.19,
+                8.32
+              ],
+              "expected": -0.13000000000000078,
+              "actual": -0.13000000000000078,
+              "passed": true
+            },
+            {
+              "values": [
+                0.65,
+                0.42
+              ],
+              "expected": 0.23000000000000004,
+              "actual": 0.23000000000000004,
+              "passed": true
+            },
+            {
+              "values": [
+                6.11,
+                4.22,
+                6.01,
+                6.11
+              ],
+              "expected": -0.10000000000000053,
+              "actual": -0.10000000000000053,
+              "passed": true
+            }
+          ],
+          "requested": {
+            "values": [
+              10.5,
+              10.0,
+              10.9,
+              9.0,
+              9.5
+            ],
+            "expected": -0.5,
+            "actual": -0.5,
+            "passed": true
+          }
+        }
+      ],
+      "error": null,
+      "passed": true,
+      "sha256": "e25f7ae610a32709e54d084f087be8a58c62c57377ce41968029dc11e2482f32"
+    },
+    {
+      "task": "minimum",
+      "model": "gemma4:12b",
+      "digest": "c7597fc90b86aff6965317f37dd5465402284e26382d9b4bf2dfe3ef1491f4b6",
+      "ollama": "0.40.22",
+      "expected": 9.0,
+      "attempts": [
+        {
+          "reply": "min(values)",
+          "code": "def calculate(values):\n    return min(values)\n",
+          "practice": [
+            {
+              "values": [
+                12.0,
+                11.5,
+                11.2
+              ],
+              "expected": 11.2,
+              "actual": 11.2,
+              "passed": true
+            },
+            {
+              "values": [
+                3.0,
+                3.5
+              ],
+              "expected": 3.0,
+              "actual": 3.0,
+              "passed": true
+            },
+            {
+              "values": [
+                7.0,
+                7.0,
+                7.0,
+                7.0
+              ],
+              "expected": 7.0,
+              "actual": 7.0,
+              "passed": true
+            }
+          ],
+          "held_out": [
+            {
+              "values": [
+                8.21,
+                9.43,
+                7.12,
+                8.19,
+                8.32
+              ],
+              "expected": 7.12,
+              "actual": 7.12,
+              "passed": true
+            },
+            {
+              "values": [
+                0.65,
+                0.42
+              ],
+              "expected": 0.42,
+              "actual": 0.42,
+              "passed": true
+            },
+            {
+              "values": [
+                6.11,
+                4.22,
+                6.01,
+                6.11
+              ],
+              "expected": 4.22,
+              "actual": 4.22,
+              "passed": true
+            }
+          ],
+          "requested": {
+            "values": [
+              10.5,
+              10.0,
+              10.9,
+              9.0,
+              9.5
+            ],
+            "expected": 9.0,
+            "actual": 9.0,
+            "passed": true
+          }
+        }
+      ],
+      "error": null,
+      "passed": true,
+      "sha256": "87e54761947605a944865a1e43017c47110524c49e5b41253497e973e65420bf"
+    },
+    {
+      "task": "maximum",
+      "model": "gemma4:12b",
+      "digest": "c7597fc90b86aff6965317f37dd5465402284e26382d9b4bf2dfe3ef1491f4b6",
+      "ollama": "0.40.22",
+      "expected": 10.9,
+      "attempts": [
+        {
+          "reply": "max(values)",
+          "code": "def calculate(values):\n    return max(values)\n",
+          "practice": [
+            {
+              "values": [
+                12.0,
+                11.5,
+                11.2
+              ],
+              "expected": 12.0,
+              "actual": 12.0,
+              "passed": true
+            },
+            {
+              "values": [
+                3.0,
+                3.5
+              ],
+              "expected": 3.5,
+              "actual": 3.5,
+              "passed": true
+            },
+            {
+              "values": [
+                7.0,
+                7.0,
+                7.0,
+                7.0
+              ],
+              "expected": 7.0,
+              "actual": 7.0,
+              "passed": true
+            }
+          ],
+          "held_out": [
+            {
+              "values": [
+                8.21,
+                9.43,
+                7.12,
+                8.19,
+                8.32
+              ],
+              "expected": 9.43,
+              "actual": 9.43,
+              "passed": true
+            },
+            {
+              "values": [
+                0.65,
+                0.42
+              ],
+              "expected": 0.65,
+              "actual": 0.65,
+              "passed": true
+            },
+            {
+              "values": [
+                6.11,
+                4.22,
+                6.01,
+                6.11
+              ],
+              "expected": 6.11,
+              "actual": 6.11,
+              "passed": true
+            }
+          ],
+          "requested": {
+            "values": [
+              10.5,
+              10.0,
+              10.9,
+              9.0,
+              9.5
+            ],
+            "expected": 10.9,
+            "actual": 10.9,
+            "passed": true
+          }
+        }
+      ],
+      "error": null,
+      "passed": true,
+      "sha256": "1855702652089f623671b1693721cd2bffdcb857eadddca03b42b82980e5530e"
+    },
+    {
+      "task": "percent",
+      "model": "gemma4:12b",
+      "digest": "c7597fc90b86aff6965317f37dd5465402284e26382d9b4bf2dfe3ef1491f4b6",
+      "ollama": "0.40.22",
+      "expected": 9.523809523809524,
+      "attempts": [
+        {
+          "reply": "(values[0] - values[-1]) / values[0] * 100",
+          "code": "def calculate(values):\n    return (values[0] - values[-1]) / values[0] * 100\n",
+          "practice": [
+            {
+              "values": [
+                12.0,
+                11.5,
+                11.2
+              ],
+              "expected": 6.666666666666677,
+              "actual": 6.666666666666672,
+              "passed": true
+            },
+            {
+              "values": [
+                3.0,
+                3.5
+              ],
+              "expected": -16.666666666666675,
+              "actual": -16.666666666666664,
+              "passed": true
+            },
+            {
+              "values": [
+                7.0,
+                7.0,
+                7.0,
+                7.0
+              ],
+              "expected": 0.0,
+              "actual": 0.0,
+              "passed": true
+            }
+          ],
+          "held_out": [
+            {
+              "values": [
+                8.21,
+                9.43,
+                7.12,
+                8.19,
+                8.32
+              ],
+              "expected": -1.3398294762484664,
+              "actual": -1.3398294762484704,
+              "passed": true
+            },
+            {
+              "values": [
+                0.65,
+                0.42
+              ],
+              "expected": 35.384615384615394,
+              "actual": 35.38461538461539,
+              "passed": true
+            },
+            {
+              "values": [
+                6.11,
+                4.22,
+                6.01,
+                6.11
+              ],
+              "expected": 0.0,
+              "actual": 0.0,
+              "passed": true
+            }
+          ],
+          "requested": {
+            "values": [
+              10.5,
+              10.0,
+              10.9,
+              9.0,
+              9.5
+            ],
+            "expected": 9.523809523809524,
+            "actual": 9.523809523809524,
+            "passed": true
+          }
+        }
+      ],
+      "error": null,
+      "passed": true,
+      "sha256": "28fc2a4b61f56bb66886f6dc8ec6ea0d71dfb72b5134c94f3d80999f4b5883be"
+    },
+    {
+      "task": "offset",
+      "model": "gemma4:12b",
+      "digest": "c7597fc90b86aff6965317f37dd5465402284e26382d9b4bf2dfe3ef1491f4b6",
+      "ollama": "0.40.22",
+      "expected": -0.48,
+      "attempts": [
+        {
+          "reply": "values[-1] - sum(values) / len(values)",
+          "code": "def calculate(values):\n    return values[-1] - sum(values) / len(values)\n",
+          "practice": [
+            {
+              "values": [
+                12.0,
+                11.5,
+                11.2
+              ],
+              "expected": -0.3666666666666689,
+              "actual": -0.3666666666666689,
+              "passed": true
+            },
+            {
+              "values": [
+                3.0,
+                3.5
+              ],
+              "expected": 0.25,
+              "actual": 0.25,
+              "passed": true
+            },
+            {
+              "values": [
+                7.0,
+                7.0,
+                7.0,
+                7.0
+              ],
+              "expected": 0.0,
+              "actual": 0.0,
+              "passed": true
+            }
+          ],
+          "held_out": [
+            {
+              "values": [
+                8.21,
+                9.43,
+                7.12,
+                8.19,
+                8.32
+              ],
+              "expected": 0.06599999999999895,
+              "actual": 0.06599999999999895,
+              "passed": true
+            },
+            {
+              "values": [
+                0.65,
+                0.42
+              ],
+              "expected": -0.11500000000000005,
+              "actual": -0.11500000000000005,
+              "passed": true
+            },
+            {
+              "values": [
+                6.11,
+                4.22,
+                6.01,
+                6.11
+              ],
+              "expected": 0.4975000000000005,
+              "actual": 0.4975000000000005,
+              "passed": true
+            }
+          ],
+          "requested": {
+            "values": [
+              10.5,
+              10.0,
+              10.9,
+              9.0,
+              9.5
+            ],
+            "expected": -0.4800000000000004,
+            "actual": -0.4800000000000004,
+            "passed": true
+          }
+        }
+      ],
+      "error": null,
+      "passed": true,
+      "sha256": "bd0bc5d75c1310e03f9505038f1de1d6ad8c30e67afce379b205487a87188285"
+    },
+    {
+      "task": "midrange",
+      "model": "gemma4:12b",
+      "digest": "c7597fc90b86aff6965317f37dd5465402284e26382d9b4bf2dfe3ef1491f4b6",
+      "ollama": "0.40.22",
+      "expected": 9.95,
+      "attempts": [
+        {
+          "reply": "(min(values) + max(values)) / 2",
+          "code": "def calculate(values):\n    return (min(values) + max(values)) / 2\n",
+          "practice": [
+            {
+              "values": [
+                12.0,
+                11.5,
+                11.2
+              ],
+              "expected": 11.6,
+              "actual": 11.6,
+              "passed": true
+            },
+            {
+              "values": [
+                3.0,
+                3.5
+              ],
+              "expected": 3.25,
+              "actual": 3.25,
+              "passed": true
+            },
+            {
+              "values": [
+                7.0,
+                7.0,
+                7.0,
+                7.0
+              ],
+              "expected": 7.0,
+              "actual": 7.0,
+              "passed": true
+            }
+          ],
+          "held_out": [
+            {
+              "values": [
+                8.21,
+                9.43,
+                7.12,
+                8.19,
+                8.32
+              ],
+              "expected": 8.275,
+              "actual": 8.275,
+              "passed": true
+            },
+            {
+              "values": [
+                0.65,
+                0.42
+              ],
+              "expected": 0.535,
+              "actual": 0.535,
+              "passed": true
+            },
+            {
+              "values": [
+                6.11,
+                4.22,
+                6.01,
+                6.11
+              ],
+              "expected": 5.165,
+              "actual": 5.165,
+              "passed": true
+            }
+          ],
+          "requested": {
+            "values": [
+              10.5,
+              10.0,
+              10.9,
+              9.0,
+              9.5
+            ],
+            "expected": 9.95,
+            "actual": 9.95,
+            "passed": true
+          }
+        }
+      ],
+      "error": null,
+      "passed": true,
+      "sha256": "2d1cdc5f240681c52cf0da7ccdf5c4365338dc1b86d1676a7bca2dd4e784e5dc"
+    }
+  ],
+  "summary": {
+    "passed": 10,
+    "total": 10,
+    "target": 8
+  }
+}
