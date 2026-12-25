@@ -609,6 +609,8 @@ class Page(unittest.TestCase):
         self.results = self.workspace / "results"
         self.results.mkdir()
         self.app = create_app(self.workspace / "jobs.db", OllamaClient(self.fake.url), unsandboxed=UNSANDBOXED)
+        # A real launcher may be active in this checkout while the tests run.
+        self.app.state.sandboxing.state_dir = self.workspace / ".sandbox"
         self.app.state.sandboxing.results = self.results
         self.client = TestClient(self.app, base_url="http://127.0.0.1:8080")
 
