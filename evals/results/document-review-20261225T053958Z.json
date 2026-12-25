@@ -1,0 +1,928 @@
+{
+ "when": "2026-12-25T05:35:47+00:00",
+ "commit": "36776d6 with uncommitted changes",
+ "model_server": "http://127.0.0.1:11435",
+ "ollama": "0.40.22",
+ "invented": true,
+ "imports": [
+  {
+   "name": "heat_exchanger_manual_rev4.pdf",
+   "pages": 4,
+   "passages": 9,
+   "meaning": {
+    "done": true,
+    "detail": "9 passages ready for search by meaning, with Qwen3-Embedding-0.6B."
+   },
+   "seconds": 10.9
+  },
+  {
+   "name": "heat_exchanger_manual_rev3.pdf",
+   "pages": 3,
+   "passages": 4,
+   "meaning": {
+    "done": true,
+    "detail": "4 passages ready for search by meaning, with Qwen3-Embedding-0.6B."
+   },
+   "seconds": 18.3
+  },
+  {
+   "name": "relief_valve_register.txt",
+   "pages": 2,
+   "passages": 2,
+   "meaning": {
+    "done": false,
+    "detail": "Search by meaning could not be added: gemma4:12b did not leave memory, so there is no room for another model. The next question tries again."
+   },
+   "seconds": 34.3
+  },
+  {
+   "name": "boiler_water_limits.md",
+   "pages": 2,
+   "passages": 6,
+   "meaning": {
+    "done": true,
+    "detail": "8 passages ready for search by meaning, with Qwen3-Embedding-0.6B."
+   },
+   "seconds": 6.2
+  }
+ ],
+ "questions": [
+  {
+   "id": "h01",
+   "question": "How often must heat exchanger E-301 be cleaned?",
+   "expected": [
+    "6 months"
+   ],
+   "outcome": "answered",
+   "message": null,
+   "sentences": [
+    {
+     "text": "Exchanger E-301 (feed preheater, invented): clean the tube bundle every 6 months.",
+     "source": 1,
+     "quote": "Exchanger E-301 (feed preheater, invented): clean the tube bundle every 6 months"
+    }
+   ],
+   "references": [
+    {
+     "document": "heat_exchanger_manual_rev4.pdf",
+     "page": 2,
+     "section": "3 Cleaning intervals",
+     "opens": true,
+     "passage_at_its_place": true,
+     "quotes_at_their_places": true,
+     "picture": true,
+     "second_reader": true,
+     "ok": true
+    }
+   ],
+   "references_ok": true,
+   "sections_right": true,
+   "expected_page_rank": 1,
+   "expected_keyword_rank": 1,
+   "expected_meaning_rank": 2,
+   "passages_shown": [
+    {
+     "document": "heat_exchanger_manual_rev4.pdf",
+     "page": 2,
+     "section": "3 Cleaning intervals",
+     "keyword_rank": 1,
+     "meaning_rank": 2
+    },
+    {
+     "document": "heat_exchanger_manual_rev3.pdf",
+     "page": 2,
+     "section": "3 Cleaning intervals",
+     "keyword_rank": 2,
+     "meaning_rank": 1
+    },
+    {
+     "document": "heat_exchanger_manual_rev4.pdf",
+     "page": 1,
+     "section": "1 Scope",
+     "keyword_rank": 3,
+     "meaning_rank": 3
+    },
+    {
+     "document": "heat_exchanger_manual_rev4.pdf",
+     "page": 2,
+     "section": "3.1 Changes from revision 3",
+     "keyword_rank": 7,
+     "meaning_rank": 4
+    },
+    {
+     "document": "heat_exchanger_manual_rev4.pdf",
+     "page": 4,
+     "section": "6 Records",
+     "keyword_rank": 4,
+     "meaning_rank": 8
+    },
+    {
+     "document": "heat_exchanger_manual_rev3.pdf",
+     "page": 1,
+     "section": "1 Scope",
+     "keyword_rank": 8,
+     "meaning_rank": 5
+    }
+   ],
+   "warnings": [],
+   "search": {
+    "meaning": true,
+    "meaning_problem": null,
+    "model": "Qwen3-Embedding-0.6B",
+    "model_id": "qwen3-embedding:0.6b",
+    "digest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+    "reason": "Best score among the installed models for this step: 6 of 7 on our tests.",
+    "searched": 21,
+    "state": "done",
+    "error": null
+   },
+   "answer_model": {
+    "name": "Gemma 4 12B",
+    "id": "gemma4:12b",
+    "reason": "Best score among the installed models for this step: 18 of 24 on our tests.",
+    "digest": "c7597fc90b86aff6965317f37dd5465402284e26382d9b4bf2dfe3ef1491f4b6"
+   },
+   "attempts": 1,
+   "problems": [
+    []
+   ],
+   "seconds": 100.8,
+   "right": true,
+   "why": "Right value, right page."
+  },
+  {
+   "id": "h02",
+   "question": "What cleaning interval does revision 4 of the heat exchanger manual give for E-310?",
+   "expected": [
+    "9 months"
+   ],
+   "outcome": "failed",
+   "message": "No answer. The model stopped before finishing its reply.",
+   "sentences": [],
+   "references": [],
+   "references_ok": true,
+   "sections_right": null,
+   "expected_page_rank": 4,
+   "expected_keyword_rank": 2,
+   "expected_meaning_rank": 3,
+   "passages_shown": [
+    {
+     "document": "heat_exchanger_manual_rev4.pdf",
+     "page": 1,
+     "section": "1 Scope",
+     "keyword_rank": 3,
+     "meaning_rank": 1
+    },
+    {
+     "document": "heat_exchanger_manual_rev3.pdf",
+     "page": 2,
+     "section": "3 Cleaning intervals",
+     "keyword_rank": 1,
+     "meaning_rank": 4
+    },
+    {
+     "document": "heat_exchanger_manual_rev3.pdf",
+     "page": 1,
+     "section": "1 Scope",
+     "keyword_rank": 4,
+     "meaning_rank": 2
+    },
+    {
+     "document": "heat_exchanger_manual_rev4.pdf",
+     "page": 2,
+     "section": "3 Cleaning intervals",
+     "keyword_rank": 2,
+     "meaning_rank": 5
+    },
+    {
+     "document": "heat_exchanger_manual_rev4.pdf",
+     "page": 2,
+     "section": "3.1 Changes from revision 3",
+     "keyword_rank": 5,
+     "meaning_rank": 3
+    },
+    {
+     "document": "heat_exchanger_manual_rev3.pdf",
+     "page": 3,
+     "section": "4 Test pressures",
+     "keyword_rank": 6,
+     "meaning_rank": 9
+    }
+   ],
+   "warnings": [],
+   "search": {
+    "meaning": true,
+    "meaning_problem": null,
+    "model": "Qwen3-Embedding-0.6B",
+    "model_id": "qwen3-embedding:0.6b",
+    "digest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+    "reason": "Best score among the installed models for this step: 6 of 7 on our tests.",
+    "searched": 21,
+    "state": "done",
+    "error": null
+   },
+   "answer_model": {
+    "name": "Gemma 4 12B",
+    "id": "gemma4:12b",
+    "reason": "Best score among the installed models for this step: 18 of 24 on our tests.",
+    "digest": "c7597fc90b86aff6965317f37dd5465402284e26382d9b4bf2dfe3ef1491f4b6"
+   },
+   "attempts": 1,
+   "problems": [
+    []
+   ],
+   "seconds": 72.1,
+   "right": false,
+   "why": "No answer: failed. No answer. The model stopped before finishing its reply. No sentence holds 9 months."
+  },
+  {
+   "id": "h03",
+   "question": "Under revision 4, what is the shell side hydrotest pressure for E-310?",
+   "expected": [
+    "18.5 bar"
+   ],
+   "outcome": "failed",
+   "message": "No answer. The model server is not running on this computer. Start it with ./scripts/run_ollama.sh, then try again.",
+   "sentences": [],
+   "references": [],
+   "references_ok": true,
+   "sections_right": null,
+   "expected_page_rank": 2,
+   "expected_keyword_rank": 2,
+   "expected_meaning_rank": null,
+   "passages_shown": [
+    {
+     "document": "heat_exchanger_manual_rev3.pdf",
+     "page": 3,
+     "section": "4 Test pressures",
+     "keyword_rank": 1,
+     "meaning_rank": null
+    },
+    {
+     "document": "heat_exchanger_manual_rev4.pdf",
+     "page": 3,
+     "section": "4 Test pressures",
+     "keyword_rank": 2,
+     "meaning_rank": null
+    },
+    {
+     "document": "heat_exchanger_manual_rev4.pdf",
+     "page": 1,
+     "section": "1 Scope",
+     "keyword_rank": 3,
+     "meaning_rank": null
+    },
+    {
+     "document": "heat_exchanger_manual_rev3.pdf",
+     "page": 1,
+     "section": "1 Scope",
+     "keyword_rank": 4,
+     "meaning_rank": null
+    },
+    {
+     "document": "heat_exchanger_manual_rev4.pdf",
+     "page": 1,
+     "section": "2 Isolation",
+     "keyword_rank": 5,
+     "meaning_rank": null
+    },
+    {
+     "document": "heat_exchanger_manual_rev4.pdf",
+     "page": 2,
+     "section": "3.1 Changes from revision 3",
+     "keyword_rank": 6,
+     "meaning_rank": null
+    }
+   ],
+   "warnings": [],
+   "search": {
+    "meaning": false,
+    "meaning_problem": "The model server is not running on this computer. Start it with ./scripts/run_ollama.sh, then try again.",
+    "model": null,
+    "model_id": null,
+    "digest": null,
+    "reason": null,
+    "searched": 21,
+    "state": "done",
+    "error": null
+   },
+   "answer_model": {
+    "name": null,
+    "id": null,
+    "reason": null,
+    "digest": null
+   },
+   "attempts": 1,
+   "problems": [
+    []
+   ],
+   "seconds": 1.0,
+   "right": false,
+   "why": "No answer: failed. No answer. The model server is not running on this computer. Start it with ./scripts/run_ollama.sh, then try again. No sentence holds 18.5 bar."
+  },
+  {
+   "id": "h04",
+   "question": "What share of the tubes in an exchanger bundle may be plugged before the bundle is replaced?",
+   "expected": [
+    "8 %",
+    "8%",
+    "8 percent",
+    "eight percent"
+   ],
+   "outcome": "failed",
+   "message": "No answer. The model server is not running on this computer. Start it with ./scripts/run_ollama.sh, then try again.",
+   "sentences": [],
+   "references": [],
+   "references_ok": true,
+   "sections_right": null,
+   "expected_page_rank": 1,
+   "expected_keyword_rank": 1,
+   "expected_meaning_rank": null,
+   "passages_shown": [
+    {
+     "document": "heat_exchanger_manual_rev4.pdf",
+     "page": 3,
+     "section": "4.1 Tube plugging",
+     "keyword_rank": 1,
+     "meaning_rank": null
+    },
+    {
+     "document": "heat_exchanger_manual_rev4.pdf",
+     "page": 2,
+     "section": "3 Cleaning intervals",
+     "keyword_rank": 2,
+     "meaning_rank": null
+    },
+    {
+     "document": "heat_exchanger_manual_rev3.pdf",
+     "page": 2,
+     "section": "3 Cleaning intervals",
+     "keyword_rank": 3,
+     "meaning_rank": null
+    },
+    {
+     "document": "heat_exchanger_manual_rev4.pdf",
+     "page": 1,
+     "section": "2 Isolation",
+     "keyword_rank": 4,
+     "meaning_rank": null
+    },
+    {
+     "document": "heat_exchanger_manual_rev3.pdf",
+     "page": 3,
+     "section": "4 Test pressures",
+     "keyword_rank": 5,
+     "meaning_rank": null
+    },
+    {
+     "document": "heat_exchanger_manual_rev3.pdf",
+     "page": 1,
+     "section": "1 Scope",
+     "keyword_rank": 6,
+     "meaning_rank": null
+    }
+   ],
+   "warnings": [],
+   "search": {
+    "meaning": false,
+    "meaning_problem": "The model server is not running on this computer. Start it with ./scripts/run_ollama.sh, then try again.",
+    "model": null,
+    "model_id": null,
+    "digest": null,
+    "reason": null,
+    "searched": 21,
+    "state": "done",
+    "error": null
+   },
+   "answer_model": {
+    "name": null,
+    "id": null,
+    "reason": null,
+    "digest": null
+   },
+   "attempts": 1,
+   "problems": [
+    []
+   ],
+   "seconds": 1.0,
+   "right": false,
+   "why": "No answer: failed. No answer. The model server is not running on this computer. Start it with ./scripts/run_ollama.sh, then try again. No sentence holds 8 % or 8% or 8 percent or eight percent."
+  },
+  {
+   "id": "h05",
+   "question": "What is the set pressure of relief valve PSV-4410?",
+   "expected": [
+    "12.4 bar"
+   ],
+   "outcome": "failed",
+   "message": "No answer. The model server is not running on this computer. Start it with ./scripts/run_ollama.sh, then try again.",
+   "sentences": [],
+   "references": [],
+   "references_ok": true,
+   "sections_right": null,
+   "expected_page_rank": 1,
+   "expected_keyword_rank": 1,
+   "expected_meaning_rank": null,
+   "passages_shown": [
+    {
+     "document": "relief_valve_register.txt",
+     "page": 1,
+     "section": null,
+     "keyword_rank": 1,
+     "meaning_rank": null
+    },
+    {
+     "document": "relief_valve_register.txt",
+     "page": 2,
+     "section": null,
+     "keyword_rank": 2,
+     "meaning_rank": null
+    },
+    {
+     "document": "heat_exchanger_manual_rev4.pdf",
+     "page": 3,
+     "section": "4 Test pressures",
+     "keyword_rank": 3,
+     "meaning_rank": null
+    },
+    {
+     "document": "heat_exchanger_manual_rev3.pdf",
+     "page": 3,
+     "section": "4 Test pressures",
+     "keyword_rank": 4,
+     "meaning_rank": null
+    },
+    {
+     "document": "heat_exchanger_manual_rev4.pdf",
+     "page": 2,
+     "section": "3.1 Changes from revision 3",
+     "keyword_rank": 5,
+     "meaning_rank": null
+    }
+   ],
+   "warnings": [],
+   "search": {
+    "meaning": false,
+    "meaning_problem": "The model server is not running on this computer. Start it with ./scripts/run_ollama.sh, then try again.",
+    "model": null,
+    "model_id": null,
+    "digest": null,
+    "reason": null,
+    "searched": 21,
+    "state": "done",
+    "error": null
+   },
+   "answer_model": {
+    "name": null,
+    "id": null,
+    "reason": null,
+    "digest": null
+   },
+   "attempts": 1,
+   "problems": [
+    []
+   ],
+   "seconds": 1.0,
+   "right": false,
+   "why": "No answer: failed. No answer. The model server is not running on this computer. Start it with ./scripts/run_ollama.sh, then try again. No sentence holds 12.4 bar."
+  },
+  {
+   "id": "h06",
+   "question": "When was relief valve PSV-4401 last tested?",
+   "expected": [
+    "3 June 2026"
+   ],
+   "outcome": "failed",
+   "message": "No answer. The model server is not running on this computer. Start it with ./scripts/run_ollama.sh, then try again.",
+   "sentences": [],
+   "references": [],
+   "references_ok": true,
+   "sections_right": null,
+   "expected_page_rank": 1,
+   "expected_keyword_rank": 1,
+   "expected_meaning_rank": null,
+   "passages_shown": [
+    {
+     "document": "relief_valve_register.txt",
+     "page": 2,
+     "section": null,
+     "keyword_rank": 1,
+     "meaning_rank": null
+    },
+    {
+     "document": "relief_valve_register.txt",
+     "page": 1,
+     "section": null,
+     "keyword_rank": 2,
+     "meaning_rank": null
+    },
+    {
+     "document": "heat_exchanger_manual_rev4.pdf",
+     "page": 3,
+     "section": "4 Test pressures",
+     "keyword_rank": 3,
+     "meaning_rank": null
+    },
+    {
+     "document": "boiler_water_limits.md",
+     "page": 1,
+     "section": null,
+     "keyword_rank": 4,
+     "meaning_rank": null
+    },
+    {
+     "document": "heat_exchanger_manual_rev3.pdf",
+     "page": 3,
+     "section": "4 Test pressures",
+     "keyword_rank": 5,
+     "meaning_rank": null
+    },
+    {
+     "document": "boiler_water_limits.md",
+     "page": 2,
+     "section": "2 Conductivity",
+     "keyword_rank": 6,
+     "meaning_rank": null
+    }
+   ],
+   "warnings": [],
+   "search": {
+    "meaning": false,
+    "meaning_problem": "The model server is not running on this computer. Start it with ./scripts/run_ollama.sh, then try again.",
+    "model": null,
+    "model_id": null,
+    "digest": null,
+    "reason": null,
+    "searched": 21,
+    "state": "done",
+    "error": null
+   },
+   "answer_model": {
+    "name": null,
+    "id": null,
+    "reason": null,
+    "digest": null
+   },
+   "attempts": 1,
+   "problems": [
+    []
+   ],
+   "seconds": 1.0,
+   "right": false,
+   "why": "No answer: failed. No answer. The model server is not running on this computer. Start it with ./scripts/run_ollama.sh, then try again. No sentence holds 3 June 2026."
+  },
+  {
+   "id": "h07",
+   "question": "What is the highest conductivity allowed for the boiler water?",
+   "expected": [
+    "3,500",
+    "3500"
+   ],
+   "outcome": "failed",
+   "message": "No answer. The model server is not running on this computer. Start it with ./scripts/run_ollama.sh, then try again.",
+   "sentences": [],
+   "references": [],
+   "references_ok": true,
+   "sections_right": null,
+   "expected_page_rank": 1,
+   "expected_keyword_rank": 1,
+   "expected_meaning_rank": null,
+   "passages_shown": [
+    {
+     "document": "boiler_water_limits.md",
+     "page": 1,
+     "section": "2 Conductivity",
+     "keyword_rank": 1,
+     "meaning_rank": null
+    },
+    {
+     "document": "boiler_water_limits.md",
+     "page": 2,
+     "section": "2 Conductivity",
+     "keyword_rank": 2,
+     "meaning_rank": null
+    },
+    {
+     "document": "boiler_water_limits.md",
+     "page": 1,
+     "section": "Boiler water limits (invented)",
+     "keyword_rank": 3,
+     "meaning_rank": null
+    },
+    {
+     "document": "boiler_water_limits.md",
+     "page": 1,
+     "section": "1 Scope",
+     "keyword_rank": 4,
+     "meaning_rank": null
+    },
+    {
+     "document": "boiler_water_limits.md",
+     "page": 2,
+     "section": "3 Chemistry",
+     "keyword_rank": 5,
+     "meaning_rank": null
+    },
+    {
+     "document": "boiler_water_limits.md",
+     "page": 1,
+     "section": null,
+     "keyword_rank": 6,
+     "meaning_rank": null
+    }
+   ],
+   "warnings": [],
+   "search": {
+    "meaning": false,
+    "meaning_problem": "The model server is not running on this computer. Start it with ./scripts/run_ollama.sh, then try again.",
+    "model": null,
+    "model_id": null,
+    "digest": null,
+    "reason": null,
+    "searched": 21,
+    "state": "done",
+    "error": null
+   },
+   "answer_model": {
+    "name": null,
+    "id": null,
+    "reason": null,
+    "digest": null
+   },
+   "attempts": 1,
+   "problems": [
+    []
+   ],
+   "seconds": 1.0,
+   "right": false,
+   "why": "No answer: failed. No answer. The model server is not running on this computer. Start it with ./scripts/run_ollama.sh, then try again. No sentence holds 3,500 or 3500."
+  },
+  {
+   "id": "h08",
+   "question": "What is the shell side hydrotest pressure for exchanger E-301?",
+   "expected": null,
+   "outcome": "failed",
+   "message": "No answer. The model server is not running on this computer. Start it with ./scripts/run_ollama.sh, then try again.",
+   "sentences": [],
+   "references": [],
+   "references_ok": true,
+   "sections_right": null,
+   "expected_page_rank": null,
+   "expected_keyword_rank": null,
+   "expected_meaning_rank": null,
+   "passages_shown": [
+    {
+     "document": "heat_exchanger_manual_rev3.pdf",
+     "page": 3,
+     "section": "4 Test pressures",
+     "keyword_rank": 1,
+     "meaning_rank": null
+    },
+    {
+     "document": "heat_exchanger_manual_rev4.pdf",
+     "page": 3,
+     "section": "4 Test pressures",
+     "keyword_rank": 2,
+     "meaning_rank": null
+    },
+    {
+     "document": "heat_exchanger_manual_rev4.pdf",
+     "page": 1,
+     "section": "1 Scope",
+     "keyword_rank": 3,
+     "meaning_rank": null
+    },
+    {
+     "document": "heat_exchanger_manual_rev4.pdf",
+     "page": 1,
+     "section": "2 Isolation",
+     "keyword_rank": 4,
+     "meaning_rank": null
+    },
+    {
+     "document": "heat_exchanger_manual_rev4.pdf",
+     "page": 2,
+     "section": "3 Cleaning intervals",
+     "keyword_rank": 5,
+     "meaning_rank": null
+    },
+    {
+     "document": "heat_exchanger_manual_rev3.pdf",
+     "page": 1,
+     "section": "1 Scope",
+     "keyword_rank": 6,
+     "meaning_rank": null
+    }
+   ],
+   "warnings": [],
+   "search": {
+    "meaning": false,
+    "meaning_problem": "The model server is not running on this computer. Start it with ./scripts/run_ollama.sh, then try again.",
+    "model": null,
+    "model_id": null,
+    "digest": null,
+    "reason": null,
+    "searched": 21,
+    "state": "done",
+    "error": null
+   },
+   "answer_model": {
+    "name": null,
+    "id": null,
+    "reason": null,
+    "digest": null
+   },
+   "attempts": 1,
+   "problems": [
+    []
+   ],
+   "seconds": 1.0,
+   "right": false,
+   "why": "Expected not found, got failed: No answer. The model server is not running on this computer. Start it with ./scripts/run_ollama.sh, then try again."
+  },
+  {
+   "id": "h09",
+   "question": "When is relief valve PSV-4401 next due for testing?",
+   "expected": null,
+   "outcome": "failed",
+   "message": "No answer. The model server is not running on this computer. Start it with ./scripts/run_ollama.sh, then try again.",
+   "sentences": [],
+   "references": [],
+   "references_ok": true,
+   "sections_right": null,
+   "expected_page_rank": null,
+   "expected_keyword_rank": null,
+   "expected_meaning_rank": null,
+   "passages_shown": [
+    {
+     "document": "relief_valve_register.txt",
+     "page": 1,
+     "section": null,
+     "keyword_rank": 1,
+     "meaning_rank": null
+    },
+    {
+     "document": "relief_valve_register.txt",
+     "page": 2,
+     "section": null,
+     "keyword_rank": 2,
+     "meaning_rank": null
+    },
+    {
+     "document": "heat_exchanger_manual_rev4.pdf",
+     "page": 3,
+     "section": "4 Test pressures",
+     "keyword_rank": 3,
+     "meaning_rank": null
+    },
+    {
+     "document": "boiler_water_limits.md",
+     "page": 1,
+     "section": null,
+     "keyword_rank": 4,
+     "meaning_rank": null
+    },
+    {
+     "document": "heat_exchanger_manual_rev3.pdf",
+     "page": 3,
+     "section": "4 Test pressures",
+     "keyword_rank": 5,
+     "meaning_rank": null
+    },
+    {
+     "document": "boiler_water_limits.md",
+     "page": 2,
+     "section": "2 Conductivity",
+     "keyword_rank": 6,
+     "meaning_rank": null
+    }
+   ],
+   "warnings": [],
+   "search": {
+    "meaning": false,
+    "meaning_problem": "The model server is not running on this computer. Start it with ./scripts/run_ollama.sh, then try again.",
+    "model": null,
+    "model_id": null,
+    "digest": null,
+    "reason": null,
+    "searched": 21,
+    "state": "done",
+    "error": null
+   },
+   "answer_model": {
+    "name": null,
+    "id": null,
+    "reason": null,
+    "digest": null
+   },
+   "attempts": 1,
+   "problems": [
+    []
+   ],
+   "seconds": 1.0,
+   "right": false,
+   "why": "Expected not found, got failed: No answer. The model server is not running on this computer. Start it with ./scripts/run_ollama.sh, then try again."
+  },
+  {
+   "id": "h10",
+   "question": "Who approved revision 4 of the heat exchanger manual?",
+   "expected": null,
+   "outcome": "failed",
+   "message": "No answer. The model server is not running on this computer. Start it with ./scripts/run_ollama.sh, then try again.",
+   "sentences": [],
+   "references": [],
+   "references_ok": true,
+   "sections_right": null,
+   "expected_page_rank": null,
+   "expected_keyword_rank": null,
+   "expected_meaning_rank": null,
+   "passages_shown": [
+    {
+     "document": "heat_exchanger_manual_rev4.pdf",
+     "page": 1,
+     "section": "1 Scope",
+     "keyword_rank": 1,
+     "meaning_rank": null
+    },
+    {
+     "document": "heat_exchanger_manual_rev4.pdf",
+     "page": 1,
+     "section": null,
+     "keyword_rank": 2,
+     "meaning_rank": null
+    },
+    {
+     "document": "heat_exchanger_manual_rev3.pdf",
+     "page": 1,
+     "section": "1 Scope",
+     "keyword_rank": 3,
+     "meaning_rank": null
+    },
+    {
+     "document": "heat_exchanger_manual_rev4.pdf",
+     "page": 2,
+     "section": "3.1 Changes from revision 3",
+     "keyword_rank": 4,
+     "meaning_rank": null
+    },
+    {
+     "document": "heat_exchanger_manual_rev3.pdf",
+     "page": 1,
+     "section": null,
+     "keyword_rank": 5,
+     "meaning_rank": null
+    },
+    {
+     "document": "heat_exchanger_manual_rev3.pdf",
+     "page": 3,
+     "section": "4 Test pressures",
+     "keyword_rank": 6,
+     "meaning_rank": null
+    }
+   ],
+   "warnings": [],
+   "search": {
+    "meaning": false,
+    "meaning_problem": "The model server is not running on this computer. Start it with ./scripts/run_ollama.sh, then try again.",
+    "model": null,
+    "model_id": null,
+    "digest": null,
+    "reason": null,
+    "searched": 21,
+    "state": "done",
+    "error": null
+   },
+   "answer_model": {
+    "name": null,
+    "id": null,
+    "reason": null,
+    "digest": null
+   },
+   "attempts": 1,
+   "problems": [
+    []
+   ],
+   "seconds": 1.0,
+   "right": false,
+   "why": "Expected not found, got failed: No answer. The model server is not running on this computer. Start it with ./scripts/run_ollama.sh, then try again."
+  }
+ ],
+ "summary": {
+  "right": 1,
+  "total": 10,
+  "answered_right": 1,
+  "answerable": 7,
+  "missing_reported": 0,
+  "unanswerable": 3,
+  "references": 1,
+  "references_ok": 1,
+  "expected_page_found": 7,
+  "expected_page_first": {
+   "combined": 5,
+   "keyword": 5,
+   "meaning": 0
+  },
+  "invented_answers": 0
+ },
+ "set": "holdout: evals/holdout_documents/"
+}
