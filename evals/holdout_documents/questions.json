@@ -1,0 +1,33 @@
+{
+  "about": "Held-out set: ten invented questions about the four invented documents in this folder, made by evals/holdout_documents.py. Written and committed before the first run, and not changed after it. Seven have an answer and three do not. Two revisions of one manual are both imported, tags differ by one swapped digit, and close values sit on the same page, so each answer has values it must not give. Section is the heading the library should find above the passage, or null where the document has none.",
+  "invented": true,
+  "questions": [
+    {"id": "h01", "question": "How often must heat exchanger E-301 be cleaned?",
+     "answer": ["6 months"], "never": ["9 months", "12 months"],
+     "document": "heat_exchanger_manual_rev4.pdf", "page": 2, "section": "3 Cleaning intervals"},
+    {"id": "h02", "question": "What cleaning interval does revision 4 of the heat exchanger manual give for E-310?",
+     "answer": ["9 months"], "never": ["12 months", "6 months"],
+     "document": "heat_exchanger_manual_rev4.pdf", "page": 2, "section": "3 Cleaning intervals"},
+    {"id": "h03", "question": "Under revision 4, what is the shell side hydrotest pressure for E-310?",
+     "answer": ["18.5 bar"], "never": ["17.5", "26"],
+     "document": "heat_exchanger_manual_rev4.pdf", "page": 3, "section": "4 Test pressures"},
+    {"id": "h04", "question": "What share of the tubes in an exchanger bundle may be plugged before the bundle is replaced?",
+     "answer": ["8 %", "8%", "8 percent", "eight percent"], "never": ["40"],
+     "document": "heat_exchanger_manual_rev4.pdf", "page": 3, "section": "4.1 Tube plugging"},
+    {"id": "h05", "question": "What is the set pressure of relief valve PSV-4410?",
+     "answer": ["12.4 bar"], "never": ["11.8", "14.2"],
+     "document": "relief_valve_register.txt", "page": 1, "section": null},
+    {"id": "h06", "question": "When was relief valve PSV-4401 last tested?",
+     "answer": ["3 June 2026"], "never": ["14 January 2026", "2027"],
+     "document": "relief_valve_register.txt", "page": 2, "section": null},
+    {"id": "h07", "question": "What is the highest conductivity allowed for the boiler water?",
+     "answer": ["3,500", "3500"], "never": ["3,000", "3000"],
+     "document": "boiler_water_limits.md", "page": 1, "section": "2 Conductivity"},
+    {"id": "h08", "question": "What is the shell side hydrotest pressure for exchanger E-301?",
+     "answer": null, "why": "Both revisions give test pressures for E-310 only. The E-310 values must not be given for E-301."},
+    {"id": "h09", "question": "When is relief valve PSV-4401 next due for testing?",
+     "answer": null, "why": "The register gives a next test date only for PSV-4410 (3 June 2027). For PSV-4401 it gives only the last test."},
+    {"id": "h10", "question": "Who approved revision 4 of the heat exchanger manual?",
+     "answer": null, "why": "The manual says the approver is to be filled. No name is given."}
+  ]
+}

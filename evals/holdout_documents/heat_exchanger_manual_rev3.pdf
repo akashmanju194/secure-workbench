@@ -1,0 +1,87 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [4 0 R 6 0 R 8 0 R] /Count 3 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+4 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 842] /Contents 5 0 R /Resources << /Font << /F1 3 0 R /F2 10 0 R >> >> >>
+endobj
+5 0 obj
+<< /Length 486 >>
+stream
+BT /F1 9 Tf 56 806 Td (INVENTED SAMPLE - not a real document. Made for Secure Workbench tests.) Tj ET
+BT /F1 11 Tf 15 TL 56 770 Td
+/F2 13 Tf
+(Heat exchanger manual, revision 3 \(invented\)) Tj T*
+T*
+/F2 13 Tf
+(1 Scope) Tj T*
+/F1 11 Tf
+(This manual covers the shell and tube heat exchanger E-310 at the invented North Yard) Tj T*
+(unit.) Tj T*
+/F1 11 Tf
+(Revision 3, issued on 4 February 2025.) Tj T*
+ET
+BT /F1 9 Tf 56 40 Td (Heat exchanger manual rev 3 \(invented\) - Page 1 of 3) Tj ET
+endstream
+endobj
+6 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 842] /Contents 7 0 R /Resources << /Font << /F1 3 0 R /F2 10 0 R >> >> >>
+endobj
+7 0 obj
+<< /Length 363 >>
+stream
+BT /F1 9 Tf 56 806 Td (INVENTED SAMPLE - not a real document. Made for Secure Workbench tests.) Tj ET
+BT /F1 11 Tf 15 TL 56 770 Td
+/F2 13 Tf
+(3 Cleaning intervals) Tj T*
+/F1 11 Tf
+(Exchanger E-310 \(overhead condenser, invented\): clean the tube bundle every 12 months.) Tj T*
+ET
+BT /F1 9 Tf 56 40 Td (Heat exchanger manual rev 3 \(invented\) - Page 2 of 3) Tj ET
+endstream
+endobj
+8 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 842] /Contents 9 0 R /Resources << /Font << /F1 3 0 R /F2 10 0 R >> >> >>
+endobj
+9 0 obj
+<< /Length 377 >>
+stream
+BT /F1 9 Tf 56 806 Td (INVENTED SAMPLE - not a real document. Made for Secure Workbench tests.) Tj ET
+BT /F1 11 Tf 15 TL 56 770 Td
+/F2 13 Tf
+(4 Test pressures) Tj T*
+/F1 11 Tf
+(E-310 shell side: hydrotest at 17.5 bar\(g\).) Tj T*
+/F1 11 Tf
+(E-310 tube side: hydrotest at 26 bar\(g\).) Tj T*
+ET
+BT /F1 9 Tf 56 40 Td (Heat exchanger manual rev 3 \(invented\) - Page 3 of 3) Tj ET
+endstream
+endobj
+10 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>
+endobj
+xref
+0 11
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000127 00000 n 
+0000000224 00000 n 
+0000000361 00000 n 
+0000000898 00000 n 
+0000001035 00000 n 
+0000001449 00000 n 
+0000001586 00000 n 
+0000002014 00000 n 
+trailer
+<< /Size 11 /Root 1 0 R >>
+startxref
+2117
+%%EOF

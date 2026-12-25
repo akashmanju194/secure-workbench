@@ -1,0 +1,140 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [4 0 R 6 0 R 8 0 R 10 0 R] /Count 4 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+4 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 842] /Contents 5 0 R /Resources << /Font << /F1 3 0 R /F2 12 0 R >> >> >>
+endobj
+5 0 obj
+<< /Length 757 >>
+stream
+BT /F1 9 Tf 56 806 Td (INVENTED SAMPLE - not a real document. Made for Secure Workbench tests.) Tj ET
+BT /F1 11 Tf 15 TL 56 770 Td
+/F2 13 Tf
+(Heat exchanger manual, revision 4 \(invented\)) Tj T*
+T*
+/F2 13 Tf
+(1 Scope) Tj T*
+/F1 11 Tf
+(This manual covers the shell and tube heat exchangers E-310 and E-301 at the invented) Tj T*
+(North Yard unit.) Tj T*
+/F1 11 Tf
+(Revision 4, issued on 9 November 2026. It supersedes revision 3 and adds exchanger) Tj T*
+(E-301.) Tj T*
+/F1 11 Tf
+(Approved by: to be filled) Tj T*
+T*
+/F2 13 Tf
+(2 Isolation) Tj T*
+/F1 11 Tf
+(Isolate both the shell side and the tube side, drain them and vent them before a cover) Tj T*
+(is opened.) Tj T*
+ET
+BT /F1 9 Tf 56 40 Td (Heat exchanger manual rev 4 \(invented\) - Page 1 of 4) Tj ET
+endstream
+endobj
+6 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 842] /Contents 7 0 R /Resources << /Font << /F1 3 0 R /F2 12 0 R >> >> >>
+endobj
+7 0 obj
+<< /Length 692 >>
+stream
+BT /F1 9 Tf 56 806 Td (INVENTED SAMPLE - not a real document. Made for Secure Workbench tests.) Tj ET
+BT /F1 11 Tf 15 TL 56 770 Td
+/F2 13 Tf
+(3 Cleaning intervals) Tj T*
+/F1 11 Tf
+(Exchanger E-310 \(overhead condenser, invented\): clean the tube bundle every 9 months.) Tj T*
+/F1 11 Tf
+(Exchanger E-301 \(feed preheater, invented\): clean the tube bundle every 6 months.) Tj T*
+/F1 11 Tf
+(Clean sooner if the approach temperature rises by more than 5 C.) Tj T*
+T*
+/F2 13 Tf
+(3.1 Changes from revision 3) Tj T*
+/F1 11 Tf
+(Revision 3 set 12 months for E-310. Fouling records showed this was too long.) Tj T*
+ET
+BT /F1 9 Tf 56 40 Td (Heat exchanger manual rev 4 \(invented\) - Page 2 of 4) Tj ET
+endstream
+endobj
+8 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 842] /Contents 9 0 R /Resources << /Font << /F1 3 0 R /F2 12 0 R >> >> >>
+endobj
+9 0 obj
+<< /Length 704 >>
+stream
+BT /F1 9 Tf 56 806 Td (INVENTED SAMPLE - not a real document. Made for Secure Workbench tests.) Tj ET
+BT /F1 11 Tf 15 TL 56 770 Td
+/F2 13 Tf
+(4 Test pressures) Tj T*
+/F1 11 Tf
+(E-310 shell side: hydrotest at 18.5 bar\(g\).) Tj T*
+/F1 11 Tf
+(E-310 tube side: hydrotest at 26 bar\(g\).) Tj T*
+/F1 11 Tf
+(Hold each test pressure for 30 minutes with no visible leak.) Tj T*
+T*
+/F2 13 Tf
+(4.1 Tube plugging) Tj T*
+/F1 11 Tf
+(Plug a tube when its wall loss exceeds 40 % of the original thickness.) Tj T*
+/F1 11 Tf
+(No more than 8 % of the tubes in a bundle may be plugged. Beyond that the bundle is) Tj T*
+(replaced.) Tj T*
+ET
+BT /F1 9 Tf 56 40 Td (Heat exchanger manual rev 4 \(invented\) - Page 3 of 4) Tj ET
+endstream
+endobj
+10 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 842] /Contents 11 0 R /Resources << /Font << /F1 3 0 R /F2 12 0 R >> >> >>
+endobj
+11 0 obj
+<< /Length 572 >>
+stream
+BT /F1 9 Tf 56 806 Td (INVENTED SAMPLE - not a real document. Made for Secure Workbench tests.) Tj ET
+BT /F1 11 Tf 15 TL 56 770 Td
+/F2 13 Tf
+(5 Gaskets and bolts) Tj T*
+/F1 11 Tf
+(Fit a new spiral wound gasket every time a channel cover is opened.) Tj T*
+/F1 11 Tf
+(Channel cover bolts: tighten to 95 Nm in a cross pattern, in three passes.) Tj T*
+T*
+/F2 13 Tf
+(6 Records) Tj T*
+/F1 11 Tf
+(Record each cleaning and each test in the exchanger log, with the date and the readings.) Tj T*
+ET
+BT /F1 9 Tf 56 40 Td (Heat exchanger manual rev 4 \(invented\) - Page 4 of 4) Tj ET
+endstream
+endobj
+12 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>
+endobj
+xref
+0 13
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000134 00000 n 
+0000000231 00000 n 
+0000000368 00000 n 
+0000001176 00000 n 
+0000001313 00000 n 
+0000002056 00000 n 
+0000002193 00000 n 
+0000002948 00000 n 
+0000003087 00000 n 
+0000003711 00000 n 
+trailer
+<< /Size 13 /Root 1 0 R >>
+startxref
+3814
+%%EOF

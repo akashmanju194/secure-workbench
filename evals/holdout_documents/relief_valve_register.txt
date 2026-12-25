@@ -1,0 +1,19 @@
+INVENTED SAMPLE - not a real document. Made for Secure Workbench tests.
+
+Relief valve register (invented)
+
+PSV-4410 (protects separator V-44, invented)
+Set pressure: 12.4 bar(g).
+Earlier setting: 11.8 bar(g), changed in March 2025 after the separator was rerated.
+Last test: 14 January 2026.
+Next test due: 3 June 2027.
+
+Page 1 of 2
+INVENTED SAMPLE - not a real document. Made for Secure Workbench tests.
+
+PSV-4401 (protects drum V-40, invented)
+Set pressure: 14.2 bar(g).
+Last test: 3 June 2026.
+Bench test done in the workshop. The valve lifted within 2 % of its set pressure.
+
+Page 2 of 2
