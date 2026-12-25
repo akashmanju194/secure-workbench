@@ -1,0 +1,12 @@
+{
+  "name": "Brief slides",
+  "detail": "A short PowerPoint briefing with key points and a source slide.",
+  "format": "pptx",
+  "template": [
+    ["At a glance", "summary"],
+    ["Key points", "highlights"],
+    ["For discussion", "discussion"]
+  ],
+  "check": "Key points",
+  "example": "Invented briefing.\nThe demonstration took 17 minutes.\nA second run is pending."
+}

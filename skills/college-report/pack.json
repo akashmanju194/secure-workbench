@@ -1,0 +1,14 @@
+{
+  "name": "College report",
+  "detail": "A Word report with academic details, an abstract, findings and sources.",
+  "format": "docx",
+  "template": [
+    ["Abstract", "summary"],
+    ["Objective", "objective"],
+    ["Method", "method"],
+    ["Findings", "findings"],
+    ["Conclusion", "conclusion"]
+  ],
+  "check": "Findings",
+  "example": "Invented lab exercise.\nObjective: Compare two water samples.\nMethod: Read the probe twice.\nFindings: Sample A reached 27 degrees.\nConclusion: Sample A was warmer."
+}

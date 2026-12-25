@@ -1,0 +1,13 @@
+{
+  "name": "Study pack",
+  "detail": "A Word revision guide with a summary, question bank, quiz and answer key.",
+  "format": "docx",
+  "template": [
+    ["Summary", "summary"],
+    ["Question bank", "questions"],
+    ["Practice quiz", "quiz"],
+    ["Answer key", "answers"]
+  ],
+  "check": "Practice quiz",
+  "example": "Invented revision notes.\nThe model has three chambers.\nThe base is made of glass."
+}
