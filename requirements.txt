@@ -1,0 +1,14 @@
+# Versions exercised on the demo Mac. Install in advance, outside the running product.
+fastapi==0.143.0
+pydantic==2.14.0
+uvicorn==0.54.0
+PyYAML==6.0.3
+python-docx==1.2.0
+openpyxl==3.1.5
+pillow==12.3.0
+python-pptx==1.0.2
+pypdf==7.4.0
+# Test clients, process measurement and independent PDF verification
+httpx==0.28.1
+psutil==7.2.2
+PyMuPDF==2.2
