@@ -99,7 +99,7 @@ revision out. h05 was right on the second try too.
 
 h06, "When was relief valve PSV-4401 last tested?", was right in the first run and lost in this one. The model
 quoted "Last test: 3 June 2026" without the line above it that names PSV-4401, so 4401 was not in the quote, and
-it did the same in its third reply. The check was right to refuse, as it did in the first run's rules: the quote did
+it did the same in its third reply. The check was right to refuse, under the same rule as in the first run: the quote did
 not show which valve was tested. In the first run the model had quoted all three lines. The words added to its
 instructions may have changed how it quotes; this was not tested.
 
