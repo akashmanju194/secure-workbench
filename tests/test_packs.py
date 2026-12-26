@@ -130,19 +130,64 @@ class Packs(unittest.TestCase):
         self.assertEqual([], self.fake.asked("/api/chat"))
 
     def test_quiz_choices_are_drawn_from_source_and_key_agrees(self):
-        draft = self.preview("study-pack")
+        notes = ("Invented readings from a lab.\nSample A reached 18 degrees.\nSample B reached 23 degrees.\n"
+                 "Sample C reached 31 degrees.\nThe tank holds 30 litres.")
+        draft = self.preview("study-pack", notes)
         key = draft["sections"][-1]["text"]
         self.assertGreaterEqual(len(draft["quiz"]), 3)
         for i, card in enumerate(draft["quiz"], 1):
             self.assertIn("____", card["question"])
-            self.assertEqual(card["solution"], card["choices"][card["answer"]])
-            self.assertTrue(all(w in NOTES for w in card["choices"]))
-            self.assertIn(f"{i}. {'ABCD'[card['answer']]} — {card['solution']}", key)
+            if card["choices"]:
+                self.assertEqual(card["solution"], card["choices"][card["answer"]])
+                self.assertTrue(all(w in notes for w in card["choices"]))
+                self.assertIn(f"{i}. {'ABCD'[card['answer']]} — {card['solution']}", key)
+            else:
+                self.assertIn(f"{i}. {card['solution']}", key)
         doc = read_word(self.c.get(self.approve(draft)["download"]).content)
         for expected in ("Summary", "Question bank", "Practice quiz", "Answer key", key):
             self.assertIn(expected, doc)
         card, = self.preview("study-pack", "One invented reading took 12 minutes.")["quiz"]
-        self.assertEqual(("12", []), (card["solution"], card["choices"]))
+        self.assertEqual(("12 minutes", []), (card["solution"], card["choices"]))
+
+    def test_quiz_cards_are_checked_by_code(self):
+        from server.packs import make_quiz
+        facts = ["Objective: Compare three invented samples.", "Findings: Sample A reached 18 degrees.",
+                 "Sample B reached 23 degrees.", "Sample C reached 23 degrees.", "The tank holds 30 litres.",
+                 "The pump was replaced in 2024.", "The lab has 2 pumps.", "Conclusion: Sample A stayed coolest."]
+        cards = {c["fact"]: c for c in make_quiz(facts)}
+        # Labels are not part of a question.
+        self.assertTrue(all(not c["question"].lower().startswith(("objective", "findings", "conclusion")) for c in cards.values()))
+        a = cards["Findings: Sample A reached 18 degrees."]
+        self.assertEqual(("unit", "Sample A reached ____.", "18 degrees"), (a["kind"], a["question"], a["solution"]))
+        self.assertEqual({"18 degrees", "23 degrees"}, set(a["choices"]))
+        # 18 degrees for Sample B would not be a source sentence, but 23 degrees for Sample C is, so Sample B's card
+        # keeps only 18 degrees and Sample C's card the same: exactly one choice gives a sentence of the source.
+        for fact in ("Sample B reached 23 degrees.", "Sample C reached 23 degrees."):
+            self.assertEqual({"18 degrees", "23 degrees"}, set(cards[fact]["choices"]))
+        # Numbers in another unit, a year or a bare number are never offered as choices for each other.
+        self.assertEqual([], cards["The tank holds 30 litres."]["choices"])
+        self.assertEqual(("year", []), (cards["The pump was replaced in 2024."]["kind"], cards["The pump was replaced in 2024."]["choices"]))
+        self.assertEqual(("number", []), (cards["The lab has 2 pumps."]["kind"], cards["The lab has 2 pumps."]["choices"]))
+        sentences = {f.split(": ", 1)[-1].casefold() for f in facts}
+        for card in cards.values():
+            rebuilt = [c for c in card["choices"] if card["question"].replace("____", c).casefold() in sentences]
+            self.assertEqual([card["solution"]] if card["choices"] else [], rebuilt, card)
+        # Whole questions for the question bank, not fragments.
+        self.assertEqual("Sample A reached what temperature?", a["prompt"])
+        self.assertEqual("The tank holds what volume?", cards["The tank holds 30 litres."]["prompt"])
+        self.assertEqual("The pump was replaced in what year?", cards["The pump was replaced in 2024."]["prompt"])
+        self.assertEqual("The lab has how many pumps?", cards["The lab has 2 pumps."]["prompt"])
+        self.assertEqual("What is the set pressure?", make_quiz(["Set pressure: 12.4 bar(g).", "Old setting: 11.8 bar(g)."])[0]["prompt"])
+        self.assertTrue(all(c["prompt"].endswith("?") and "“" not in c["prompt"][:3] for c in cards.values()))
+
+    def test_the_answer_place_follows_the_question_not_the_card_order(self):
+        from server.packs import make_quiz
+        facts = [f"Sample {n} reached {t} degrees." for n, t in zip("ABCDEFGH", (11, 14, 17, 19, 22, 25, 28, 31))]
+        cards = make_quiz(facts)
+        again = {c["question"]: c["answer"] for c in make_quiz(list(reversed(facts)))}
+        self.assertEqual({c["question"]: c["answer"] for c in cards}, again)
+        self.assertGreater(len({c["answer"] for c in cards}), 1)
+        self.assertNotEqual([(n + 1) % 4 for n in range(len(cards))], [c["answer"] for c in cards])
 
     def test_labelled_course_notes_are_not_left_as_an_unstructured_dump(self):
         draft = self.preview(notes="Objective: Compare A with B.\nMethod: Read each twice.\nFindings: A was larger.\nConclusion: Repeat with an invented sample.")

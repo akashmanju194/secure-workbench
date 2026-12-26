@@ -12,6 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field, StrictBool
 
 from server.jobs import NotFound
 from server.library import quantities
+from server.library import UNIT, unit_name
 from server.pack_files import render, lines_of
 from server.tools.checks import METHOD_LABEL, TO_BE_FILLED, is_missing, text
 from server.tools.inspection_files import flag_answers, left_out_text
@@ -153,40 +154,143 @@ def facts_from_question(view):
             "references": references + [f"Question job {view['id']}"]}
 
 
+ROLE_LABEL = re.compile(r"^\s*(?:objective|method|findings|conclusion)\s*:\s*", re.IGNORECASE)
+DIGITS = re.compile(r"(?<![\w.,-])\d+(?:[.,]\d+)*(?![\w.,]*\d)")
+WORD = re.compile(r"[^\W\d_]{4,}")
+COMMON = set("""about after again also before being between both could does each from have into made more most must
+only other over same should some such than that their them then there these they this those through under were what
+when where which while will with would your invented""".split())
+# What a quantity in this unit is, for a question such as "Sample A reached what temperature?"
+QUANTITY = {"°c": "what temperature", "°f": "what temperature", "degree": "what temperature",
+            "litre": "what volume", "ml": "what volume", "m3": "what volume", "mm": "what length", "cm": "what length",
+            "m": "what length", "km": "what distance", "inch": "what length", "ft": "what length",
+            "bar": "what pressure", "bar(g)": "what pressure", "bar(a)": "what pressure", "psi": "what pressure",
+            "psig": "what pressure", "kpa": "what pressure", "mpa": "what pressure", "pa": "what pressure",
+            "nm": "what torque", "kg": "what mass", "tonne": "what mass", "%": "what percentage", "rpm": "what speed",
+            "kw": "what power", "mw": "what power", "us/cm": "what conductivity", "ms/cm": "what conductivity",
+            "ppm": "what concentration", "ppb": "what concentration", "second": "how long", "minute": "how long",
+            "hour": "how long", "day": "how long", "week": "how long", "month": "how long", "year": "how long",
+            "shift": "how long"}
+
+
+def quiz_line(fact):
+    """A fact as a quiz uses it: without a citation mark or an Objective, Method, Findings or Conclusion label."""
+    return ROLE_LABEL.sub("", re.sub(r" \[\d+\]$", "", fact)).strip()
+
+
+def blanks(line):
+    """Every gap a card could leave in line, best first: (kind, start, end, text, words).
+
+    kind is ("unit", unit) for a number with its unit, ("year",), ("number",) or ("term",). A number with a unit is
+    preferred, then a bare number, then a year, then the longest uncommon word after the first.
+    """
+    found = []
+    for match in DIGITS.finditer(line):
+        if match.start() and line[match.start() - 1] == "-" and match.start() > 1 and line[match.start() - 2].isalpha():
+            continue  # The number of a tag, such as V-301.
+        unit = UNIT.match(line, match.end())
+        if unit:
+            end = unit.end(1)
+            found.append(((0, ("unit", unit_name(unit.group(1)))), match.start(), end, line[match.start():end]))
+        elif re.fullmatch(r"(19|20)\d\d", match.group()):
+            found.append(((2, ("year",)), match.start(), match.end(), match.group()))
+        else:
+            found.append(((1, ("number",)), match.start(), match.end(), match.group()))
+    first = re.match(r"\W*\w+", line)
+    words = [m for m in WORD.finditer(line) if m.group().lower() not in COMMON and (not first or m.start() >= first.end())]
+    if words:
+        term = max(words, key=lambda m: len(m.group()))
+        found.append(((3, ("term",)), term.start(), term.end(), term.group()))
+    found.sort(key=lambda b: (b[0][0], -b[1]))
+    return [(kind, start, end, value) for (_, kind), start, end, value in found]
+
+
+def form(word):
+    """A rough word form, so a term's other choices look like it: plural, -ed, -ing or other."""
+    word = word.lower()
+    return "ed" if word.endswith("ed") else "ing" if word.endswith("ing") else "s" if word.endswith("s") else "other"
+
+
+def comparable(value):
+    return " ".join(value.casefold().split()).strip(" .")
+
+
+def prompt_for(line, kind, start, end):
+    """A whole question for the question bank: from a label, or from the words before the number."""
+    before, after = line[:start].rstrip(), line[end:].strip().rstrip(".!?")
+    label, colon, rest = line.partition(":")
+    if colon and len(label) < start and 1 <= len(label.split()) <= 6 and not re.search(r"\d", label):
+        name = label.strip()
+        name = name if name[:2].isupper() else name[:1].lower() + name[1:]
+        return f"What is the {name}?" if not name.lower().startswith(("the ", "a ", "an ")) else f"What is {name}?"
+    ask = {"unit": QUANTITY.get(kind[-1], "what amount"), "year": "what year", "number": "what number"}.get(kind[0])
+    if kind[0] == "number" and re.match(r"\s+[^\W\d_]{3,}", line[end:]):
+        ask, after = "how many", line[end:].strip().rstrip(".!?")
+    if ask and len(before.split()) >= 2:
+        if kind[0] == "year" and before.lower().endswith(" in"):
+            before = before[:-3]
+            ask = "in what year"
+        question = " ".join(part for part in (before, ask, after) if part)
+        return question[:1].upper() + question[1:] + "?"
+    return f"Which {'number' if kind[0] != 'term' else 'word'} completes this statement: “{line[:start]}____{line[end:]}”?"
+
+
 def make_quiz(facts):
-    """Cloze cards. All options come from the source, never made-up alternative quantities."""
+    """Cloze cards made by code from the source, never by a model.
+
+    Each card leaves one gap, a number with its unit where there is one. Its other choices are gaps of the same kind
+    from elsewhere in the source: numbers with the same unit, years, bare numbers, or other terms. A card is checked
+    before it is kept: put back into the gap, exactly one choice, the answer, gives a sentence of the source. A
+    choice that also gives a source sentence is dropped. With no choice left, the card asks for a written answer.
+    The answer's place among the choices comes from a hash of the question, so it does not follow a pattern.
+    """
+    lines = [quiz_line(fact) for fact in facts]
+    sentences = {comparable(line) for line in lines if line}
+    # Numbers may be drawn from anywhere in the source. A term is drawn only from another card's answer, of the
+    # same form (plural, -ed, -ing or other), so that it reads as a possible answer.
+    options = [(kind, value) for line in lines if len(line) <= 540 for kind, _, _, value in blanks(line)
+               if kind[0] != "term"]
+    options += [(("term", form(gaps[0][3])), gaps[0][3]) for line in lines
+                if len(line) <= 540 and len(line.split()) >= 4 and (gaps := blanks(line)) and gaps[0][0][0] == "term"]
     cards = []
-    for fact in facts:
-        if len(fact) > 540:
+    for fact, line in zip(facts, lines):
+        if len(line) > 540 or len(line.split()) < 2:
             continue
-        line = re.sub(r" \[\d+\]$", "", fact)
-        words = list(re.finditer(r"\b[\w]+(?:[.,-][\w]+)*\b", line))
-        if len(words) < 2:
+        gaps = blanks(line)
+        if not gaps:
             continue
-        numeric = [m for m in words if re.fullmatch(r"\d+(?:[.,]\d+)*", m[0])]
-        target = numeric[-1] if numeric else max(words[1:], key=lambda m: len(m[0]))
-        question = line[:target.start()] + "____" + line[target.end():]
+        kind, start, end, solution = gaps[0]
+        if kind[0] == "term":
+            if len(line.split()) < 4:
+                continue  # A title or a fragment such as "Invented lab notes." makes no useful card.
+            kind = ("term", form(solution))
+        question = line[:start] + "____" + line[end:]
+        if comparable(line[:start] + solution + line[end:]) not in sentences:
+            continue  # Never happens, but a card whose answer does not rebuild its sentence is never kept.
         if any(c["question"].casefold() == question.casefold() for c in cards):
             continue
-        # The written question bank asks for a rule or observation, the quiz tests a single term.
-        subject = line[:target.start()].strip()
-        match = re.match(r"(.{2,65}?) (?:is|are|has|have|must|should|holds|uses|takes|requires|can|will) ", line)
-        if match:
-            subject = match[1]
-        elif len(subject.split()) < 2 or len(subject) > 60:
-            subject = " ".join(line.split()[:4]).rstrip(".,")
-        cards.append({"question": question, "solution": target[0],
-                      "prompt": f"What does the source say about “{subject}”?", "fact": fact})
+        others = []
+        for other_kind, value in options:
+            if other_kind != kind or comparable(value) == comparable(solution):
+                continue
+            if any(comparable(value) == comparable(o) for o in others):
+                continue
+            if comparable(question.replace("____", value)) in sentences:
+                continue  # This choice would also be true of the source, so the card would have two answers.
+            others.append(value)
+            if len(others) == 3:
+                break
+        if others:
+            at = int(hashlib.sha256(question.encode("utf-8")).hexdigest(), 16) % (len(others) + 1)
+            choices = others[:at] + [solution] + others[at:]
+        if not others or [c for c in choices if comparable(question.replace("____", c)) in sentences] != [solution]:
+            at, choices = None, []
+        cards.append({"question": question, "solution": solution, "kind": kind[0], "choices": choices, "answer": at,
+                      "prompt": prompt_for(line, kind, start, end), "fact": fact})
         if len(cards) == 12:
             break
     if not cards:
         raise HTTPException(422, "Enter at least one short sentence with two or more words for the quiz.")
-    for n, card in enumerate(cards):
-        others = list(dict.fromkeys(c["solution"] for c in cards if c["solution"].casefold() != card["solution"].casefold()))
-        options = others[:3]
-        at = (n + 1) % (len(options) + 1)
-        options.insert(at, card["solution"])
-        card.update(choices=options if others else [], answer=at)
     return cards
 
 
