@@ -107,7 +107,8 @@ def run_one(client, one, keep):
     answer = client.post("/api/inspections", params={"name": one["file"].name}, content=one["file"].read_bytes())
     if answer.status_code != 200:
         return {**result, "outcome": "refused", "correct": False, "why": answer.text, "misread": [], "seconds": {}}
-    view = wait(client, answer.json()["id"])
+    result["job_id"] = answer.json()["id"]
+    view = wait(client, result["job_id"])
     read_view = view
     if view["phase"] == "map":  # A CSV whose columns are not all known. With no person here, nobody says what they hold.
         right = one.get("needs_mapping", False)
