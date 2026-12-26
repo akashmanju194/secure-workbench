@@ -47,6 +47,12 @@ class SourceChecks(unittest.TestCase):
             self.assertEqual(2, len(card["choices"]))
             self.assertEqual({0.8, 1.5}, {float(choice.split()[0]) for choice in card["choices"]})
 
+    def test_quiz_questions_retain_location_after_the_number(self):
+        cards = make_quiz(["Temperature: 40 °C at the inlet.", "Temperature: 45 °C at the outlet."])
+        self.assertEqual(2, len(cards))
+        self.assertIn("inlet", cards[0]["prompt"])
+        self.assertIn("outlet", cards[1]["prompt"])
+
     def test_placeholder_is_not_a_finding(self):
         draft = self.preview()
         for placeholder in ("to be filled", "To be filled.", " TO   BE FILLED… "):

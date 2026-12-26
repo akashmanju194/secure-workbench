@@ -219,7 +219,7 @@ def prompt_for(line, kind, start, end):
     """A whole question for the question bank: from a label, or from the words before the number."""
     before, after = line[:start].rstrip(), line[end:].strip().rstrip(".!?")
     label, colon, rest = line.partition(":")
-    if colon and len(label) < start and 1 <= len(label.split()) <= 6 and not re.search(r"\d", label):
+    if colon and not after and len(label) < start and 1 <= len(label.split()) <= 6 and not re.search(r"\d", label):
         name = label.strip()
         name = name if name[:2].isupper() else name[:1].lower() + name[1:]
         return f"What is the {name}?" if not name.lower().startswith(("the ", "a ", "an ")) else f"What is {name}?"
@@ -299,8 +299,11 @@ def make_quiz(facts):
             choices = others[:at] + [solution] + others[at:]
         if not others or [c for c in choices if comparable(question.replace("____", c)) in sentences] != [solution]:
             at, choices = None, []
+        prompt = prompt_for(line, kind, start, end)
+        if any(comparable(c["prompt"]) == comparable(prompt) for c in cards):
+            prompt = f"Which value completes “{question}”?"
         cards.append({"question": question, "solution": solution, "kind": kind[0], "choices": choices, "answer": at,
-                      "prompt": prompt_for(line, kind, start, end), "fact": fact})
+                      "prompt": prompt, "fact": fact})
         if len(cards) == 12:
             break
     if not cards:
