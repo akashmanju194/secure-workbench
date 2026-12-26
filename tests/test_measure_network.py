@@ -74,6 +74,41 @@ class MeasureTests(unittest.TestCase):
         obs.record(1.2, PIDS, SAMPLE + closed.replace("127.0.0.1:5000", "192.0.2.3:5000"))
         self.assertEqual(1, obs.report()[1])
 
+    def test_real_closing_rows_keep_their_last_counts_and_their_address(self):
+        # Rows as nettop printed them on the demo Mac during a real Ask documents job, with invented ports.
+        open_row = "tcp4 127.0.0.1:60898<->127.0.0.1:60899,lo0,Established,{},{},\n"
+        closed_row = "tcp4 127.0.0.1:60898<->127.0.0.1:60899,lo0,Closed,,,\n"
+        waiting_row = "tcp4 127.0.0.1:60899<->127.0.0.1:60898,lo0,TimeWait,339,22073,\n"
+        obs = watch.Observation()
+        obs.record(0, PIDS, SAMPLE + FLOW.format(4, 3) + open_row.format(300, 22000))
+        obs.record(.3, PIDS, SAMPLE + FLOW.format(9, 3) + open_row.format(339, 22073))
+        obs.record(.6, PIDS, SAMPLE + FLOW.format(9, 3) + closed_row + waiting_row)
+        obs.record(.9, PIDS, SAMPLE + FLOW.format(9, 3) + closed_row + waiting_row.replace("TimeWait", "FinWait2").replace("339,22073", ","))
+        obs.record(1.2, PIDS, SAMPLE + FLOW.format(9, 3) + "tcp4 127.0.0.1:11435<->127.0.0.1:49771,lo0,Closed,,,\n")
+        report, status = obs.report()
+        self.assertEqual((0, []), (status, report["issues"]), report)
+        self.assertEqual(0, report["socket_samples"][watch.UNKNOWN]["observations"])
+        self.assertEqual(5 + 39 + 339, report["socket_samples"][watch.LOCAL]["bytes_in"])
+
+    def test_a_counter_reset_needs_both_counts_and_a_lower_one(self):
+        row = "tcp4 127.0.0.1:60898<->127.0.0.1:60899,lo0,{},{},{},\n"
+        obs = watch.Observation()
+        obs.record(0, PIDS, SAMPLE + row.format("Established", 300, 22000))
+        obs.record(.3, PIDS, SAMPLE + row.format("Closed", "", ""))
+        self.assertNotIn("A socket counter reset between samples.", obs.report()[0]["issues"])
+        obs.record(.6, PIDS, SAMPLE + row.format("TimeWait", 10, 22000))
+        self.assertIn("A socket counter reset between samples.", obs.report()[0]["issues"])
+
+    def test_a_udp_socket_bound_to_loopback_with_no_peer_is_loopback(self):
+        for label in ["udp4 127.0.0.1:52011<->*:*", "udp6 ::1.52011<->*.*"]:
+            self.assertEqual(watch.LOCAL, watch.category(label, ""))
+        for label in ["udp4 *:52011<->*:*", "udp4 192.168.0.2:52011<->*:*", "udp4 127.0.0.1:52011<->192.0.2.8:53"]:
+            self.assertEqual(watch.OUTSIDE, watch.category(label, ""))
+        obs = watch.Observation()
+        obs.record(0, PIDS, SAMPLE + FLOW.format(4, 3) + "udp4 127.0.0.1:52011<->*:*,lo0,,0,0,\n")
+        obs.record(.3, PIDS, SAMPLE + FLOW.format(9, 3) + "udp4 127.0.0.1:52011<->*:*,lo0,,0,0,\n")
+        self.assertEqual(0, obs.report()[1])
+
     def test_browser_activity_alone_cannot_verify_a_model_job(self):
         obs = watch.Observation()
         obs.record(0, PIDS, SAMPLE)
@@ -81,7 +116,8 @@ class MeasureTests(unittest.TestCase):
         self.assertEqual(2, obs.report()[1])
 
     def test_unknown_and_incomplete_details_are_never_silent(self):
-        for additional in ["udp4 127.0.0.1:8111<->*:*,lo0,,2,0,\n", "unknown<->unparsed,lo0,,1,1,\n",
+        for additional in ["udp4 127.0.0.1:8111<->*:*,lo0,,?,0,\n", "unknown<->unparsed,lo0,,1,1,\n",
+                           "tcp4 127.0.0.1:1<->127.0.0.1:2,lo0,Established,,,\n",
                            "tcp4 127.0.0.1:1<->127.0.0.1:2,lo0,Established,?,1,\n"]:
             obs = watch.Observation()
             obs.record(0, PIDS, SAMPLE)

@@ -27,6 +27,9 @@ from server import confinement  # noqa: E402
 ROLES = ("app", "ollama", "runner")
 COLUMNS = ["interface", "state", "bytes_in", "bytes_out"]
 LOCAL, OUTSIDE, UNKNOWN = "loopback", "non_loopback", "unknown"
+# TCP states of a connection that is ending. nettop may print no byte counts for these, as in
+# "tcp4 127.0.0.1:60898<->127.0.0.1:60899,lo0,Closed,,,". The counts are not zero, only not shown.
+CLOSING = {"Closed", "CloseWait", "TimeWait", "FinWait1", "FinWait2", "Closing", "LastAck"}
 
 
 class Unavailable(Exception):
@@ -97,8 +100,8 @@ def category(label, state):
     try:
         if address(local, family) == OUTSIDE:
             return OUTSIDE
-        if protocol == "tcp" and state == "Listen" and peer in ("*:*", "*.*"):
-            return LOCAL
+        if peer in ("*:*", "*.*") and (protocol == "udp" or state == "Listen"):
+            return LOCAL  # Bound to loopback with no peer, so it can reach only this computer.
         return address(peer, family)
     except ValueError:
         return UNKNOWN
@@ -128,7 +131,7 @@ def sockets(raw, processes):
         scope = category(label, state)
         if state == "Listen" and incoming == outgoing == "":
             counts = (0, 0)
-        elif state == "Closed" and label.startswith("tcp") and incoming == outgoing == "":
+        elif state in CLOSING and label.startswith("tcp") and incoming == outgoing == "":
             # A terminal TCP record can retain its endpoints without counters.
             # Missing final counts do not mean either counter fell to zero.
             counts = None
