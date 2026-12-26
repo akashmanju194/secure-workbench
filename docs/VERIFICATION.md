@@ -1,0 +1,40 @@
+# Reproducing the end-to-end check
+
+Use a fresh local checkout of the tested revision. Check that the model files and Python packages are already installed. The test app requires its own workspace and three sandboxed processes. It never uses the usual job database. The commands below use 8093 and 11437 so the normal app can remain open. Leave other model jobs idle on a 16 GB computer.
+
+In a terminal at the project root run
+
+```sh
+export WORKBENCH_PORT=8093 WORKBENCH_OLLAMA_PORT=11437
+export WORKBENCH_WORKSPACE="$(mktemp -d)"
+export WORKBENCH_AUTOMATED_TEST=1
+./run.sh
+```
+
+In a second terminal in the same checkout run
+
+```sh
+export WORKBENCH_PORT=8093 WORKBENCH_OLLAMA_PORT=11437
+evidence="$(mktemp -d)"
+echo "$evidence"
+python3 -m evals.rehearse --port "$WORKBENCH_PORT" --runs 3 --output "$evidence/runs"
+node evals/browser_smoke.mjs --live
+```
+
+The browser check needs Node.js and a Chromium-based browser. By default it uses Brave on macOS. To select a different installed executable set the CHROMIUM environment variable to its absolute path. The automated label must be visible. The check uses a separate browser profile.
+
+For network observations, start the [observer](NETWORK_MEASUREMENT.md) in a third terminal before starting the rehearsals. Save outside the checkout. Stop the observer with Ctrl-C after the third run. A model server counter change is necessary for a clean observation. The samples alone cannot show which job produced the traffic.
+
+After all runs, execute the following in the first terminal's environment, or copy all three path and port variables from the launcher to a separate terminal before running the proof.
+
+```sh
+./scripts/prove_offline
+```
+
+Keep the server running until the proof finishes. The proof creates local reports in the checkout. Start with a fresh checkout before repeating a release test. Stop only the test launcher with Ctrl-C. The reports explicitly distinguish an automated approval test from a human decision. Keep the result folder private, as it contains files and the full model replies used in testing.
+
+## What counts
+
+Each rehearsal checks the revision at startup and at the end. A missing model, an incorrect citation or a refused clean inspection fails the run. An intentionally incorrect spreadsheet must pause with the expected flags, and an ambiguous gauge export must ask for column assignments. A run also reads back the exported files, checks that downloads are blocked before approval and verifies that the deck came from the correct inspection. The run stops on the first failure. A completed set means all three consecutive runs passed without changing the build.
+
+The separate unit and integration suite can be run from a clean checkout with `python3 -m unittest discover -s tests -v`. Tests using stand-in responses exercise application logic. Only the live rehearsals and the named live evaluations measure the installed language models.
