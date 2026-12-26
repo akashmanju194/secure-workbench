@@ -95,6 +95,7 @@ def create_app(database: Path = ROOT / "workspace" / "jobs.db", client: Optional
     turn = threading.Lock()  # Chat and inspections share it, because only one large model fits in memory.
     chats = Chat(client, record, lambda: list_models(), turn)
     inspections = Inspections(client, record, lambda: list_models(), turn, database.parent / "jobs", automated)
+    test_revision = os.environ.get("WORKBENCH_TEST_REVISION") if automated else None
     sandboxing = SandboxStatus(database.parent, unsandboxed)
     library = Library(database.parent / "library.db", database.parent / "documents")
     questions = Questions(client, record, lambda: list_models(), turn, library)
@@ -195,7 +196,8 @@ def create_app(database: Path = ROOT / "workspace" / "jobs.db", client: Optional
         network = {"id": "network", "name": "Sandbox", "available": ready,
                    "detail": "All three processes report a sandbox. See the Sandbox tab for checks and limits." if ready
                    else "One or more processes are unavailable or outside the sandbox."}
-        return {"features": [chat, note, documents, code, packs, network], "automated": automated}
+        return {"features": [chat, note, documents, code, packs, network], "automated": automated,
+                "test_revision": test_revision}
 
     @app.get("/api/models")
     def models():

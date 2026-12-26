@@ -142,6 +142,18 @@ def start_runner() -> subprocess.Popen:
     raise NotConfined(f"The code runner did not start in the sandbox. See {LOGS / 'runner.log'}.")
 
 
+def test_revision(root: Path) -> str:
+    """Identify the checkout at automated launch. A later evaluator may be on a different commit."""
+    def git(*args):
+        return subprocess.check_output(["git", *args], cwd=root, stderr=subprocess.DEVNULL,
+                                       text=True, timeout=10).strip()
+    try:
+        revision = git("rev-parse", "--verify", "HEAD")
+        return revision + ("-dirty" if git("status", "--porcelain") else "")
+    except (OSError, subprocess.SubprocessError):
+        return "unknown"
+
+
 def start_app(port: int, ollama_port: int) -> subprocess.Popen:
     if listeners(port):
         raise NotConfined(f"Something is already using port {port}. Close the other copy of Secure Workbench first.")
@@ -154,6 +166,7 @@ def start_app(port: int, ollama_port: int) -> subprocess.Popen:
         if confinement.real(WORKSPACE) == confinement.real(ROOT / "workspace"):
             raise NotConfined("Automated tests require a separate WORKBENCH_WORKSPACE.")
         env["WORKBENCH_AUTOMATED_TEST"] = "1"
+        env["WORKBENCH_TEST_REVISION"] = test_revision(ROOT)
     return subprocess.Popen([confinement.SANDBOX_EXEC, "-p", profile, str(confinement.python_binary()),
                              "-B", "-m", "server.serve"], env=env, cwd=str(ROOT))
 
