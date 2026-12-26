@@ -128,6 +128,10 @@ def sockets(raw, processes):
         scope = category(label, state)
         if state == "Listen" and incoming == outgoing == "":
             counts = (0, 0)
+        elif state == "Closed" and label.startswith("tcp") and incoming == outgoing == "":
+            # A terminal TCP record can retain its endpoints without counters.
+            # Missing final counts do not mean either counter fell to zero.
+            counts = None
         elif incoming.isdecimal() and outgoing.isdecimal():
             counts = (int(incoming), int(outgoing))
         else:
@@ -149,6 +153,7 @@ class Observation:
         self.last = self.longest_gap = 0.0
         self.first_outside = None
         self.activity = {}
+        self.closed_without_counts = 0
 
     def record(self, elapsed, processes, raw):
         roots = {pid: item for pid, item in processes.items() if item[0] in ROLES}
@@ -167,6 +172,10 @@ class Observation:
             totals["observations"] += 1
             if key in current:
                 self.issues.add("Some sockets could not be distinguished.")
+            if counts is None:
+                self.closed_without_counts += 1
+                current[key] = self.previous.get(key, (0, 0))
+                continue
             current[key] = counts
             if self.samples:
                 prior = self.previous.get(key, (0, 0))
@@ -195,6 +204,8 @@ class Observation:
             self.issues.add("A sampling gap exceeded two seconds.")
         if not any(t["bytes_in"] or t["bytes_out"] for t in self.scopes.values()):
             self.issues.add("No traffic was measured. Run a model-backed task during observation.")
+        elif "ollama" not in self.activity:
+            self.issues.add("No change in model server counters was observed.")
         if self.first_outside:
             verdict, code = "NON_LOOPBACK_OBSERVED", 1
         elif self.issues:
@@ -205,6 +216,7 @@ class Observation:
             "verdict": verdict, "issues": sorted(self.issues), "started_utc": self.started,
             "samples": self.samples, "through_seconds": round(self.last, 3),
             "longest_gap_seconds": round(self.longest_gap, 3),
+            "closed_without_counts": self.closed_without_counts,
             "process_samples": dict(self.roles), "socket_samples": self.scopes,
             "traffic_by_role": self.activity, "first_non_loopback": self.first_outside,
             "method": "External macOS nettop TCP/UDP socket snapshots. Positive counter changes after the initial sample.",

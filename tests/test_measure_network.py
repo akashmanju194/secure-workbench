@@ -60,6 +60,26 @@ class MeasureTests(unittest.TestCase):
         self.assertEqual(55, report["traffic_by_role"]["ollama"]["bytes_in"])
         self.assertEqual(4, report["process_samples"]["runner"])
 
+    def test_closed_tcp_rows_have_endpoints_but_can_lack_counters(self):
+        closed = FLOW.replace("Established", "Closed").format("", "")
+        obs = watch.Observation()
+        obs.record(0, PIDS, SAMPLE)
+        obs.record(.3, PIDS, SAMPLE + FLOW.format(25, 4))
+        obs.record(.6, PIDS, SAMPLE + closed)
+        obs.record(.9, PIDS, SAMPLE + FLOW.format(25, 4))
+        report, status = obs.report()
+        self.assertEqual(0, status)
+        self.assertEqual(1, report["closed_without_counts"])
+        self.assertEqual(25, report["traffic_by_role"]["ollama"]["bytes_in"])
+        obs.record(1.2, PIDS, SAMPLE + closed.replace("127.0.0.1:5000", "192.0.2.3:5000"))
+        self.assertEqual(1, obs.report()[1])
+
+    def test_browser_activity_alone_cannot_verify_a_model_job(self):
+        obs = watch.Observation()
+        obs.record(0, PIDS, SAMPLE)
+        obs.record(.3, PIDS, SAMPLE.replace("ollama.12", FLOW.format(18, 1) + "ollama.12"))
+        self.assertEqual(2, obs.report()[1])
+
     def test_unknown_and_incomplete_details_are_never_silent(self):
         for additional in ["udp4 127.0.0.1:8111<->*:*,lo0,,2,0,\n", "unknown<->unparsed,lo0,,1,1,\n",
                            "tcp4 127.0.0.1:1<->127.0.0.1:2,lo0,Established,?,1,\n"]:
