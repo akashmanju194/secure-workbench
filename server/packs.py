@@ -309,7 +309,8 @@ def make_quiz(facts):
 
 
 def outline(pack, source):
-    facts = source["facts"]
+    # Facts as a reader sees them, without the labels that only sort the notes into sections.
+    facts = [ROLE_LABEL.sub("", fact) for fact in source["facts"]]
     parts = {"summary": "\n".join(facts[:2]), "objective": TO_BE_FILLED, "method": TO_BE_FILLED,
              "conclusion": TO_BE_FILLED, "highlights": "\n".join(facts[:6]),
              "discussion": "Which statements need confirmation?\nWhat evidence would change the conclusion?",
@@ -323,10 +324,10 @@ def outline(pack, source):
         parts["questions"] = "\n".join(f"{i}. {c['prompt']}" for i, c in enumerate(cards, 1))
         parts["quiz"] = "\n".join(
             f"{i}. {c['question']}\n" + ("    ".join(f"{labels[j]}) {w}" for j, w in enumerate(c["choices"]))
-                                        or "Write the missing term.")
+                                        or ("Write the missing term." if c["kind"] == "term" else "Write the missing value."))
             for i, c in enumerate(cards, 1))
         parts["answers"] = "\n".join(f"{i}. " + (labels[c["answer"]] + " — " if c["choices"] else "") + c["solution"]
-                                    + "    /    " + c["fact"] for i, c in enumerate(cards, 1))
+                                    + "    /    " + ROLE_LABEL.sub("", c["fact"]) for i, c in enumerate(cards, 1))
     return [{"heading": h, "text": parts[role]} for h, role in pack["template"]], cards
 
 
@@ -339,8 +340,10 @@ def placeholder(value):
     return is_missing(value) or " ".join(value.strip(" .…").casefold().split()) == TO_BE_FILLED.casefold()
 
 
-def install_packs(app, record, inspections, questions, folder, automated):
-    packs = discover()
+def install_packs(app, record, inspections, questions, folder, automated, skills=ROOT):
+    """skills is the folder of skill packs, one folder each. Tests may give another, so that a new skill is
+    added through the same discovery as the app's own, with no change to this engine."""
+    packs = discover(Path(skills))
     lock = threading.Lock()
 
     def item(job_id):

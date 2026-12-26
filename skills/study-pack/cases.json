@@ -1,0 +1,54 @@
+{
+  "about": "Invented cases for the study pack skill, run by tests/test_skill_cases.py.",
+  "invented": true,
+  "cases": [
+    {
+      "name": "readings with one unit",
+      "notes": "Invented readings from a lab.\nFindings: Sample A reached 18 degrees.\nSample B reached 23 degrees.\nSample C reached 31 degrees.\nThe tank holds 30 litres.",
+      "headings": [
+        "Summary",
+        "Question bank",
+        "Practice quiz",
+        "Answer key"
+      ],
+      "contains": [
+        "Sample A reached what temperature?",
+        "The tank holds what volume?",
+        "Practice quiz",
+        "Answer key",
+        "Write the missing value."
+      ],
+      "absent": [
+        "Findings:",
+        "What does the source say about"
+      ],
+      "quiz": {
+        "min_cards": 4,
+        "min_choice_cards": 3,
+        "written_answers": [
+          "30 litres"
+        ]
+      }
+    },
+    {
+      "name": "terms only",
+      "notes": "Invented revision notes.\nThe model has three chambers.\nThe base is made of glass.\nThe lid has four hinges.",
+      "headings": [
+        "Summary",
+        "Question bank",
+        "Practice quiz",
+        "Answer key"
+      ],
+      "contains": [
+        "Which word completes this statement"
+      ],
+      "absent": [
+        "Invented ____"
+      ],
+      "quiz": {
+        "min_cards": 3,
+        "min_choice_cards": 3
+      }
+    }
+  ]
+}

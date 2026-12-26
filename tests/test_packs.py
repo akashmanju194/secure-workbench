@@ -95,8 +95,9 @@ class Packs(unittest.TestCase):
                                     "template": [["Observations", "findings"]], "check": "Observations", "example": NOTES}))
         self.assertEqual(["lab-recap"], list(discover(self.folder)))
         extra = discover(self.folder)
-        with patch("server.packs.discover", return_value=extra):
-            app = create_app(self.folder / "extra" / "db", automated=True, unsandboxed=UNSANDBOXED)
+        # The real discovery, given another skills folder: no stand-in for it.
+        (self.folder / "extra").mkdir()
+        app = create_app(self.folder / "extra" / "db", automated=True, unsandboxed=UNSANDBOXED, skills=self.folder)
         self.addCleanup(app.state.record.close)
         with TestClient(app, base_url="http://127.0.0.1:8080") as client:
             self.c = client

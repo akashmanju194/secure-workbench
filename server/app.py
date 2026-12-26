@@ -80,7 +80,8 @@ class Decision(BaseModel):
 
 
 def create_app(database: Path = ROOT / "workspace" / "jobs.db", client: Optional[OllamaClient] = None,
-               automated: Optional[bool] = None, unsandboxed: Optional[str] = None) -> FastAPI:
+               automated: Optional[bool] = None, unsandboxed: Optional[str] = None,
+               skills: Optional[Path] = None) -> FastAPI:
     """automated is for a test in which no person looks at the readings. Every page and file of such a job says so.
 
     The app refuses to start outside macOS's sandbox. Only tests and evals may start it without one,
@@ -103,7 +104,8 @@ def create_app(database: Path = ROOT / "workspace" / "jobs.db", client: Optional
     # FastAPI's own /docs and /redoc pages load scripts from the internet, so they are off.
     app = FastAPI(title="Secure Workbench", docs_url=None, redoc_url=None, openapi_url=None)
 
-    install_packs(app, record, inspections, questions, database.parent / "packs", automated)
+    install_packs(app, record, inspections, questions, database.parent / "packs", automated,
+                  **({"skills": skills} if skills else {}))
     install_code_tasks(app, client, record, turn, sandboxing, automated)
 
     @app.exception_handler(sqlite3.Error)

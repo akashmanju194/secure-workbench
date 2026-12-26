@@ -1,0 +1,24 @@
+{
+  "about": "Invented cases for the brief slides skill, run by tests/test_skill_cases.py.",
+  "invented": true,
+  "cases": [
+    {
+      "name": "a short briefing",
+      "notes": "Invented briefing.\nThe demonstration took 17 minutes.\nA second run is pending.",
+      "headings": [
+        "At a glance",
+        "Key points",
+        "For discussion"
+      ],
+      "contains": [
+        "The demonstration took 17 minutes.",
+        "Sources and limits",
+        "Which statements need confirmation?"
+      ],
+      "absent": [
+        "Practice quiz",
+        "Answer key"
+      ]
+    }
+  ]
+}

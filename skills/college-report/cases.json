@@ -1,0 +1,55 @@
+{
+  "about": "Invented cases for the college report skill, run by tests/test_skill_cases.py.",
+  "invented": true,
+  "cases": [
+    {
+      "name": "labelled lab notes",
+      "notes": "Invented lab exercise.\nObjective: Compare two water samples.\nMethod: Read the probe twice.\nFindings: Sample A reached 27 degrees.\nConclusion: Sample A was warmer.",
+      "headings": [
+        "Abstract",
+        "Objective",
+        "Method",
+        "Findings",
+        "Conclusion"
+      ],
+      "sections": {
+        "Objective": "Compare two water samples.",
+        "Method": "Read the probe twice.",
+        "Conclusion": "Sample A was warmer.",
+        "Findings": "Invented lab exercise.\nSample A reached 27 degrees."
+      },
+      "contains": [
+        "Sample A reached 27 degrees.",
+        "Notes supplied for this export.",
+        "No person approved"
+      ],
+      "absent": [
+        "Objective:",
+        "Findings:",
+        "Conclusion:"
+      ]
+    },
+    {
+      "name": "notes without labels leave the gaps to be filled",
+      "notes": "Invented field visit.\nThe pump ran for 40 minutes.",
+      "headings": [
+        "Abstract",
+        "Objective",
+        "Method",
+        "Findings",
+        "Conclusion"
+      ],
+      "contains": [
+        "The pump ran for 40 minutes."
+      ],
+      "absent": [
+        "Practice quiz"
+      ],
+      "sections": {
+        "Objective": "To be filled",
+        "Method": "To be filled",
+        "Conclusion": "To be filled"
+      }
+    }
+  ]
+}
