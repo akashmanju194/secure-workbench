@@ -179,6 +179,24 @@ class NumberCheckTests(unittest.TestCase):
                                                             "shell side hydrotest at 26 bar(g)", "What is the E-310 hydrotest?"))
         self.assertIsNone(self.refused("The E-310 shell side hydrotest is 18.5 bar(g).", "S1", "E-310: shell side hydrotest at 18.5 bar(g)"))
 
+    def test_quote_boundaries_cannot_change_a_measurement(self):
+        for original, quote in [
+                ("Store at -18.5 °C or colder.", "18.5 °C or colder"),
+                ("The vessel reads 15 bar total.", "5 bar total"),
+                ("The pressure is 18.5 bar(g).", "The pressure is 18.5 bar"),
+                ("The interval is 14.5 days.", "The interval is 14")]:
+            with self.subTest(quote):
+                self.assertIsNotNone(self.refused(quote, "S1", quote, passages=[
+                    {"text": original, "id": 1, "start": 0, "name": "invented.txt"}]))
+
+    def test_equal_numbers_cannot_borrow_the_other_items_unit(self):
+        quote = "E-120: 9 months. E-130: 9 weeks."
+        passage = [{"text": quote, "id": 1, "start": 0, "name": "invented.txt"}]
+        for tag in ("E-120", "e-120"):
+            question = f"How long for {tag}?"
+            self.assertIsNotNone(self.refused("Wait 9 weeks.", "S1", quote, question, passage))
+            self.assertIsNone(self.refused("Wait 9 months.", "S1", quote, question, passage))
+
     def test_a_number_written_in_words_must_be_quoted(self):
         self.assertIn("has 6, which is not in its quote", self.refused("E-310 is inspected every six months.", "S1", "Inspect E-310 every 9 months"))
         self.assertIsNone(self.refused("E-310 is inspected every nine months.", "S1", "Inspect E-310 every 9 months"))

@@ -40,7 +40,7 @@ MAX_SENTENCE = 400
 SHORTEST_QUOTE = 8      # Letters. A quote shorter than this proves nothing.
 
 # An equipment tag, such as E-310, PSV-4410 or P-101. The letters say what kind of item it is.
-TAG = re.compile(r"(?<![\w-])([A-Z]{1,5})[-\u2010\u2011\u2013](\d{1,6}[A-Z]?)(?![\w-])")
+TAG = re.compile(r"(?<![\w-])([A-Z]{1,5})[-\u2010\u2011\u2013](\d{1,6}[A-Z]?)(?![\w-])", re.IGNORECASE)
 # "revision 4", "rev. 4" or "rev4" in a question or a file name.
 REVISION = re.compile(r"(?i)(?<![a-z])rev(?:ision)?[\s._-]*(\d+)(?!\d)")
 # The end of a sentence or a line in copied words.
@@ -121,27 +121,45 @@ def parse(text: str) -> Dict[str, Any]:
 
 def tags_in(text: str) -> List[Tuple[str, int, int]]:
     """Every equipment tag in text, as ("E-310", start, end), in the NFKC form of text."""
-    return [(f"{m.group(1)}-{m.group(2)}", m.start(), m.end()) for m in TAG.finditer(unicodedata.normalize("NFKC", text))]
+    return [(f"{m.group(1)}-{m.group(2)}".upper(), m.start(), m.end()) for m in TAG.finditer(unicodedata.normalize("NFKC", text))]
+
+
+def source_unit(text: str, quantity: Dict[str, Any]) -> Optional[str]:
+    """Use the direct unit first, allowing qualifiers as in '4,000 running hours'."""
+    if quantity["unit"]:
+        return quantity["unit"]
+    place = quantity["end"]
+    for _ in range(2):
+        word = UNIT_AFTER_WORDS.match(text, place)
+        if not word:
+            break
+        place = word.end()
+        unit = UNIT.match(text, place)
+        if unit:
+            return unit_name(unit.group(1))
+    return None
 
 
 def units_near(quoted: str) -> Dict[str, set]:
-    """For each number in copied words, the units it stands with: just after it, or after one or two words."""
     text = unicodedata.normalize("NFKC", quoted)
     near: Dict[str, set] = {}
     for quantity in quantities(text):
-        units = near.setdefault(quantity["value"], set())
-        if quantity["unit"]:
-            units.add(quantity["unit"])
-        place = quantity["end"]
-        for _ in range(2):
-            word = UNIT_AFTER_WORDS.match(text, place)
-            if not word:
-                break
-            place = word.end()
-            unit = UNIT.match(text, place)
-            if unit:
-                units.add(unit_name(unit.group(1)))
+        if unit := source_unit(text, quantity):
+            near.setdefault(quantity["value"], set()).add(unit)
     return near
+
+
+def clips_quantity(passage: str, place: Tuple[int, int]) -> bool:
+    """Check boundaries in the full passage before treating a substring as evidence."""
+    start, end = (len(unicodedata.normalize("NFKC", passage[:i])) for i in place)
+    whole = unicodedata.normalize("NFKC", passage)
+    for q in quantities(whole):
+        if q["start"] < start < q["end"] or q["start"] < end < q["end"]:
+            return True
+        unit = UNIT.match(whole, q["end"])
+        if unit and start <= q["start"] and unit.start(1) < end < unit.end(1):
+            return True
+    return False
 
 
 def owner(text: str, place: int, kinds: set) -> Optional[str]:
@@ -182,10 +200,13 @@ def item_problem(n: int, text: str, passage_text: str, place: Tuple[int, int], q
     quoted = unicodedata.normalize("NFKC", passage_text[place[0]:place[1]])
     whole = head + quoted + unicodedata.normalize("NFKC", passage_text[place[1]:])
     tag_places = [(start, end) for _, start, end in tags_in(text)]
+    occurrences = quantities(quoted)
     for quantity in quantities(text):
         if any(start <= quantity["start"] < end for start, end in tag_places):
             continue  # The number of a tag, such as the 310 of E-310.
-        owners = {owner(whole, len(head) + q["start"], kinds) for q in quantities(quoted) if q["value"] == quantity["value"]}
+        owners = {owner(whole, len(head) + q["start"], kinds) for q in occurrences
+                  if q["value"] == quantity["value"]
+                  and (not quantity["unit"] or source_unit(quoted, q) == quantity["unit"])}
         if owners and None not in owners and not owners & items:
             return (f"Sentence {n} gives {quantity['value']} for {', '.join(sorted(items))}, but in the passage "
                     f"{quantity['value']} is given for {', '.join(sorted(owners))}. Quote only the words about the item "
@@ -247,6 +268,9 @@ def check(reply: Dict[str, Any], passages: List[Dict[str, Any]], question: str =
                             if len(plain(quote)) >= SHORTEST_QUOTE else f"Sentence {n}: the quote is missing or too short.")
             continue
         quoted = passage["text"][place[0]:place[1]]
+        if clips_quantity(passage["text"], place):
+            problems.append(f"Sentence {n}: the quote cuts through a number or unit. Include the complete value with its sign and unit.")
+            continue
         missing = [number for number in dict.fromkeys(numbers_in(text)) if number not in numbers_in(quoted)]
         if missing:
             problem = (f"Sentence {n} has {', '.join(missing)}, which is not in its quote. Every number in a sentence "
