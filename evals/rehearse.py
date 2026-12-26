@@ -104,10 +104,13 @@ def rehearse(client, port, folder, result, number, commit):
     blocked = client.post("/api/sandbox/challenge").raise_for_status().json()["results"]
     require(len(blocked) >= 22 and all(r["blocked"] is True for r in blocked), "Check live sandbox results.")
     stage("blocked", len(blocked))
-    chat = client.post("/api/chat", json={"message": "Which colour is the invented sample named Blue? Reply in one word."}).raise_for_status()
+    prompt = ("Invented lab record. Sample A is blue. Sample B is green. "
+              "What colour is sample A? Reply with the colour only.")
+    chat = client.post("/api/chat", json={"message": prompt}).raise_for_status()
     reply = json.loads(chat.text.splitlines()[-1])["step"]
     require(reply["state"] == "done" and "blue" in reply["result"].casefold() and
-            not reply["details"].get("cut_off"), "Check the ordinary chat response.")
+            "green" not in reply["result"].casefold() and
+            not reply["details"].get("cut_off"), f"Unexpected chat response: {reply['result'][:120]}")
     stage("chat", {"model": reply["model_id"], "text": reply["result"]})
     summary = client.post("/api/chat", json={"message": NOTES, "task": "summary"}).raise_for_status()
     step = json.loads(summary.text.splitlines()[-1])["step"]
