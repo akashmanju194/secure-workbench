@@ -5,8 +5,14 @@
    name one passage and copy words from it that show the sentence is true. If the passages do not hold
    the answer, it must say so.
 3. Check: ordinary code checks every sentence. The passage must exist, the copied words must be in it,
-   and every number in the sentence must be in the copied words. A reply that fails goes back at most
-   twice. After that no answer is shown, only the passages, for a person to read.
+   and every number in the sentence, in digits or in words and with its sign, must be in the copied words,
+   with the same unit where the sentence gives one. A number must belong to the same equipment tag in the
+   copied words as in the sentence, a sentence may name no other tag of the kind the question names, and a
+   passage from another revision than the one the question names is refused. A reply that fails goes back
+   at most twice. After that no answer is shown, only the passages, for a person to read.
+
+   These checks catch a wrong number, unit, sign, tag or revision. They do not prove that a sentence means
+   what its copied words mean.
 
 Text inside a passage is data. The model that answers can use no tool, so a passage cannot make the app
 do anything. A passage that looks like an instruction is marked on the answer, and the copied words
@@ -14,12 +20,14 @@ still have to be in the document.
 """
 
 import json
+import re
 import threading
-from typing import Any, Callable, Dict, List, Optional
+import unicodedata
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from server.chat import Busy
 from server.jobs import JobRecord, NotFound
-from server.library import QUERY_TASK, Library, locate, numbers_in, plain
+from server.library import QUERY_TASK, UNIT, Library, locate, numbers_in, plain, quantities, unit_name
 from server.ollama import OllamaClient, OllamaError
 from server.readings import instructions_in
 from server.router import NoModel, choose
@@ -30,6 +38,15 @@ MAX_QUESTION = 1000
 MAX_SENTENCES = 6
 MAX_SENTENCE = 400
 SHORTEST_QUOTE = 8      # Letters. A quote shorter than this proves nothing.
+
+# An equipment tag, such as E-310, PSV-4410 or P-101. The letters say what kind of item it is.
+TAG = re.compile(r"(?<![\w-])([A-Z]{1,5})[-\u2010\u2011\u2013](\d{1,6}[A-Z]?)(?![\w-])")
+# "revision 4", "rev. 4" or "rev4" in a question or a file name.
+REVISION = re.compile(r"(?i)(?<![a-z])rev(?:ision)?[\s._-]*(\d+)(?!\d)")
+# The end of a sentence or a line in copied words.
+SENTENCE_END = re.compile(r"[.;!?](?=\s)|\n")
+# Up to two words may stand between a number and its unit in the copied words, as in "4,000 running hours".
+UNIT_AFTER_WORDS = re.compile(r"\s+[^\W\d_]+")
 
 NOT_FOUND = "The answer was not found in the imported documents."
 NO_DOCUMENTS = "No documents are imported yet, so there is nothing to search. Import a PDF or a text file first."
@@ -58,7 +75,7 @@ Rules:
 - Give only what answers the question. Do not add other values, such as one from an earlier revision or for another item, unless the question asks for them.
 - If the passages do not contain the answer, reply {"found": false, "sentences": []}.
 - If they do, reply {"found": true, "sentences": [...]} with one to four short sentences that answer the question.
-- For each sentence give "source", the passage it comes from (S1, S2 and so on), and "quote": words copied exactly, character for character, from that passage, that show the sentence is true. The quote must contain every number that is in your sentence.
+- For each sentence give "source", the passage it comes from (S1, S2 and so on), and "quote": words copied exactly, character for character, from that passage, that show the sentence is true. The quote must contain every number that is in your sentence, with its unit. Write each number and unit as the passage writes them.
 - Reply with JSON only."""
 
 
@@ -102,8 +119,107 @@ def parse(text: str) -> Dict[str, Any]:
     return reply
 
 
-def check(reply: Dict[str, Any], passages: List[Dict[str, Any]]) -> Dict[str, Any]:
-    """Checks every sentence against its passage. Returns {"problems", "sentences"}, the sentences with their place."""
+def tags_in(text: str) -> List[Tuple[str, int, int]]:
+    """Every equipment tag in text, as ("E-310", start, end), in the NFKC form of text."""
+    return [(f"{m.group(1)}-{m.group(2)}", m.start(), m.end()) for m in TAG.finditer(unicodedata.normalize("NFKC", text))]
+
+
+def units_near(quoted: str) -> Dict[str, set]:
+    """For each number in copied words, the units it stands with: just after it, or after one or two words."""
+    text = unicodedata.normalize("NFKC", quoted)
+    near: Dict[str, set] = {}
+    for quantity in quantities(text):
+        units = near.setdefault(quantity["value"], set())
+        if quantity["unit"]:
+            units.add(quantity["unit"])
+        place = quantity["end"]
+        for _ in range(2):
+            word = UNIT_AFTER_WORDS.match(text, place)
+            if not word:
+                break
+            place = word.end()
+            unit = UNIT.match(text, place)
+            if unit:
+                units.add(unit_name(unit.group(1)))
+    return near
+
+
+def owner(text: str, place: int, kinds: set) -> Optional[str]:
+    """The tag that a number at place in a passage's text belongs to, or None.
+
+    A tag of these kinds in the same sentence or line: the last one before the number, or else the first one after
+    it. If there is none there, the last such tag before that sentence or line, as in a register that puts the tag
+    on one line and its values on the lines below.
+    """
+    tags = [t for t in tags_in(text) if t[0].split("-")[0] in kinds]
+    begins = max([m.end() for m in SENTENCE_END.finditer(text, 0, place)], default=0)
+    ending = SENTENCE_END.search(text, place)
+    ends = ending.start() if ending else len(text)
+    before = [t for t in tags if begins <= t[1] and t[2] <= place]
+    after = [t for t in tags if place <= t[1] < ends]
+    earlier = [t for t in tags if t[2] <= begins]
+    for found in (before[-1:], after[:1], earlier[-1:]):
+        if found:
+            return found[0][0]
+    return None
+
+
+def item_problem(n: int, text: str, passage_text: str, place: Tuple[int, int], question: str) -> Optional[str]:
+    """Why a sentence's numbers do not belong to the item it, or the question, names, or None. See check()."""
+    asked = {t[0] for t in tags_in(question)}
+    named = {t[0] for t in tags_in(text)}
+    kinds = {tag.split("-")[0] for tag in asked}
+    others = sorted(tag for tag in named - asked if tag.split("-")[0] in kinds)
+    if others:
+        return (f"Sentence {n} gives {', '.join(others)}, but the question asks about {', '.join(sorted(asked))}. "
+                "Answer only about what the question names. If the passages give the value only for another item, "
+                'reply {"found": false, "sentences": []}.')
+    items = named | asked
+    if not items:
+        return None
+    kinds |= {tag.split("-")[0] for tag in named}
+    head = unicodedata.normalize("NFKC", passage_text[:place[0]])
+    quoted = unicodedata.normalize("NFKC", passage_text[place[0]:place[1]])
+    whole = head + quoted + unicodedata.normalize("NFKC", passage_text[place[1]:])
+    tag_places = [(start, end) for _, start, end in tags_in(text)]
+    for quantity in quantities(text):
+        if any(start <= quantity["start"] < end for start, end in tag_places):
+            continue  # The number of a tag, such as the 310 of E-310.
+        owners = {owner(whole, len(head) + q["start"], kinds) for q in quantities(quoted) if q["value"] == quantity["value"]}
+        if owners and None not in owners and not owners & items:
+            return (f"Sentence {n} gives {quantity['value']} for {', '.join(sorted(items))}, but in the passage "
+                    f"{quantity['value']} is given for {', '.join(sorted(owners))}. Quote only the words about the item "
+                    "in your sentence, in one sentence or line where you can.")
+    return None
+
+
+def revision_problem(n: int, passage: Dict[str, Any], text: str, quoted: str, question: str) -> Optional[str]:
+    """Why a sentence answers from another revision than the one the question names, or None: the passage's
+    file is another revision, or its copied words give only another revision's value."""
+    asked = {str(int(r)) for r in REVISION.findall(question)}
+    if not asked:
+        return None
+    its = {str(int(r)) for r in REVISION.findall(passage["name"])}
+    if its and not asked & its:
+        return (f"Sentence {n} cites {passage['name']}, which is revision {', '.join(sorted(its))}, but the question "
+                f"asks about revision {', '.join(sorted(asked))}. Use a passage from that revision, or reply "
+                '{"found": false, "sentences": []}.')
+    said = {str(int(r)) for r in REVISION.findall(quoted + " " + text)}
+    if said and not asked & said:
+        return (f"Sentence {n} gives what revision {', '.join(sorted(said))} says, but the question asks about revision "
+                f"{', '.join(sorted(asked))}. Answer from that revision, or reply " + '{"found": false, "sentences": []}.')
+    return None
+
+
+def check(reply: Dict[str, Any], passages: List[Dict[str, Any]], question: str = "") -> Dict[str, Any]:
+    """Checks every sentence against its passage. Returns {"problems", "sentences"}, the sentences with their place.
+
+    Every number in a sentence, in digits or in words and with its sign, must be in the copied words; a number
+    with a unit just after it must stand there with the same unit. Where the sentence or the question names an
+    equipment tag, each number must belong to one of those tags in the copied words, so a quote that runs from
+    one item into the next proves nothing about the second. A sentence may name no other tag of the kind the
+    question names, and if the question names a revision, the passage's file must not be another revision.
+    """
     problems: List[str] = []
     sentences: List[Dict[str, Any]] = []
     if not reply["found"]:
@@ -134,14 +250,32 @@ def check(reply: Dict[str, Any], passages: List[Dict[str, Any]]) -> Dict[str, An
         missing = [number for number in dict.fromkeys(numbers_in(text)) if number not in numbers_in(quoted)]
         if missing:
             problem = (f"Sentence {n} has {', '.join(missing)}, which is not in its quote. Every number in a sentence "
-                       "must be in its quote, copied from the passage.")
-            # A number from the passage's label, such as "rev4" in a file name, cannot be quoted, so sending the
-            # reply back with the rule alone gets the same sentence again. The check itself stays the same.
-            if all(number in numbers_in(label(passage)) for number in missing):
-                problem += (f" {', '.join(missing)} is in the document name, section or page of {source.upper()}, not in "
-                            "its text. Leave the document, revision, section and page out of the sentence: the app shows "
-                            "them with the reference.")
+                       "must be in its quote, copied from the passage, written as the passage writes it.")
+            # A number from the passage's file name, such as "rev4", cannot be quoted, so sending the reply back with
+            # the rule alone gets the same sentence again. Only the file name counts here: a number in the section
+            # or page, such as the 4 of "4 Test pressures" in revision 3, may be the model mixing up revisions.
+            if all(number in numbers_in(passage["name"]) for number in missing):
+                problem += (f" {', '.join(missing)} is in the file name of {source.upper()}, {passage['name']}, not in "
+                            "its text. If the question names a different document or revision than this passage's, "
+                            'reply {"found": false, "sentences": []}. Otherwise leave the document and revision out '
+                            "of the sentence: the app shows them with the reference.")
             problems.append(problem)
+            continue
+        near = units_near(quoted)
+        wrong_unit = [q for q in quantities(text) if q["unit"] and q["unit"] not in near.get(q["value"], set())]
+        if wrong_unit:
+            q = wrong_unit[0]
+            there = ", ".join(sorted(near.get(q["value"], set()))) or "no unit"
+            problems.append(f"Sentence {n} gives {q['value']} in {q['unit']}, but its quote gives {q['value']} with "
+                            f"{there}. Give each number with the unit the passage gives it, and quote them together.")
+            continue
+        for problem in (item_problem(n, text, passage["text"], place, question), revision_problem(n, passage, text, quoted, question)):
+            if problem:
+                problems.append(problem)
+                break
+        else:
+            problem = None
+        if problem:
             continue
         # Places on the page, which is what a reference opens.
         sentences.append({"text": text, "source": source.upper(), "passage_id": passage["id"], "quote": quoted,
@@ -288,7 +422,7 @@ class Questions:
                     return
                 try:
                     reply = parse(text)
-                    checked = check(reply, passages)
+                    checked = check(reply, passages, question)
                 except ValueError as problem:
                     reply, checked = None, {"problems": [str(problem)], "sentences": []}
                 problems = checked["problems"]
@@ -348,7 +482,8 @@ class Questions:
         for passage in now["passages"]:
             if instructions_in(passage["text"]):
                 now["warnings"].append(f"{passage['name']}, page {passage['page']} holds text that looks like an instruction "
-                                       "to the app. It was given to the model as data, not as an instruction, and nothing was done because of it.")
+                                       "to the app. It was given to the model as data, not as an instruction. The app took "
+                                       "no action because of it; the answer may still be affected.")
         if busy:
             now["outcome"] = "working"
         now["steps"] = [{"name": s["name"], "state": s["state"], "started": s["started"], "finished": s["finished"],

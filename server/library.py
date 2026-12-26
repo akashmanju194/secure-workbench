@@ -90,7 +90,29 @@ HEADING = re.compile(
     r"(?i:section|chapter|part|appendix|annex|schedule)\s+[\w.]+\b.*"  # Section 4, Appendix B
     r"|\d{1,2}(?:\.\d{1,2}){0,3}\.?\s+[A-Z][^\n]*"                    # 3 Inspection intervals, 4.2 Casing bolts
     r"|#{1,6}\s+\S.*")                                                  # A Markdown heading
-NUMBER = re.compile(r"\d+(?:[.,]\d+)*")
+# A minus sign counts only where it is not joined to a word, so the 310 of "E-310" is not -310.
+NUMBER = re.compile(r"(?:(?<![\w)\]])[-\u2212])?\d+(?:[.,]\d+)*")
+NUMBER_WORDS = {
+    "zero": 0, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9,
+    "ten": 10, "eleven": 11, "twelve": 12, "thirteen": 13, "fourteen": 14, "fifteen": 15, "sixteen": 16,
+    "seventeen": 17, "eighteen": 18, "nineteen": 19, "twenty": 20, "thirty": 30, "forty": 40, "fifty": 50,
+    "sixty": 60, "seventy": 70, "eighty": 80, "ninety": 90}
+SCALE_WORDS = {"hundred": 100, "thousand": 1000, "million": 1000000, "dozen": 12}
+ALONE_WORDS = {"half": 0.5, "twice": 2}
+_WORD = "|".join(sorted([*NUMBER_WORDS, *SCALE_WORDS], key=len, reverse=True))
+NUMBER_PHRASE = re.compile(rf"(?i)\b(?:{_WORD})(?:[ \t-]+(?:{_WORD}))*\b|\b(?:{'|'.join(ALONE_WORDS)})\b")
+# Units a number is given in. A number in a sentence that is followed by one of these must stand with the same
+# unit in the copied words. Short words that are often not units, such as "in", "a" or "s", are left out.
+UNIT = re.compile(
+    r"\s*(bar\s?\(\s?g\s?\)|barg|bar\s?\(\s?a\s?\)|bara|bar|psig|psia|psi|kpa|mpa|pa|"
+    r"[u\u00b5\u03bc]s/cm|ms/cm|ppm|ppb|%|percent|per\s?cent|"
+    r"\u00b0\s?[cf]|deg(?:ree)?s?\s?[cf]\b|degrees?|mm|cm|km|m|inch(?:es)?|ft|feet|nm|n\u00b7m|kg|tonnes?|"
+    r"litres?|liters?|ml|m3|m\u00b3|rpm|kw|mw|kv|hz|"
+    r"seconds?|secs?|minutes?|mins?|hours?|hrs?|h|days?|weeks?|months?|years?|yrs?|shifts?|cycles?)(?![\w/])",
+    re.IGNORECASE)
+UNIT_NAMES = {"barg": "bar(g)", "bara": "bar(a)", "percent": "%", "percent_": "%", "sec": "second", "min": "minute",
+              "hr": "hour", "h": "hour", "yr": "year", "inche": "inch", "feet": "ft", "liter": "litre", "tonne": "tonne",
+              "m\u00b3": "m3", "n\u00b7m": "nm"}
 
 
 class BadDocument(Exception):
@@ -274,14 +296,65 @@ def locate(quote: str, text: str) -> Optional[Tuple[int, int]]:
     return places[found], places[found + len(wanted) - 1] + 1
 
 
-def numbers_in(text: str) -> List[str]:
-    """Every number, written plainly: "4,000" and "4000" are the same, "0.50" and "0.5" too."""
+def _number(value: float) -> str:
+    text = f"{value:.10f}".rstrip("0").rstrip(".")
+    return "0" if text in ("-0", "") else text
+
+
+def _spoken(words: str) -> str:
+    """A number written in words, such as "six", "twenty-four" or "two hundred", as digits."""
+    parts = [w for w in re.split(r"[\s-]+", words.lower()) if w]
+    if len(parts) == 1 and parts[0] in ALONE_WORDS:
+        return _number(ALONE_WORDS[parts[0]])
+    total, current = 0, 0
+    for word in parts:
+        if word in NUMBER_WORDS:
+            current += NUMBER_WORDS[word]
+        elif word in ("hundred", "dozen"):
+            current = (current or 1) * SCALE_WORDS[word]
+        else:
+            total, current = total + (current or 1) * SCALE_WORDS[word], 0
+    return _number(total + current)
+
+
+def quantities(text: str) -> List[Dict[str, Any]]:
+    """Every number in text, in digits or in words, with its sign, the unit just after it if any, and its place.
+
+    Places are in the NFKC form of text. "4,000" and "4000" are the same, "0.50" and "0.5" too, and "six" is 6.
+    """
+    text = unicodedata.normalize("NFKC", text)
     found = []
-    for match in NUMBER.finditer(unicodedata.normalize("NFKC", text)):
-        whole, _, part = match.group().replace(",", "").partition(".")
+    for match in NUMBER.finditer(text):
+        raw = match.group().replace("\u2212", "-").replace(",", "")
+        sign = "-" if raw.startswith("-") else ""
+        whole, _, part = raw.lstrip("-").partition(".")
         part = part.rstrip("0")
-        found.append(str(int(whole)) + (f".{part}" if part else ""))
+        value = str(int(whole)) + (f".{part}" if part else "")
+        found.append({"value": ("" if value == "0" else sign) + value, "start": match.start(), "end": match.end()})
+    for match in NUMBER_PHRASE.finditer(text):
+        found.append({"value": _spoken(match.group()), "start": match.start(), "end": match.end()})
+    found.sort(key=lambda q: q["start"])
+    for quantity in found:
+        unit = UNIT.match(text, quantity["end"])
+        quantity["unit"] = unit_name(unit.group(1)) if unit else None
     return found
+
+
+def unit_name(unit: str) -> str:
+    """One spelling for each unit: "months" and "month", "bar (g)" and "barg", "%" and "percent"."""
+    name = re.sub(r"\s+", "", unit.lower()).replace("\u00b5", "u").replace("\u03bc", "u")
+    if name.startswith("deg") and name[-1] in "cf" and name not in ("degree", "degrees"):
+        name = "\u00b0" + name[-1]
+    if len(name) > 3 and name.endswith("s") and not name.endswith("/cm"):
+        name = name[:-1]
+    elif name in ("hrs", "mins", "secs", "yrs"):
+        name = name[:-1]
+    return UNIT_NAMES.get(name, UNIT_NAMES.get(name + "_", name))
+
+
+def numbers_in(text: str) -> List[str]:
+    """Every number, written plainly, with its sign: "4,000" and "4000" are the same, "0.50" and "0.5", "six" and "6"."""
+    return [quantity["value"] for quantity in quantities(text)]
 
 
 # Numbers for search by meaning
