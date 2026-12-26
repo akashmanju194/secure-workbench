@@ -74,7 +74,7 @@ function notes(step) {
   if (step.details.cut_off) add('This reply reached its length limit, so the end is missing.', 'warn');
   if (step.details.left_out) add(`The oldest part of this chat did not fit, so the model did not see it (questions with their replies: ${step.details.left_out}).`, 'warn');
   if (step.result) add(step.details.task === 'summary'
-    ? 'Unverified summary of the supplied text. Check against the original.' : UNVERIFIED);
+    ? 'Unverified summary. Check against the original. Later chat messages exclude both the pasted text and this summary.' : UNVERIFIED);
   add(`Model: ${step.model_name}. ${step.model_reason}`);
   const stats = step.details.stats;
   if (stats && stats.eval_duration) {

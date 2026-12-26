@@ -34,7 +34,10 @@ class Busy(Exception):
 
 def history(steps: List[Dict[str, Any]], message: str) -> Dict[str, Any]:
     """The newest earlier messages that fit, and how many were left out."""
-    past = [s for s in steps if s["state"] in ("done", "stopped") and s["result"]]
+    # Summary inputs are untrusted source material. Neither the notes nor their
+    # model-generated summaries belong in the user's later chat instructions.
+    past = [s for s in steps if s["details"].get("task", "chat") == "chat"
+            and s["state"] in ("done", "stopped") and s["result"]]
     answers = [s["result"] + (NOT_COMPLETE if s["state"] == "stopped" or s["details"].get("cut_off") else "")
                for s in past]
     sizes = [len(s["input"]) + len(answer) for s, answer in zip(past, answers)] + [len(message)]
