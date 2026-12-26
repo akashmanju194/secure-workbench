@@ -138,16 +138,14 @@ Turn **Wi-Fi on**. Say: "Now the Mac can reach the internet. The app still canno
   of ten scored 9 of 10, the first 4 of 10. Two handwritten values were misread across the development sheets,
   both flagged. See the README.
 - Ask documents: the development questions scored 10 of 10 again on 26 December 2026 after the stricter number
-  check. The held-out set's first run was 9 of 10; it has since been used to change the app, so it is no longer
-  unseen. See [DOCUMENT_REVIEW.md](DOCUMENT_REVIEW.md).
+  check. The second set scored 9 of 10 unseen and 10 of 10 after fixes on the same questions. See [DOCUMENT_REVIEW.md](DOCUMENT_REVIEW.md).
 - Code and test: the ten invented tasks passed on the first attempt. That covers those tasks only.
 - The network observer is experimental. See [NETWORK_MEASUREMENT.md](NETWORK_MEASUREMENT.md).
 
 ## Known limits to say out loud
 
 - The calculation method has not been reviewed by a qualified engineer. This is a student demonstration.
-- The checks prove that numbers, units and references match their sources, not that a sentence means what its
-  source means. A person reads before approving.
+- The app checks recognised quantities and references. It can miss changes in meaning. A person reads before approving.
 - The sandbox is macOS's `sandbox-exec`, which Apple marks as deprecated. The model server can reach any port on
   this computer. The browser is not in the sandbox.
 - Everything was tested on one Mac with invented files, not real company documents.

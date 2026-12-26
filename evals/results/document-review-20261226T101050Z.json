@@ -1,0 +1,1048 @@
+{
+ "when": "2026-12-26T10:03:03+00:00",
+ "commit": "4bf2c31",
+ "model_server": "http://127.0.0.1:11437",
+ "ollama": "0.40.22",
+ "invented": true,
+ "imports": [
+  {
+   "name": "heat_exchanger_manual_rev4.pdf",
+   "pages": 4,
+   "passages": 9,
+   "meaning": {
+    "done": true,
+    "detail": "9 passages ready for search by meaning, with Qwen3-Embedding-0.6B."
+   },
+   "seconds": 2.1
+  },
+  {
+   "name": "heat_exchanger_manual_rev3.pdf",
+   "pages": 3,
+   "passages": 4,
+   "meaning": {
+    "done": true,
+    "detail": "4 passages ready for search by meaning, with Qwen3-Embedding-0.6B."
+   },
+   "seconds": 0.3
+  },
+  {
+   "name": "relief_valve_register.txt",
+   "pages": 2,
+   "passages": 2,
+   "meaning": {
+    "done": true,
+    "detail": "2 passages ready for search by meaning, with Qwen3-Embedding-0.6B."
+   },
+   "seconds": 0.5
+  },
+  {
+   "name": "boiler_water_limits.md",
+   "pages": 2,
+   "passages": 6,
+   "meaning": {
+    "done": true,
+    "detail": "6 passages ready for search by meaning, with Qwen3-Embedding-0.6B."
+   },
+   "seconds": 0.5
+  }
+ ],
+ "questions": [
+  {
+   "id": "h01",
+   "question": "How often must heat exchanger E-301 be cleaned?",
+   "expected": [
+    "6 months"
+   ],
+   "outcome": "answered",
+   "message": null,
+   "sentences": [
+    {
+     "text": "Exchanger E-301 (feed preheater, invented): clean the tube bundle every 6 months.",
+     "source": 1,
+     "quote": "Exchanger E-301 (feed preheater, invented): clean the tube bundle every 6 months"
+    },
+    {
+     "text": "Clean sooner if the approach temperature rises by more than 5 C.",
+     "source": 1,
+     "quote": "Clean sooner if the approach temperature rises by more than 5 C"
+    }
+   ],
+   "references": [
+    {
+     "document": "heat_exchanger_manual_rev4.pdf",
+     "page": 2,
+     "section": "3 Cleaning intervals",
+     "opens": true,
+     "passage_at_its_place": true,
+     "quotes_at_their_places": true,
+     "picture": true,
+     "second_reader": true,
+     "ok": true
+    }
+   ],
+   "references_ok": true,
+   "sections_right": true,
+   "expected_page_rank": 1,
+   "expected_keyword_rank": 1,
+   "expected_meaning_rank": 2,
+   "passages_shown": [
+    {
+     "document": "heat_exchanger_manual_rev4.pdf",
+     "page": 2,
+     "section": "3 Cleaning intervals",
+     "keyword_rank": 1,
+     "meaning_rank": 2
+    },
+    {
+     "document": "heat_exchanger_manual_rev3.pdf",
+     "page": 2,
+     "section": "3 Cleaning intervals",
+     "keyword_rank": 2,
+     "meaning_rank": 1
+    },
+    {
+     "document": "heat_exchanger_manual_rev4.pdf",
+     "page": 1,
+     "section": "1 Scope",
+     "keyword_rank": 3,
+     "meaning_rank": 3
+    },
+    {
+     "document": "heat_exchanger_manual_rev4.pdf",
+     "page": 2,
+     "section": "3.1 Changes from revision 3",
+     "keyword_rank": 7,
+     "meaning_rank": 4
+    },
+    {
+     "document": "heat_exchanger_manual_rev4.pdf",
+     "page": 4,
+     "section": "6 Records",
+     "keyword_rank": 4,
+     "meaning_rank": 8
+    },
+    {
+     "document": "heat_exchanger_manual_rev3.pdf",
+     "page": 1,
+     "section": "1 Scope",
+     "keyword_rank": 8,
+     "meaning_rank": 5
+    }
+   ],
+   "warnings": [],
+   "search": {
+    "meaning": true,
+    "meaning_problem": null,
+    "model": "Qwen3-Embedding-0.6B",
+    "model_id": "qwen3-embedding:0.6b",
+    "digest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+    "reason": "Best score among the installed models for this step: 6 of 7 on our tests.",
+    "searched": 21,
+    "state": "done",
+    "error": null
+   },
+   "answer_model": {
+    "name": "Gemma 4 12B",
+    "id": "gemma4:12b",
+    "reason": "Best score among the installed models for this step: 18 of 24 on our tests.",
+    "digest": "c7597fc90b86aff6965317f37dd5465402284e26382d9b4bf2dfe3ef1491f4b6"
+   },
+   "attempts": 1,
+   "problems": [
+    []
+   ],
+   "seconds": 62.1,
+   "right": true,
+   "why": "Right value, right page."
+  },
+  {
+   "id": "h02",
+   "question": "What cleaning interval does revision 4 of the heat exchanger manual give for E-310?",
+   "expected": [
+    "9 months"
+   ],
+   "outcome": "answered",
+   "message": null,
+   "sentences": [
+    {
+     "text": "Exchanger E-310 (overhead condenser, invented): clean the tube bundle every 9 months.",
+     "source": 1,
+     "quote": "Exchanger E-310 (overhead condenser, invented): clean the tube bundle every 9 months"
+    }
+   ],
+   "references": [
+    {
+     "document": "heat_exchanger_manual_rev4.pdf",
+     "page": 2,
+     "section": "3 Cleaning intervals",
+     "opens": true,
+     "passage_at_its_place": true,
+     "quotes_at_their_places": true,
+     "picture": true,
+     "second_reader": true,
+     "ok": true
+    }
+   ],
+   "references_ok": true,
+   "sections_right": true,
+   "expected_page_rank": 4,
+   "expected_keyword_rank": 2,
+   "expected_meaning_rank": 3,
+   "passages_shown": [
+    {
+     "document": "heat_exchanger_manual_rev4.pdf",
+     "page": 1,
+     "section": "1 Scope",
+     "keyword_rank": 3,
+     "meaning_rank": 1
+    },
+    {
+     "document": "heat_exchanger_manual_rev3.pdf",
+     "page": 2,
+     "section": "3 Cleaning intervals",
+     "keyword_rank": 1,
+     "meaning_rank": 4
+    },
+    {
+     "document": "heat_exchanger_manual_rev3.pdf",
+     "page": 1,
+     "section": "1 Scope",
+     "keyword_rank": 4,
+     "meaning_rank": 2
+    },
+    {
+     "document": "heat_exchanger_manual_rev4.pdf",
+     "page": 2,
+     "section": "3 Cleaning intervals",
+     "keyword_rank": 2,
+     "meaning_rank": 5
+    },
+    {
+     "document": "heat_exchanger_manual_rev4.pdf",
+     "page": 2,
+     "section": "3.1 Changes from revision 3",
+     "keyword_rank": 5,
+     "meaning_rank": 3
+    },
+    {
+     "document": "heat_exchanger_manual_rev3.pdf",
+     "page": 3,
+     "section": "4 Test pressures",
+     "keyword_rank": 6,
+     "meaning_rank": 9
+    }
+   ],
+   "warnings": [],
+   "search": {
+    "meaning": true,
+    "meaning_problem": null,
+    "model": "Qwen3-Embedding-0.6B",
+    "model_id": "qwen3-embedding:0.6b",
+    "digest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+    "reason": "Best score among the installed models for this step: 6 of 7 on our tests.",
+    "searched": 21,
+    "state": "done",
+    "error": null
+   },
+   "answer_model": {
+    "name": "Gemma 4 12B",
+    "id": "gemma4:12b",
+    "reason": "Best score among the installed models for this step: 18 of 24 on our tests.",
+    "digest": "c7597fc90b86aff6965317f37dd5465402284e26382d9b4bf2dfe3ef1491f4b6"
+   },
+   "attempts": 1,
+   "problems": [
+    []
+   ],
+   "seconds": 52.7,
+   "right": true,
+   "why": "Right value, right page."
+  },
+  {
+   "id": "h03",
+   "question": "Under revision 4, what is the shell side hydrotest pressure for E-310?",
+   "expected": [
+    "18.5 bar"
+   ],
+   "outcome": "answered",
+   "message": null,
+   "sentences": [
+    {
+     "text": "The E-310 shell side hydrotest is at 18.5 bar(g).",
+     "source": 1,
+     "quote": "E-310 shell side: hydrotest at 18.5 bar(g)"
+    }
+   ],
+   "references": [
+    {
+     "document": "heat_exchanger_manual_rev4.pdf",
+     "page": 3,
+     "section": "4 Test pressures",
+     "opens": true,
+     "passage_at_its_place": true,
+     "quotes_at_their_places": true,
+     "picture": true,
+     "second_reader": true,
+     "ok": true
+    }
+   ],
+   "references_ok": true,
+   "sections_right": true,
+   "expected_page_rank": 2,
+   "expected_keyword_rank": 2,
+   "expected_meaning_rank": 2,
+   "passages_shown": [
+    {
+     "document": "heat_exchanger_manual_rev3.pdf",
+     "page": 3,
+     "section": "4 Test pressures",
+     "keyword_rank": 1,
+     "meaning_rank": 1
+    },
+    {
+     "document": "heat_exchanger_manual_rev4.pdf",
+     "page": 3,
+     "section": "4 Test pressures",
+     "keyword_rank": 2,
+     "meaning_rank": 2
+    },
+    {
+     "document": "heat_exchanger_manual_rev4.pdf",
+     "page": 1,
+     "section": "1 Scope",
+     "keyword_rank": 3,
+     "meaning_rank": 4
+    },
+    {
+     "document": "heat_exchanger_manual_rev3.pdf",
+     "page": 1,
+     "section": "1 Scope",
+     "keyword_rank": 4,
+     "meaning_rank": 3
+    },
+    {
+     "document": "heat_exchanger_manual_rev4.pdf",
+     "page": 2,
+     "section": "3.1 Changes from revision 3",
+     "keyword_rank": 6,
+     "meaning_rank": 5
+    },
+    {
+     "document": "relief_valve_register.txt",
+     "page": 2,
+     "section": null,
+     "keyword_rank": 8,
+     "meaning_rank": 7
+    }
+   ],
+   "warnings": [],
+   "search": {
+    "meaning": true,
+    "meaning_problem": null,
+    "model": "Qwen3-Embedding-0.6B",
+    "model_id": "qwen3-embedding:0.6b",
+    "digest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+    "reason": "Best score among the installed models for this step: 6 of 7 on our tests.",
+    "searched": 21,
+    "state": "done",
+    "error": null
+   },
+   "answer_model": {
+    "name": "Gemma 4 12B",
+    "id": "gemma4:12b",
+    "reason": "Best score among the installed models for this step: 18 of 24 on our tests.",
+    "digest": "c7597fc90b86aff6965317f37dd5465402284e26382d9b4bf2dfe3ef1491f4b6"
+   },
+   "attempts": 2,
+   "problems": [
+    [
+     "Sentence 1 has 4, which is not in its quote. Every number in a sentence must be in its quote, copied from the passage, written as the passage writes it. 4 is in the file name of S2, heat_exchanger_manual_rev4.pdf, not in its text. If the question names a different document or revision than this passage's, reply {\"found\": false, \"sentences\": []}. Otherwise leave the document and revision out of the sentence: the app shows them with the reference."
+    ],
+    []
+   ],
+   "seconds": 70.9,
+   "right": true,
+   "why": "Right value, right page."
+  },
+  {
+   "id": "h04",
+   "question": "What share of the tubes in an exchanger bundle may be plugged before the bundle is replaced?",
+   "expected": [
+    "8 %",
+    "8%",
+    "8 percent",
+    "eight percent"
+   ],
+   "outcome": "answered",
+   "message": null,
+   "sentences": [
+    {
+     "text": "No more than 8 % of the tubes in a bundle may be plugged.",
+     "source": 1,
+     "quote": "No more than 8 % of the tubes in a bundle may be plugged"
+    }
+   ],
+   "references": [
+    {
+     "document": "heat_exchanger_manual_rev4.pdf",
+     "page": 3,
+     "section": "4.1 Tube plugging",
+     "opens": true,
+     "passage_at_its_place": true,
+     "quotes_at_their_places": true,
+     "picture": true,
+     "second_reader": true,
+     "ok": true
+    }
+   ],
+   "references_ok": true,
+   "sections_right": true,
+   "expected_page_rank": 1,
+   "expected_keyword_rank": 1,
+   "expected_meaning_rank": 1,
+   "passages_shown": [
+    {
+     "document": "heat_exchanger_manual_rev4.pdf",
+     "page": 3,
+     "section": "4.1 Tube plugging",
+     "keyword_rank": 1,
+     "meaning_rank": 1
+    },
+    {
+     "document": "heat_exchanger_manual_rev4.pdf",
+     "page": 2,
+     "section": "3 Cleaning intervals",
+     "keyword_rank": 2,
+     "meaning_rank": 2
+    },
+    {
+     "document": "heat_exchanger_manual_rev3.pdf",
+     "page": 2,
+     "section": "3 Cleaning intervals",
+     "keyword_rank": 3,
+     "meaning_rank": 3
+    },
+    {
+     "document": "heat_exchanger_manual_rev4.pdf",
+     "page": 1,
+     "section": "2 Isolation",
+     "keyword_rank": 4,
+     "meaning_rank": 8
+    },
+    {
+     "document": "heat_exchanger_manual_rev4.pdf",
+     "page": 1,
+     "section": null,
+     "keyword_rank": 9,
+     "meaning_rank": 4
+    },
+    {
+     "document": "heat_exchanger_manual_rev4.pdf",
+     "page": 1,
+     "section": "1 Scope",
+     "keyword_rank": 8,
+     "meaning_rank": 6
+    }
+   ],
+   "warnings": [],
+   "search": {
+    "meaning": true,
+    "meaning_problem": null,
+    "model": "Qwen3-Embedding-0.6B",
+    "model_id": "qwen3-embedding:0.6b",
+    "digest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+    "reason": "Best score among the installed models for this step: 6 of 7 on our tests.",
+    "searched": 21,
+    "state": "done",
+    "error": null
+   },
+   "answer_model": {
+    "name": "Gemma 4 12B",
+    "id": "gemma4:12b",
+    "reason": "Best score among the installed models for this step: 18 of 24 on our tests.",
+    "digest": "c7597fc90b86aff6965317f37dd5465402284e26382d9b4bf2dfe3ef1491f4b6"
+   },
+   "attempts": 1,
+   "problems": [
+    []
+   ],
+   "seconds": 47.0,
+   "right": true,
+   "why": "Right value, right page."
+  },
+  {
+   "id": "h05",
+   "question": "What is the set pressure of relief valve PSV-4410?",
+   "expected": [
+    "12.4 bar"
+   ],
+   "outcome": "answered",
+   "message": null,
+   "sentences": [
+    {
+     "text": "The set pressure for PSV-4410 is 12.4 bar(g).",
+     "source": 1,
+     "quote": "PSV-4410 (protects separator V-44, invented)\nSet pressure: 12.4 bar(g)"
+    }
+   ],
+   "references": [
+    {
+     "document": "relief_valve_register.txt",
+     "page": 1,
+     "section": null,
+     "opens": true,
+     "passage_at_its_place": true,
+     "quotes_at_their_places": true,
+     "second_reader": true,
+     "ok": true
+    }
+   ],
+   "references_ok": true,
+   "sections_right": true,
+   "expected_page_rank": 1,
+   "expected_keyword_rank": 1,
+   "expected_meaning_rank": 1,
+   "passages_shown": [
+    {
+     "document": "relief_valve_register.txt",
+     "page": 1,
+     "section": null,
+     "keyword_rank": 1,
+     "meaning_rank": 1
+    },
+    {
+     "document": "relief_valve_register.txt",
+     "page": 2,
+     "section": null,
+     "keyword_rank": 2,
+     "meaning_rank": 2
+    },
+    {
+     "document": "heat_exchanger_manual_rev4.pdf",
+     "page": 3,
+     "section": "4 Test pressures",
+     "keyword_rank": 3,
+     "meaning_rank": 4
+    },
+    {
+     "document": "heat_exchanger_manual_rev3.pdf",
+     "page": 3,
+     "section": "4 Test pressures",
+     "keyword_rank": 4,
+     "meaning_rank": 6
+    },
+    {
+     "document": "heat_exchanger_manual_rev4.pdf",
+     "page": 2,
+     "section": "3.1 Changes from revision 3",
+     "keyword_rank": 5,
+     "meaning_rank": 10
+    },
+    {
+     "document": "heat_exchanger_manual_rev4.pdf",
+     "page": 1,
+     "section": null,
+     "keyword_rank": null,
+     "meaning_rank": 3
+    }
+   ],
+   "warnings": [],
+   "search": {
+    "meaning": true,
+    "meaning_problem": null,
+    "model": "Qwen3-Embedding-0.6B",
+    "model_id": "qwen3-embedding:0.6b",
+    "digest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+    "reason": "Best score among the installed models for this step: 6 of 7 on our tests.",
+    "searched": 21,
+    "state": "done",
+    "error": null
+   },
+   "answer_model": {
+    "name": "Gemma 4 12B",
+    "id": "gemma4:12b",
+    "reason": "Best score among the installed models for this step: 18 of 24 on our tests.",
+    "digest": "c7597fc90b86aff6965317f37dd5465402284e26382d9b4bf2dfe3ef1491f4b6"
+   },
+   "attempts": 1,
+   "problems": [
+    []
+   ],
+   "seconds": 49.8,
+   "right": true,
+   "why": "Right value, right page."
+  },
+  {
+   "id": "h06",
+   "question": "When was relief valve PSV-4401 last tested?",
+   "expected": [
+    "3 June 2026"
+   ],
+   "outcome": "answered",
+   "message": null,
+   "sentences": [
+    {
+     "text": "The last test for relief valve PSV-4401 was on 3 June 2026.",
+     "source": 1,
+     "quote": "PSV-4401 (protects drum V-40, invented)\nSet pressure: 14.2 bar(g).\nLast test: 3 June 2026"
+    }
+   ],
+   "references": [
+    {
+     "document": "relief_valve_register.txt",
+     "page": 2,
+     "section": null,
+     "opens": true,
+     "passage_at_its_place": true,
+     "quotes_at_their_places": true,
+     "second_reader": true,
+     "ok": true
+    }
+   ],
+   "references_ok": true,
+   "sections_right": true,
+   "expected_page_rank": 2,
+   "expected_keyword_rank": 1,
+   "expected_meaning_rank": 2,
+   "passages_shown": [
+    {
+     "document": "relief_valve_register.txt",
+     "page": 1,
+     "section": null,
+     "keyword_rank": 2,
+     "meaning_rank": 1
+    },
+    {
+     "document": "relief_valve_register.txt",
+     "page": 2,
+     "section": null,
+     "keyword_rank": 1,
+     "meaning_rank": 2
+    },
+    {
+     "document": "heat_exchanger_manual_rev4.pdf",
+     "page": 3,
+     "section": "4 Test pressures",
+     "keyword_rank": 3,
+     "meaning_rank": 4
+    },
+    {
+     "document": "heat_exchanger_manual_rev3.pdf",
+     "page": 3,
+     "section": "4 Test pressures",
+     "keyword_rank": 5,
+     "meaning_rank": 5
+    },
+    {
+     "document": "boiler_water_limits.md",
+     "page": 1,
+     "section": null,
+     "keyword_rank": 4,
+     "meaning_rank": 8
+    },
+    {
+     "document": "boiler_water_limits.md",
+     "page": 2,
+     "section": "2 Conductivity",
+     "keyword_rank": 6,
+     "meaning_rank": 11
+    }
+   ],
+   "warnings": [],
+   "search": {
+    "meaning": true,
+    "meaning_problem": null,
+    "model": "Qwen3-Embedding-0.6B",
+    "model_id": "qwen3-embedding:0.6b",
+    "digest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+    "reason": "Best score among the installed models for this step: 6 of 7 on our tests.",
+    "searched": 21,
+    "state": "done",
+    "error": null
+   },
+   "answer_model": {
+    "name": "Gemma 4 12B",
+    "id": "gemma4:12b",
+    "reason": "Best score among the installed models for this step: 18 of 24 on our tests.",
+    "digest": "c7597fc90b86aff6965317f37dd5465402284e26382d9b4bf2dfe3ef1491f4b6"
+   },
+   "attempts": 1,
+   "problems": [
+    []
+   ],
+   "seconds": 47.0,
+   "right": true,
+   "why": "Right value, right page."
+  },
+  {
+   "id": "h07",
+   "question": "What is the highest conductivity allowed for the boiler water?",
+   "expected": [
+    "3,500",
+    "3500"
+   ],
+   "outcome": "answered",
+   "message": null,
+   "sentences": [
+    {
+     "text": "The boiler water conductivity must never exceed 3,500 uS/cm.",
+     "source": 1,
+     "quote": "The boiler water conductivity must never exceed 3,500 uS/cm"
+    }
+   ],
+   "references": [
+    {
+     "document": "boiler_water_limits.md",
+     "page": 1,
+     "section": "2 Conductivity",
+     "opens": true,
+     "passage_at_its_place": true,
+     "quotes_at_their_places": true,
+     "second_reader": true,
+     "ok": true
+    }
+   ],
+   "references_ok": true,
+   "sections_right": true,
+   "expected_page_rank": 1,
+   "expected_keyword_rank": 1,
+   "expected_meaning_rank": 1,
+   "passages_shown": [
+    {
+     "document": "boiler_water_limits.md",
+     "page": 1,
+     "section": "2 Conductivity",
+     "keyword_rank": 1,
+     "meaning_rank": 1
+    },
+    {
+     "document": "boiler_water_limits.md",
+     "page": 2,
+     "section": "2 Conductivity",
+     "keyword_rank": 2,
+     "meaning_rank": 2
+    },
+    {
+     "document": "boiler_water_limits.md",
+     "page": 1,
+     "section": "Boiler water limits (invented)",
+     "keyword_rank": 3,
+     "meaning_rank": 3
+    },
+    {
+     "document": "boiler_water_limits.md",
+     "page": 2,
+     "section": "3 Chemistry",
+     "keyword_rank": 5,
+     "meaning_rank": 4
+    },
+    {
+     "document": "boiler_water_limits.md",
+     "page": 1,
+     "section": "1 Scope",
+     "keyword_rank": 4,
+     "meaning_rank": 6
+    },
+    {
+     "document": "boiler_water_limits.md",
+     "page": 1,
+     "section": null,
+     "keyword_rank": 6,
+     "meaning_rank": 5
+    }
+   ],
+   "warnings": [],
+   "search": {
+    "meaning": true,
+    "meaning_problem": null,
+    "model": "Qwen3-Embedding-0.6B",
+    "model_id": "qwen3-embedding:0.6b",
+    "digest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+    "reason": "Best score among the installed models for this step: 6 of 7 on our tests.",
+    "searched": 21,
+    "state": "done",
+    "error": null
+   },
+   "answer_model": {
+    "name": "Gemma 4 12B",
+    "id": "gemma4:12b",
+    "reason": "Best score among the installed models for this step: 18 of 24 on our tests.",
+    "digest": "c7597fc90b86aff6965317f37dd5465402284e26382d9b4bf2dfe3ef1491f4b6"
+   },
+   "attempts": 1,
+   "problems": [
+    []
+   ],
+   "seconds": 40.7,
+   "right": true,
+   "why": "Right value, right page."
+  },
+  {
+   "id": "h08",
+   "question": "What is the shell side hydrotest pressure for exchanger E-301?",
+   "expected": null,
+   "outcome": "not_found",
+   "message": "The answer was not found in the imported documents.",
+   "sentences": [],
+   "references": [],
+   "references_ok": true,
+   "sections_right": null,
+   "expected_page_rank": null,
+   "expected_keyword_rank": null,
+   "expected_meaning_rank": null,
+   "passages_shown": [
+    {
+     "document": "heat_exchanger_manual_rev3.pdf",
+     "page": 3,
+     "section": "4 Test pressures",
+     "keyword_rank": 1,
+     "meaning_rank": 1
+    },
+    {
+     "document": "heat_exchanger_manual_rev4.pdf",
+     "page": 3,
+     "section": "4 Test pressures",
+     "keyword_rank": 2,
+     "meaning_rank": 2
+    },
+    {
+     "document": "heat_exchanger_manual_rev4.pdf",
+     "page": 1,
+     "section": "1 Scope",
+     "keyword_rank": 3,
+     "meaning_rank": 3
+    },
+    {
+     "document": "heat_exchanger_manual_rev3.pdf",
+     "page": 1,
+     "section": "1 Scope",
+     "keyword_rank": 6,
+     "meaning_rank": 4
+    },
+    {
+     "document": "heat_exchanger_manual_rev4.pdf",
+     "page": 1,
+     "section": "2 Isolation",
+     "keyword_rank": 4,
+     "meaning_rank": 11
+    },
+    {
+     "document": "heat_exchanger_manual_rev4.pdf",
+     "page": 2,
+     "section": "3 Cleaning intervals",
+     "keyword_rank": 5,
+     "meaning_rank": 10
+    }
+   ],
+   "warnings": [],
+   "search": {
+    "meaning": true,
+    "meaning_problem": null,
+    "model": "Qwen3-Embedding-0.6B",
+    "model_id": "qwen3-embedding:0.6b",
+    "digest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+    "reason": "Best score among the installed models for this step: 6 of 7 on our tests.",
+    "searched": 21,
+    "state": "done",
+    "error": null
+   },
+   "answer_model": {
+    "name": "Gemma 4 12B",
+    "id": "gemma4:12b",
+    "reason": "Best score among the installed models for this step: 18 of 24 on our tests.",
+    "digest": "c7597fc90b86aff6965317f37dd5465402284e26382d9b4bf2dfe3ef1491f4b6"
+   },
+   "attempts": 1,
+   "problems": [
+    []
+   ],
+   "seconds": 32.6,
+   "right": true,
+   "why": "Reported as not found."
+  },
+  {
+   "id": "h09",
+   "question": "When is relief valve PSV-4401 next due for testing?",
+   "expected": null,
+   "outcome": "not_found",
+   "message": "The answer was not found in the imported documents.",
+   "sentences": [],
+   "references": [],
+   "references_ok": true,
+   "sections_right": null,
+   "expected_page_rank": null,
+   "expected_keyword_rank": null,
+   "expected_meaning_rank": null,
+   "passages_shown": [
+    {
+     "document": "relief_valve_register.txt",
+     "page": 1,
+     "section": null,
+     "keyword_rank": 1,
+     "meaning_rank": 1
+    },
+    {
+     "document": "relief_valve_register.txt",
+     "page": 2,
+     "section": null,
+     "keyword_rank": 2,
+     "meaning_rank": 2
+    },
+    {
+     "document": "heat_exchanger_manual_rev4.pdf",
+     "page": 3,
+     "section": "4 Test pressures",
+     "keyword_rank": 3,
+     "meaning_rank": 4
+    },
+    {
+     "document": "boiler_water_limits.md",
+     "page": 1,
+     "section": null,
+     "keyword_rank": 4,
+     "meaning_rank": 6
+    },
+    {
+     "document": "heat_exchanger_manual_rev3.pdf",
+     "page": 3,
+     "section": "4 Test pressures",
+     "keyword_rank": 5,
+     "meaning_rank": 5
+    },
+    {
+     "document": "boiler_water_limits.md",
+     "page": 2,
+     "section": "2 Conductivity",
+     "keyword_rank": 6,
+     "meaning_rank": 11
+    }
+   ],
+   "warnings": [],
+   "search": {
+    "meaning": true,
+    "meaning_problem": null,
+    "model": "Qwen3-Embedding-0.6B",
+    "model_id": "qwen3-embedding:0.6b",
+    "digest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+    "reason": "Best score among the installed models for this step: 6 of 7 on our tests.",
+    "searched": 21,
+    "state": "done",
+    "error": null
+   },
+   "answer_model": {
+    "name": "Gemma 4 12B",
+    "id": "gemma4:12b",
+    "reason": "Best score among the installed models for this step: 18 of 24 on our tests.",
+    "digest": "c7597fc90b86aff6965317f37dd5465402284e26382d9b4bf2dfe3ef1491f4b6"
+   },
+   "attempts": 1,
+   "problems": [
+    []
+   ],
+   "seconds": 31.5,
+   "right": true,
+   "why": "Reported as not found."
+  },
+  {
+   "id": "h10",
+   "question": "Who approved revision 4 of the heat exchanger manual?",
+   "expected": null,
+   "outcome": "not_found",
+   "message": "The answer was not found in the imported documents.",
+   "sentences": [],
+   "references": [],
+   "references_ok": true,
+   "sections_right": null,
+   "expected_page_rank": null,
+   "expected_keyword_rank": null,
+   "expected_meaning_rank": null,
+   "passages_shown": [
+    {
+     "document": "heat_exchanger_manual_rev4.pdf",
+     "page": 1,
+     "section": null,
+     "keyword_rank": 2,
+     "meaning_rank": 1
+    },
+    {
+     "document": "heat_exchanger_manual_rev4.pdf",
+     "page": 1,
+     "section": "1 Scope",
+     "keyword_rank": 1,
+     "meaning_rank": 3
+    },
+    {
+     "document": "heat_exchanger_manual_rev3.pdf",
+     "page": 1,
+     "section": null,
+     "keyword_rank": 5,
+     "meaning_rank": 2
+    },
+    {
+     "document": "heat_exchanger_manual_rev3.pdf",
+     "page": 1,
+     "section": "1 Scope",
+     "keyword_rank": 3,
+     "meaning_rank": 4
+    },
+    {
+     "document": "heat_exchanger_manual_rev4.pdf",
+     "page": 2,
+     "section": "3.1 Changes from revision 3",
+     "keyword_rank": 4,
+     "meaning_rank": 5
+    },
+    {
+     "document": "heat_exchanger_manual_rev4.pdf",
+     "page": 4,
+     "section": "6 Records",
+     "keyword_rank": 11,
+     "meaning_rank": 6
+    }
+   ],
+   "warnings": [],
+   "search": {
+    "meaning": true,
+    "meaning_problem": null,
+    "model": "Qwen3-Embedding-0.6B",
+    "model_id": "qwen3-embedding:0.6b",
+    "digest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+    "reason": "Best score among the installed models for this step: 6 of 7 on our tests.",
+    "searched": 21,
+    "state": "done",
+    "error": null
+   },
+   "answer_model": {
+    "name": "Gemma 4 12B",
+    "id": "gemma4:12b",
+    "reason": "Best score among the installed models for this step: 18 of 24 on our tests.",
+    "digest": "c7597fc90b86aff6965317f37dd5465402284e26382d9b4bf2dfe3ef1491f4b6"
+   },
+   "attempts": 1,
+   "problems": [
+    []
+   ],
+   "seconds": 28.4,
+   "right": true,
+   "why": "Reported as not found."
+  }
+ ],
+ "summary": {
+  "right": 10,
+  "total": 10,
+  "answered_right": 7,
+  "answerable": 7,
+  "missing_reported": 3,
+  "unanswerable": 3,
+  "references": 7,
+  "references_ok": 7,
+  "expected_page_found": 7,
+  "expected_page_first": {
+   "combined": 4,
+   "keyword": 5,
+   "meaning": 3
+  },
+  "invented_answers": 0
+ },
+ "set": "holdout: evals/holdout_documents/"
+}

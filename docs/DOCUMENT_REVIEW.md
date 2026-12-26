@@ -121,6 +121,19 @@ cited 18.5 bar(g) on page 3 of the revision 4 PDF. The valve answer cited PSV-44
 on page 2 of the register. Both references passed the second reader. The expected page was not the
 top combined search result in either case. These two checks do not change the original score.
 
+## Third full run on the demonstration build
+
+The [26 December rerun](../evals/results/document-review-20261226T101050Z.json) at `4bf2c31`
+scored **10 of 10**. All seven answers matched the expected values, all seven references opened
+the correct page and passed the independent reader, and all three missing answers were reported
+as missing. The pressure and valve questions both passed in the complete set. The original
+unseen score remains 9 of 10.
+
+The test used the same four invented documents, ten questions and marking rules in a fresh
+temporary library. The evaluation script called the sandboxed local models through port 11437.
+The right page ranked first on four of seven answerable questions with combined search, five
+with keywords and three with semantic search alone. The model could use lower-ranked passages.
+
 ## Limits
 
 Ten questions over 21 passages test search only lightly. The documents do not say which revision is current, except

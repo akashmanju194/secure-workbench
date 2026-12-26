@@ -6,7 +6,10 @@ problem statement 26117 (MRPL).
 
 ## What works today
 
-The demo runs on macOS. See the [demo guide](docs/DEMO.md) for invented inputs, expected results and a repeatable test run.
+The macOS demonstration passed three consecutive rehearsals on 26 December 2026 at application commit
+`4bf2c31`. Start with the [demo guide](docs/DEMO.md), [project report](docs/PROJECT_REPORT.md)
+or [verification steps and results](docs/VERIFICATION.md). The examples are invented and all rehearsal
+exports are marked as automated tests.
 
 | Feature | State |
 | --- | --- |
@@ -17,7 +20,7 @@ The demo runs on macOS. See the [demo guide](docs/DEMO.md) for invented inputs, 
 | The app, the models and a code runner kept off the internet by macOS's sandbox | Works, on a Mac. See [The sandbox](#the-sandbox) |
 | Code and test | Ten numerical tasks with a separate runner, checks and a Python download |
 | Create files | College reports, study packs with practice quizzes and short slide decks |
-| Network observation from outside the app | [Sampled socket counters](docs/NETWORK_MEASUREMENT.md) during a job. One real job observed: only loopback seen. No packet capture |
+| Network observation from outside the app | [Sampled socket counters](docs/NETWORK_MEASUREMENT.md) during a job. The three-run observation was inconclusive due to one unclassified socket. A shorter sample showed only loopback. No packet capture |
 
 ### The inspection note
 
@@ -454,7 +457,8 @@ A second set of four documents and ten questions, frozen before its first run, i
 [the held-out check](docs/DOCUMENT_REVIEW.md). Its first run scored 9 of 10: 6 of 7 answered right and 3 of 3
 reported missing, with no wrong answer shown. Right page first for its 7 answerable questions: combined 4, keyword
 alone 5, meaning alone 3. A second full run after the changes above also scored 9 of 10, losing another question.
-The app has been changed after seeing that set, so it is no longer unseen.
+The final rerun at `4bf2c31` scored 10 of 10. All seven references opened the right page and passed the second
+reader. All three missing answers were identified. Only the first score measures performance on unseen documents.
 
 The page was also tried in a browser on 24 December 2026, twice, each time from a new clean copy of the repository
 started with `./run.sh` on its own ports (8091, and 11435 for its model server) with an empty workspace, so nothing of

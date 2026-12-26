@@ -73,6 +73,21 @@ and its helper. One closing socket had no counts. Before the closing-socket fix,
 
 This is one observation of one short job. It is evidence, not proof: see the limits below.
 
+## Rehearsal and follow-up on 26 December 2026
+
+The [full observation](../evals/results/network-rehearsals-4bf2c31.json) covered all three
+rehearsals of application commit `4bf2c31` and the sandbox checks. Across 4,472 snapshots in
+1,448.46 seconds, 35,196 socket observations were on loopback, none were identified as external
+and one could not be classified. The longest gap was 1.68 seconds. The verdict is
+`INCONCLUSIVE`. The saved summary cannot identify the unknown socket's destination.
+
+A separate [160-second observation](../evals/results/network-document-rerun-4bf2c31.json)
+during the document evaluation recorded 513 snapshots, 2,900 loopback observations, no other
+endpoints and no unclassified rows. The longest gap was 0.713 seconds. The model server and
+its helper both showed counter changes. Its verdict is `ONLY_LOOPBACK_OBSERVED`. This sample
+covers the running stack. The separate evaluation script uses a temporary in-process app outside
+the observed process tree. This shorter measurement cannot resolve the unknown observation above.
+
 ## Limits
 
 This is sampled socket accounting. There is **no packet capture**. Connections
