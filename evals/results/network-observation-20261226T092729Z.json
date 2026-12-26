@@ -1,0 +1,55 @@
+{
+  "verdict": "ONLY_LOOPBACK_OBSERVED",
+  "issues": [],
+  "started_utc": "2026-12-26T09:27:29+00:00",
+  "samples": 484,
+  "through_seconds": 150.055,
+  "longest_gap_seconds": 0.523,
+  "closed_without_counts": 1,
+  "process_samples": {
+    "app": 484,
+    "ollama": 484,
+    "ollama_helper": 483,
+    "runner": 484
+  },
+  "socket_samples": {
+    "loopback": {
+      "observations": 2770,
+      "bytes_in": 56338,
+      "bytes_out": 272543
+    },
+    "non_loopback": {
+      "observations": 0,
+      "bytes_in": 0,
+      "bytes_out": 0
+    },
+    "unknown": {
+      "observations": 0,
+      "bytes_in": 0,
+      "bytes_out": 0
+    }
+  },
+  "traffic_by_role": {
+    "app": {
+      "first_change_seconds": 4.12,
+      "bytes_in": 25124,
+      "bytes_out": 214360,
+      "last_change_seconds": 52.344
+    },
+    "ollama": {
+      "first_change_seconds": 4.417,
+      "bytes_in": 21939,
+      "bytes_out": 19956,
+      "last_change_seconds": 52.644
+    },
+    "ollama_helper": {
+      "first_change_seconds": 5.614,
+      "bytes_in": 9275,
+      "bytes_out": 38227,
+      "last_change_seconds": 52.644
+    }
+  },
+  "first_non_loopback": null,
+  "method": "External macOS nettop TCP/UDP socket snapshots. Positive counter changes after the initial sample.",
+  "limits": "No packet capture. Short connections or helpers may be missed. Both ends may be counted. A non-loopback bind need not transmit. Browser, local relays and unrelated processes are excluded."
+}

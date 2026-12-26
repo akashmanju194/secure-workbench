@@ -42,7 +42,13 @@ alongside the Sandbox tab and `./scripts/prove_offline` when demonstrating a job
 - `socket_samples` groups observations by numeric endpoint class. The loopback
   class includes 127.0.0.0/8 and ::1. IPv4-mapped addresses use their IPv4
   value. The Mac's own Wi-Fi address and wildcard listeners are outside that
-  class. A UDP socket with no peer on a loopback bind is ambiguous.
+  class. A UDP socket bound to a loopback address with no peer, as nettop shows
+  `udp4 127.0.0.1:N<->*:*`, can reach only this computer and counts as loopback.
+- nettop prints no byte counts for a TCP socket that is closing, for example
+  `tcp4 127.0.0.1:60898<->127.0.0.1:60899,lo0,Closed,,,`. Empty counts are not
+  zero. The observer keeps the socket's last known counts, classifies it by its
+  addresses, and reports a counter reset only when both counts are shown and one
+  is lower than before. `closed_without_counts` says how often this happened.
 - The first snapshot supplies a baseline. Later byte counts add positive
   changes per socket and the first reported counters of newly seen sockets.
   `traffic_by_role` shows the same changes grouped by process role and the
@@ -52,6 +58,20 @@ alongside the Sandbox tab and `./scripts/prove_offline` when demonstrating a job
 - The saved summary omits names, process IDs, ports, addresses, file paths,
   prompts and payloads. It includes a UTC start time and elapsed seconds so
   a reviewer can match it to a rehearsal log.
+
+## The recorded observation
+
+`evals/results/network-observation-20261226T092729Z.json`, 26 December 2026, a separate automated copy started with
+`./run.sh` on ports 8091 and 11435 with an empty test workspace. During the 150 seconds an invented PDF
+(`evals/documents/pump_care_manual.pdf`) was imported and one question was asked ("What is the inspection interval
+for pump P-104?"), with Qwen3-Embedding-0.6B to search and Gemma 4 12B to answer. The answer was right.
+
+The verdict was `ONLY_LOOPBACK_OBSERVED`, with no issues: 484 samples, no gap over 0.53 seconds, 2,770 socket
+observations all on loopback, none outside it and none unknown, and counter changes for the app, the model server
+and its helper. One closing socket had no counts. Before the closing-socket fix, every real job came out
+`INCONCLUSIVE`, because such rows were read as a counter reset to zero and as unknown.
+
+This is one observation of one short job. It is evidence, not proof: see the limits below.
 
 ## Limits
 
