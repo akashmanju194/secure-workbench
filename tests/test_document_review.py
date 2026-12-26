@@ -206,6 +206,22 @@ class NumberCheckTests(unittest.TestCase):
         source[0]["text"] = quote
         self.assertIsNotNone(self.refused("Overhaul every 9 running cycles.", "S1", quote, "When for E-120?", source))
 
+    def test_register_citation_includes_its_heading_without_borrowing_other_numbers(self):
+        question = "When was PSV-4401 last tested?"
+        row = "Last test: 3 June 2026"
+        source = "PSV-4401 (invented)\nSet pressure: 14.2 bar(g).\n" + row
+        sentence = "PSV-4401 was last tested on 3 June 2026."
+        passage = {"text": source, "id": 1, "start": 7, "name": "invented.txt"}
+        result = ask.check({"found": True, "sentences": [{"text": sentence, "source": "S1", "quote": row}]},
+                           [passage], question)
+        self.assertEqual([], result["problems"])
+        citation, = result["sentences"]
+        self.assertEqual((source, 7, 7 + len(source)), (citation["quote"], citation["start"], citation["end"]))
+        self.assertIsNotNone(self.refused(sentence + " Set at 14.2 bar(g).", "S1", row, question, [passage]))
+        for prefix in ("PSV-4410", "PSV-4401\nPSV-4410", "PSV-4401\n", "PSV-4401 and PSV-4410"):
+            passage["text"] = prefix + "\n" + row
+            self.assertIsNotNone(self.refused(sentence, "S1", row, question, [passage]))
+
     def test_a_number_written_in_words_must_be_quoted(self):
         self.assertIn("has 6, which is not in its quote", self.refused("E-310 is inspected every six months.", "S1", "Inspect E-310 every 9 months"))
         self.assertIsNone(self.refused("E-310 is inspected every nine months.", "S1", "Inspect E-310 every 9 months"))

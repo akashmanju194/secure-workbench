@@ -233,6 +233,36 @@ def revision_problem(n: int, passage: Dict[str, Any], text: str, quoted: str, qu
     return None
 
 
+def register_heading(passage: str, place: Tuple[int, int], question: str, sentence: str) -> Optional[int]:
+    """Find an unambiguous equipment heading above a quoted register entry.
+
+    Return the original heading offset for display only. The date, measurements
+    and all other claims still have to match the model's own shorter quote.
+    """
+    asked = [tag for tag, *_ in tags_in(question)]
+    named = [tag for tag, *_ in tags_in(sentence)]
+    if len(asked) != 1 or named != asked:
+        return None
+    start, end = place
+    if tags_in(passage[start:end]):
+        return None
+    prior = passage[:start]
+    line = prior.rfind("\n") + 1
+    for _ in range(3):
+        if not line:
+            break
+        line = prior.rfind("\n", 0, line - 1) + 1
+        block = passage[line:end]
+        if re.search(r"\n[ \t]*\n", block):
+            break
+        tags = [t for t in tags_in(block) if t[0].split("-")[0] == asked[0].split("-")[0]]
+        if tags:
+            if len(tags) == 1 and tags[0][:2] == (asked[0], 0):
+                return line
+            break
+    return None
+
+
 def check(reply: Dict[str, Any], passages: List[Dict[str, Any]], question: str = "") -> Dict[str, Any]:
     """Checks every sentence against its passage. Returns {"problems", "sentences"}, the sentences with their place.
 
@@ -272,7 +302,9 @@ def check(reply: Dict[str, Any], passages: List[Dict[str, Any]], question: str =
         if clips_quantity(passage["text"], place):
             problems.append(f"Sentence {n}: the quote cuts through a number or unit. Include the complete value with its sign and unit.")
             continue
-        missing = [number for number in dict.fromkeys(numbers_in(text)) if number not in numbers_in(quoted)]
+        heading = register_heading(passage["text"], place, question, text)
+        claim = TAG.sub("", text) if heading is not None else text
+        missing = [number for number in dict.fromkeys(numbers_in(claim)) if number not in numbers_in(quoted)]
         if missing:
             problem = (f"Sentence {n} has {', '.join(missing)}, which is not in its quote. Every number in a sentence "
                        "must be in its quote, copied from the passage, written as the passage writes it.")
@@ -304,6 +336,10 @@ def check(reply: Dict[str, Any], passages: List[Dict[str, Any]], question: str =
             problem = None
         if problem:
             continue
+        # Extend the highlight only after validating the original evidence.
+        if heading is not None:
+            place = heading, place[1]
+            quoted = passage["text"][heading:place[1]]
         # Places on the page, which is what a reference opens.
         sentences.append({"text": text, "source": source.upper(), "passage_id": passage["id"], "quote": quoted,
                           "start": passage["start"] + place[0], "end": passage["start"] + place[1]})
