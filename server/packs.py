@@ -11,6 +11,7 @@ from fastapi import HTTPException, Response
 from pydantic import BaseModel, ConfigDict, Field, StrictBool
 
 from server.jobs import NotFound
+from server.library import quantities
 from server.pack_files import render, lines_of
 from server.tools.checks import METHOD_LABEL, TO_BE_FILLED, is_missing, text
 from server.tools.inspection_files import flag_answers, left_out_text
@@ -211,6 +212,15 @@ def outline(pack, source):
     return [{"heading": h, "text": parts[role]} for h, role in pack["template"]], cards
 
 
+def source_digest(source):
+    # Include the references and notices, so removal of a cited document is visible.
+    return hashlib.sha256(json.dumps(source, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+
+
+def placeholder(value):
+    return is_missing(value) or " ".join(value.strip(" .…").casefold().split()) == TO_BE_FILLED.casefold()
+
+
 def install_packs(app, record, inspections, questions, folder, automated):
     packs = discover()
     lock = threading.Lock()
@@ -290,6 +300,7 @@ def install_packs(app, record, inspections, questions, folder, automated):
             draft["id"] = job_id
             step = record.start_step(job_id, "preview", input=body.source_id or body.notes)
             record.end_step(step, "done", details={"draft": draft, "check": pack["check"],
+                                                   "source_digest": source_digest(source) if body.source_id else None,
                                                    "locked": sorted(locked_headings(pack))})
             return item(job_id)
 
@@ -307,18 +318,25 @@ def install_packs(app, record, inspections, questions, folder, automated):
             if draft["download"]:
                 raise HTTPException(409, "This pack has already been exported.")
             fields = metadata(body)
-            if is_missing(fields["title"]):
+            if placeholder(fields["title"]):
                 raise HTTPException(422, "Give this export a title.")
             original = draft["sections"]
             if [s.heading for s in body.sections] != [s["heading"] for s in original]:
                 raise HTTPException(422, "Keep the headings and their order from the preview.")
             details = record.job(job_id)["steps"][0]["details"]
+            if draft["source_id"]:
+                try:
+                    current = source_data(draft["source_id"])
+                except (NotFound, HTTPException):
+                    raise HTTPException(409, "The source is no longer available. Choose a current source and preview again.") from None
+                if details.get("source_digest") != source_digest(current):
+                    raise HTTPException(409, "The source or its references changed. Create a new preview before exporting.")
             check = details["check"]
             locked = set(details.get("locked", locked_headings(packs.get(draft["pack"]))))
             sections = []
             for old, new in zip(original, body.sections):
                 value = clean(new.text)
-                if new.heading == check and (is_missing(value) or value == TO_BE_FILLED):
+                if new.heading == check and placeholder(value):
                     raise HTTPException(422, f"Fill in {check} first.")
                 if new.heading in locked and value != old["text"].strip():
                     raise HTTPException(422, f"{new.heading} is made from the source together with "
@@ -385,4 +403,14 @@ def locked_headings(pack):
 
 
 def numeric_parts(value):
-    return re.findall(r"[+-]?\d+(?:[.,]\d+)*(?:\s*(?:mm|in|%|years?|days?|hours?))?", value)
+    # Preserve original spelling and signs. Include the unit, including units
+    # that also occur as ordinary words (such as "in" in an inch-based sheet).
+    text = unicodedata.normalize("NFKC", value)
+    result = []
+    for q in quantities(text):
+        unit = q["unit"]
+        if not unit:
+            other = re.match(r"\s*(in|s|L|°[CF])\b", text[q["end"]:])
+            unit = other[1] if other else None
+        result.append((text[q["start"]:q["end"]], unit))
+    return result
