@@ -197,6 +197,15 @@ class NumberCheckTests(unittest.TestCase):
             self.assertIsNotNone(self.refused("Wait 9 weeks.", "S1", quote, question, passage))
             self.assertIsNone(self.refused("Wait 9 months.", "S1", quote, question, passage))
 
+    def test_qualifiers_do_not_hide_a_wrong_unit(self):
+        quote = "Overhaul every 4,000 running cycles."
+        source = [{"text": quote, "id": 1, "start": 0, "name": "invented.txt"}]
+        self.assertIsNone(self.refused(quote, "S1", quote, passages=source))
+        self.assertIsNotNone(self.refused("Overhaul every 4,000 running hours.", "S1", quote, passages=source))
+        quote = "E-120: 9 running hours. E-130: 9 running cycles."
+        source[0]["text"] = quote
+        self.assertIsNotNone(self.refused("Overhaul every 9 running cycles.", "S1", quote, "When for E-120?", source))
+
     def test_a_number_written_in_words_must_be_quoted(self):
         self.assertIn("has 6, which is not in its quote", self.refused("E-310 is inspected every six months.", "S1", "Inspect E-310 every 9 months"))
         self.assertIsNone(self.refused("E-310 is inspected every nine months.", "S1", "Inspect E-310 every 9 months"))

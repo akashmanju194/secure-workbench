@@ -204,9 +204,10 @@ def item_problem(n: int, text: str, passage_text: str, place: Tuple[int, int], q
     for quantity in quantities(text):
         if any(start <= quantity["start"] < end for start, end in tag_places):
             continue  # The number of a tag, such as the 310 of E-310.
+        unit = source_unit(unicodedata.normalize("NFKC", text), quantity)
         owners = {owner(whole, len(head) + q["start"], kinds) for q in occurrences
                   if q["value"] == quantity["value"]
-                  and (not quantity["unit"] or source_unit(quoted, q) == quantity["unit"])}
+                  and (not unit or source_unit(quoted, q) == unit)}
         if owners and None not in owners and not owners & items:
             return (f"Sentence {n} gives {quantity['value']} for {', '.join(sorted(items))}, but in the passage "
                     f"{quantity['value']} is given for {', '.join(sorted(owners))}. Quote only the words about the item "
@@ -286,11 +287,13 @@ def check(reply: Dict[str, Any], passages: List[Dict[str, Any]], question: str =
             problems.append(problem)
             continue
         near = units_near(quoted)
-        wrong_unit = [q for q in quantities(text) if q["unit"] and q["unit"] not in near.get(q["value"], set())]
-        if wrong_unit:
-            q = wrong_unit[0]
-            there = ", ".join(sorted(near.get(q["value"], set()))) or "no unit"
-            problems.append(f"Sentence {n} gives {q['value']} in {q['unit']}, but its quote gives {q['value']} with "
+        normal = unicodedata.normalize("NFKC", text)
+        mismatch = next(((q["value"], unit) for q in quantities(normal)
+                         if (unit := source_unit(normal, q)) and unit not in near.get(q["value"], set())), None)
+        if mismatch:
+            value, unit = mismatch
+            there = ", ".join(sorted(near.get(value, set()))) or "no unit"
+            problems.append(f"Sentence {n} gives {value} in {unit}, but its quote gives {value} with "
                             f"{there}. Give each number with the unit the passage gives it, and quote them together.")
             continue
         for problem in (item_problem(n, text, passage["text"], place, question), revision_problem(n, passage, text, quoted, question)):
