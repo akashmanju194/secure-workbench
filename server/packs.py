@@ -235,6 +235,20 @@ def prompt_for(line, kind, start, end):
     return f"Which {'number' if kind[0] != 'term' else 'word'} completes this statement: “{line[:start]}____{line[end:]}”?"
 
 
+def same_choice(value):
+    """Compare source options without changing how their original wording is displayed."""
+    # All candidate options are already restricted to the same unit or word form.
+    # Keep the written unit out of the comparison so 0.8 litre and 0.80 litres agree.
+    number = DIGITS.match(value)
+    if number:
+        from decimal import Decimal, InvalidOperation
+        try:
+            return Decimal(number[0].replace(",", ""))
+        except InvalidOperation:
+            pass
+    return comparable(value)
+
+
 def make_quiz(facts):
     """Cloze cards made by code from the source, never by a model.
 
@@ -271,9 +285,9 @@ def make_quiz(facts):
             continue
         others = []
         for other_kind, value in options:
-            if other_kind != kind or comparable(value) == comparable(solution):
+            if other_kind != kind or same_choice(value) == same_choice(solution):
                 continue
-            if any(comparable(value) == comparable(o) for o in others):
+            if any(same_choice(value) == same_choice(o) for o in others):
                 continue
             if comparable(question.replace("____", value)) in sentences:
                 continue  # This choice would also be true of the source, so the card would have two answers.

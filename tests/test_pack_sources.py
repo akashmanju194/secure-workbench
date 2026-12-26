@@ -3,7 +3,7 @@
 from copy import deepcopy
 import unittest
 
-from server.packs import numeric_parts
+from server.packs import make_quiz, numeric_parts
 from tests import test_packs as fixtures
 from tests.test_documents import citing
 
@@ -39,6 +39,13 @@ class SourceChecks(unittest.TestCase):
         self.c.delete(f"/api/questions/{job}").raise_for_status()
         self.approve(draft, 409)
         self.assertEqual(409, self.c.get(f"/api/packs/{draft['id']}/file").status_code)
+
+    def test_quiz_does_not_offer_equivalent_quantities_as_wrong_choices(self):
+        cards = make_quiz(["Pump A holds 0.8 litres.", "Pump B holds 0.80 litres.", "Pump C holds 1.5 litres."])
+        self.assertEqual(3, len(cards))
+        for card in cards:
+            self.assertEqual(2, len(card["choices"]))
+            self.assertEqual({0.8, 1.5}, {float(choice.split()[0]) for choice in card["choices"]})
 
     def test_placeholder_is_not_a_finding(self):
         draft = self.preview()
