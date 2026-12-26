@@ -55,6 +55,21 @@ def choose(need: str, models: List[Dict[str, Any]], installed: Dict[str, Dict[st
 
     if wanted is not None:
         model, reason = ready[0], "You chose this model."
+    elif need == "summary" and all(m.get("summary_score") for m in ready):
+        # These evaluations are tiny. Break ties on measured peak memory, so
+        # the default can leave more room for other programs on this Mac.
+        def summary_order(m):
+            group = m["summary_score"]
+            return (-group["passed"] / group["total"], m["peak_memory_gb"])
+
+        model = min(ready, key=summary_order)
+        score = model["summary_score"]
+        reason = (f"Best available summary score, {score['passed']} of {score['total']} summary tests. "
+                  "Ties favour lower measured memory use.")
+        missing = [m["name"] for m in able if m not in ready and m.get("summary_score")
+                   and summary_order(m) < summary_order(model)]
+        if missing:
+            reason += f" Using a fallback because {', '.join(missing)} is unavailable."
     else:
         model = min(ready, key=rank)
         reason = (f"Best score among the installed models for this step: {score_text(model)}." if model.get("scores")

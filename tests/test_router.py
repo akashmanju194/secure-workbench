@@ -68,6 +68,24 @@ class RouterTests(unittest.TestCase):
         self.assertIn("Warning", reason)
         self.assertNotIn("we tested", reason)
 
+    def test_summary_uses_its_own_scores_and_an_installed_fallback(self):
+        models = list_models()
+        ready = {m["id"]: {"digest": m["exact_version"]} for m in models}
+        for m in models:
+            if "summary" in m["can"]:
+                run = json.loads((ROOT / "evals/results" / m["scores"]["run"]).read_text())
+                self.assertEqual(run["groups"]["summary"], [m["summary_score"][k] for k in ("passed", "total")])
+        pick = choose("summary", models, ready)
+        self.assertEqual("qwen3.5:4b", pick["model"]["id"])
+        self.assertIn("1 of 2 summary tests", pick["reason"])
+        del ready["qwen3.5:4b"]
+        pick = choose("summary", models, ready)
+        self.assertIn("fallback", pick["reason"])
+        self.assertIn("Qwen3.5-4B", pick["reason"])
+        self.assertIn(pick["model"]["id"], ready)
+        with self.assertRaises(NoModel):
+            choose("summary", models, {})
+
     def test_real_model_list_covers_every_need(self):
         models = list_models()
         for need in ["chat", "write", "code", "summary", "read_scans", "read_forms", "search"]:
