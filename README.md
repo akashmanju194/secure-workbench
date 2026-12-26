@@ -6,18 +6,18 @@ problem statement 26117 (MRPL).
 
 ## What works today
 
-This is an early build. **Chat, the inspection note and Ask documents work. The page marks everything
-else as not available yet.**
+The demo runs on macOS. See the [demo guide](docs/DEMO.md) for invented inputs, expected results and a repeatable test run.
 
 | Feature | State |
 | --- | --- |
-| Chat with a local model, with a stop button and saved chats | Works |
+| Chat or summarise notes, with a stop button and saved chats | Works |
 | Scanned inspection report to a checked Word note, Excel sheet and evidence log | Works, for one-page reports |
 | Typed Excel sheet or a thickness gauge's CSV to the same checked note | Works. Plain code reads the file, no model |
 | Questions answered from documents, with page references | Works, for PDF and plain text files. See [Ask documents](#ask-documents) |
 | The app, the models and a code runner kept off the internet by macOS's sandbox | Works, on a Mac. See [The sandbox](#the-sandbox) |
-| Writing and running code | The code runner works, but no task uses it yet |
-| Network traffic recorded over time from outside the app | Not available yet |
+| Code and test | Ten numerical tasks with a separate runner, checks and a Python download |
+| Create files | College reports, study packs with practice quizzes and short slide decks |
+| Network observation from outside the app | [Sampled socket counters](docs/NETWORK_MEASUREMENT.md) during a job. One real job observed: only loopback seen. No packet capture |
 
 ### The inspection note
 
@@ -105,9 +105,14 @@ Open the **Ask documents** tab, import a PDF or a plain text file (.txt or .md, 
    passages go to Gemma, each with its file, page and section, between marks it cannot fake.
 5. Gemma must answer from those passages only, or say the answer is not found. Each sentence must name its
    passage and copy words from it. Ordinary code then checks every sentence: the passage must be one of the six,
-   the copied words must be in it (case, spacing and the kind of dash aside), and every number in the sentence
-   must be in the copied words. A reply that fails is sent back at most twice. After that no answer is shown,
-   only the passages the search found.
+   and the copied words must be in it (case, spacing and the kind of dash aside). Every number in the sentence,
+   in digits or as a word such as "six", and with its minus sign, must be in the copied words, and a number with a
+   unit must stand there with the same unit, so "9 weeks" does not pass on "9 months". Where the sentence or the
+   question names an equipment tag such as E-310, each number must belong to that tag on the page, so a quote that
+   runs from E-301's line into E-310's proves nothing about E-310. A sentence may not name another tag of the kind
+   the question asks about, and if the question names a revision, a passage from another revision is refused. A
+   reply that fails is sent back at most twice, with the reason. After that no answer is shown, only the passages
+   the search found.
 6. The answer shows each sentence with a reference such as [1]. Every reference is a link to its file and page.
    It opens beside the answer: the page drawn from the original PDF by macOS, and the text code read from it,
    with the passage and the copied words marked. **Download the original file** gives the file itself, always
@@ -123,8 +128,11 @@ it still reads if the document is deleted later, and says that it was.
 
 What this does not do:
 
-- The checks prove that the copied words are in the cited passage and that each number comes from them. They do
-  not prove that the sentence means what the passage means, so read the marked words before you rely on an answer.
+- The checks prove that the copied words are in the cited passage and that each number, with its unit and sign,
+  is in them and belongs to the tag the sentence names. They do not prove that the sentence means what the
+  passage means: a sentence can still say "must" where the passage says "may", or compare two tags the wrong way
+  round, so read the marked words before you rely on an answer. Revisions are told apart only by "revision 4" or
+  "rev4" in the question and in the file name or the copied words.
 - A page that is only a picture, such as a scan, has no text, so it cannot be searched. The library says which
   pages these are. Reading pictures of pages for documents is not available yet. Word, Excel and other files are
   not available yet either.
@@ -134,7 +142,39 @@ What this does not do:
 - `pypdf` reads every PDF inside the app's sandbox. A PDF made to attack it could make the app slow or stop it,
   but the sandbox still keeps the app off the internet and out of other folders.
 
+### Code and test
+
+Choose a calculation and enter 2 to 100 positive readings in millimetres, oldest first,
+with equal time between readings. For **Thickness trend**, a negative result means a
+decrease per interval. The model writes an arithmetic expression. The app checks its
+syntax and supplies the function and command-line wrapper. Only the separate runner
+executes the function. It cannot use the network.
+
+The app calculates its own expected values. Practice failures can go back to the
+model for repair, with three attempts in total. Three further cases and the actual
+input must also pass. Review the code, checks and result before downloading.
+The ten [invented exercises](evals/results/code-20261225T053210Z.json) all passed
+on the first attempt with the local model. This tests those tasks and inputs only.
+The app does not run arbitrary programs or evaluate the condition of equipment.
+
+### Create files
+
+Start with notes, a completed inspection or a supported document answer. Choose
+a Word report, a study pack with a question bank and quiz, or a PowerPoint briefing.
+These templates use source extracts, and code, not a model, makes the quiz. A quiz
+card leaves out a number with its unit where it can, and offers only choices of the same
+kind from elsewhere in the source; a card whose other choice would also be true becomes a
+written answer. The practice quiz and answer key change only together, from new notes.
+Each skill has its own invented test cases in `skills/*/cases.json`. Check quiz choices and review the text before
+export. A report uses a general A4 layout. A department may require different headings.
+Saved drafts retain a copy of the material even after the original job is deleted.
+Delete those drafts separately. [Adding an export skill](skills/README.md) describes
+how to change a template without editing the app.
+
 ### Chat and the job record
+
+Use **Summarise** to send just your current notes to the summary model.
+Earlier messages stay in the history but are excluded from that request.
 
 Chat answers come from the model's memory, so each one is marked as unverified.
 Each reply shows which model wrote it and why that model was picked. If a model is
@@ -163,6 +203,7 @@ student demonstration and must not be used for real equipment.
 
 ## Run it
 
+The [tested package versions](requirements.txt) are for advance setup.
 You need Python 3.11 or later and these packages: `fastapi`, `uvicorn`, `pyyaml`,
 `python-docx`, `openpyxl`, `pillow`, `python-pptx`, `pypdf`. The tests also need `httpx`,
 and the measurements need `psutil`. The Ask documents eval checks PDF pages with PyMuPDF if it is installed;
@@ -175,8 +216,10 @@ the app does not use it.
 Then open http://127.0.0.1:8080. The app listens only on this computer. `./run.sh` starts
 three programs, each in its own sandbox: the Ollama model server, the code runner and the app.
 Ctrl-C stops all three. If any of them cannot be put in the sandbox, nothing is left running and
-the reason is printed. Quit the Ollama menu-bar app first: if an Ollama outside the sandbox is
-already running, `./run.sh` refuses to start.
+the reason is printed. The launcher refuses an unsandboxed model server on the chosen port.
+To leave the Ollama menu-bar app running on its usual port, use an unused port for the
+workbench, for example `WORKBENCH_OLLAMA_PORT=11436 ./run.sh`. Use the same variable
+with `./scripts/prove_offline`.
 
 Chat also needs [Ollama](https://ollama.com) and at least one model that can chat:
 `gemma4:12b`, `qwen3.5:9b` or `qwen3.5:4b`. The inspection note needs `glm-ocr:q8_0` and
@@ -252,7 +295,8 @@ No engineer has reviewed these rules. They were tested on one Mac, with macOS 26
 - **macOS says that a process is in a sandbox, not which rules it has.** The proof tests the rules
   from a new program started under the same rules, not from inside the running app. The **Try it**
   button and the proof's second part test the running programs.
-- **Connections are listed at one moment.** Network traffic is not recorded over time.
+- **The proof lists connections at one moment.** The [separate observer](docs/NETWORK_MEASUREMENT.md)
+  samples sockets over time. It can miss short connections and cannot rule out a local relay.
 - **Programs outside the sandbox are not covered**: the tests, the eval scripts (`evals/`), the model
   check and measurement scripts, and anything else you run yourself.
 - **System services.** The model server may ask two macOS services for help with graphics. The
@@ -283,6 +327,7 @@ real model searches. The commands below use the real models:
 | `python3 -m evals.run_jobs --folder evals/scans/typed --answers evals/scans/typed_answers.json --name typed` | The same for the four typed files |
 | `python3 -m evals.run_documents` | Imports three invented documents into an empty library and asks the ten questions, see [Ask documents results](#ask-documents-results). `--url http://127.0.0.1:11435` uses another model server |
 | `python3 -m evals.make_documents` | Writes the three invented documents into `evals/documents/` again |
+| `python3 -m evals.holdout_documents --url http://127.0.0.1:11435` | The held-out set of four documents and ten questions, see [the held-out check](docs/DOCUMENT_REVIEW.md) |
 | `python3 -m evals.run_evals --model qwen3.5:9b` | Scores a model on 24 invented cases, see [evals/README.md](evals/README.md) |
 
 ## Model results so far
@@ -297,7 +342,7 @@ with Low Power Mode on, which takes about half the speed away.
 | Qwen3.5-9B (backup) | 7.6 GB | 12.4 GB | 3.4 s | 11.1 (5.6) | 101 (54) | 17 of 24 |
 | Qwen3.5-4B | 4.0 GB | 8.5 GB | 1.8 s | 16.1 (9.7) | 196 (109) | 14 of 24 |
 | GLM-OCR | 1.8 GB | 3.7 GB | 1.8 s | 80.6 (46.2) | 973 (429) | 509 of 536 values read on the first 13 sheets |
-| Qwen3-Embedding-0.6B | 0.6 GB | 1.6 GB | 0.8 s | Does not write | Not measured | Right page first for 6 of 7 questions, by meaning alone |
+| Qwen3-Embedding-0.6B | 0.6 GB | 1.6 GB | 0.8 s | Does not write | Not measured | Right page first by meaning alone: 6 of 7 development questions, 3 of 7 held-out |
 
 Peak memory is an estimate: the highest of three readings in either run, which are the
 memory macOS charges to the model, what its process holds and the fall in the Mac's
@@ -370,7 +415,8 @@ the app does not use (PyMuPDF) found the copied words on that page of the origin
 | 2 | 117f209 | `./run.sh`'s Ollama in the sandbox, port 11435 | **9 of 10** | 6 of 7 | 3 of 3 | 8 of 8 |
 | 3 | cfed52b | The same | 10 of 10 | 7 of 7 | 3 of 3 | 7 of 7 |
 | 4 | cfed52b | The same | 10 of 10 | 7 of 7 | 3 of 3 | 7 of 7 |
-| **5** | **2b05e03** | The same | **10 of 10** | 7 of 7 | 3 of 3 | 7 of 7 |
+| 5 | 2b05e03 | The same | 10 of 10 | 7 of 7 | 3 of 3 | 7 of 7 |
+| **6, 26 December** | **e459a7f, with the stricter number check of 78bd363** | The same | **10 of 10** | 7 of 7 | 3 of 3 | 7 of 7 |
 
 No run gave an answer to any of the three questions with no answer, and no reference opened the wrong page. In run 2
 the answer to "How often must pump P-101 be inspected?" was "every 14 days", with a second sentence, true and on the
@@ -397,9 +443,18 @@ Keyword search ranked the right page first for all seven questions with an answe
 took 23 to 43 seconds on the 16 GB M1 Mac, most of it Gemma. Gemma copied whole sentences from the passages, so every
 answer reads like the document.
 
+Run 6 (`evals/results/documents-20261226T091732Z.json`) came after the number check was made stricter. It gave the
+same answers and the same ranks: right page first for all seven by keyword and combined, six by meaning alone.
+
 The questions were written with the documents and the app in view, and a rule was added after run 2, so these are
 development questions. The library is tiny, 21 passages, and six of them reach Gemma, so search is barely tested.
 Ten questions on three short invented documents say little about real manuals.
+
+A second set of four documents and ten questions, frozen before its first run, is described in
+[the held-out check](docs/DOCUMENT_REVIEW.md). Its first run scored 9 of 10: 6 of 7 answered right and 3 of 3
+reported missing, with no wrong answer shown. Right page first for its 7 answerable questions: combined 4, keyword
+alone 5, meaning alone 3. A second full run after the changes above also scored 9 of 10, losing another question.
+The app has been changed after seeing that set, so it is no longer unseen.
 
 The page was also tried in a browser on 24 December 2026, twice, each time from a new clean copy of the repository
 started with `./run.sh` on its own ports (8091, and 11435 for its model server) with an empty workspace, so nothing of
