@@ -134,11 +134,36 @@ def rehearse(client, port, folder, result, number, commit):
     ready(client, commit)
 
 
+def prove_offline(output, run=subprocess.run):
+    """Run ./scripts/prove_offline against the running copy once, after the rehearsals.
+
+    The proof saves its report in evals/results/ of this checkout. The report is moved to the output folder, so the
+    checkout stays clean, and its verdict is kept in the rehearsal record. Anything but PASS fails the rehearsal.
+    """
+    done = run([str(ROOT / "scripts" / "prove_offline")], cwd=ROOT, capture_output=True, text=True, timeout=600)
+    saved = [line for line in done.stdout.splitlines() if line.startswith("Saved: ")]
+    moved = []
+    if saved:
+        for name in saved[-1][len("Saved: "):].split(" and "):
+            source = ROOT / name.strip()
+            if source.parent == ROOT / "evals" / "results" and source.name.startswith("offline-proof-") and source.is_file():
+                target = output / source.name
+                source.replace(target)
+                moved.append(target.name)
+    verdict = next((line.split(":", 1)[1].strip().split(".")[0] for line in done.stdout.splitlines()
+                    if line.startswith("Result:")), None)
+    evidence = {"exit": done.returncode, "verdict": verdict, "reports": moved, "last_lines": done.stdout.splitlines()[-4:]}
+    if done.returncode != 0 or not moved:
+        evidence["error"] = (done.stderr or done.stdout)[-2000:]
+    return evidence
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int, default=8091)
     parser.add_argument("--runs", type=int, default=3, choices=range(1, 11))
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--no-proof", action="store_true", help="skip ./scripts/prove_offline after the runs")
     args = parser.parse_args()
     commit = revision()
     report = {"when": datetime.now(timezone.utc).isoformat(), "commit": commit, "invented": True,
@@ -167,6 +192,13 @@ def main():
                 result["seconds"] = round(time.monotonic() - started, 1)
                 (args.output / "rehearsals.json").write_text(json.dumps(report, indent=2) + "\n")
             print(f"Run {number} passed in {result['seconds']} seconds.", flush=True)
+        if not args.no_proof:
+            report["prove_offline"] = prove_offline(args.output)
+            (args.output / "rehearsals.json").write_text(json.dumps(report, indent=2) + "\n")
+            require(report["prove_offline"]["exit"] == 0 and report["prove_offline"]["reports"],
+                    "./scripts/prove_offline did not pass. See prove_offline in rehearsals.json.")
+            require(revision() == commit, "The checkout changed during the offline proof.")
+            print("The offline proof passed.", flush=True)
 
 
 if __name__ == "__main__":

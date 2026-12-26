@@ -25,7 +25,7 @@ The browser check needs Node.js and a Chromium-based browser. By default it uses
 
 For network observations, start the [observer](NETWORK_MEASUREMENT.md) in a third terminal before starting the rehearsals. Save outside the checkout. Stop the observer with Ctrl-C after the third run. A model server counter change is necessary for a clean observation. The samples alone cannot show which job produced the traffic.
 
-After all runs, execute the following in the first terminal's environment, or copy all three path and port variables from the launcher to a separate terminal before running the proof.
+The rehearsal runs `./scripts/prove_offline` once after the last run, with the same port variables, moves its report into the output folder so the checkout stays clean, and fails unless the verdict is PASS. Add `--no-proof` to skip it. To run the proof by hand instead, execute the following in the first terminal's environment, or copy all three path and port variables from the launcher to a separate terminal before running the proof.
 
 ```sh
 ./scripts/prove_offline
