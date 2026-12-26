@@ -57,14 +57,63 @@ Commit 45ab18c:
   every time, a wrong value (17.5) gets only the plain rule, each passage is labelled with its revision's file, and
   the saved set matches what its writer makes.
 
+## An independent review, and what changed after it (26 December 2026)
+
+Two reviewers then probed the number check with the held-out pages and found wrong values that passed it. Commit
+78bd363 changed `server/ask.py` and `server/library.py`; each case is a test in `tests/test_document_review.py`.
+
+| Wrong value | Before | Now |
+| --- | --- | --- |
+| A question about revision 4 answered from revision 3's page: the 4 was in revision 3's section, "4 Test pressures", so the hint told the model to drop the revision, and the rewritten sentence with 17.5 bar(g) passed | Accepted | The hint is given only for a number in the file name, and it says to reply not found if the question names another revision. A passage from another revision than the question names is refused |
+| A quote running from one item into the next: "E-301: ... 26 bar(g). E-310" for E-310 at 26 bar(g) | Accepted | Refused: each number must belong, on the page, to the tag the sentence or question names |
+| "six months" against "9 months" | Accepted | Refused: number words count as numbers |
+| "9 weeks" against "9 months" | Accepted | Refused: a number with a unit must stand with the same unit |
+| "-18.5" against "18.5" | Accepted | Refused: the minus sign is kept |
+| E-310's value given for a question about E-301 | Not checked | Refused, with "reply not found" |
+
+The warning on a passage that looks like an instruction no longer says "nothing was done because of it". It now
+says the app took no action because of it and the answer may still be affected. A later commit, 6dd15f4, by the
+other builder, also refuses a quote that cuts a number or its unit in two.
+
+The rule that every number must be in the quote, including the 4410 of PSV-4410, is unchanged. One change after
+the first run was to the model's instructions: "with its unit. Write each number and unit as the passage writes
+them."
+
+## The second full run: 9 of 10, and no longer held out
+
+`evals/results/document-review-20261226T092643Z.json`, 26 December 2026, commit 03f26ce (the uncommitted changes
+were to the README and the study pack code, which this set does not use). The same sandboxed Ollama 0.40.22 on port
+11435, Qwen3-Embedding-0.6B and Gemma 4 12B.
+
+| Result | Count |
+| --- | --- |
+| Right | **9 of 10** |
+| Answered right | 6 of 7 |
+| Reported missing | 3 of 3 |
+| Wrong answers shown | 0 |
+| References that open the right page and pass the second reader | 6 of 6 |
+| Right page first: combined / keyword alone / meaning alone | 4 / 5 / 3 of 7 |
+
+h03, lost in the first run, was right on the second try: the hint named the file name, and the model left the
+revision out. h05 was right on the second try too.
+
+h06, "When was relief valve PSV-4401 last tested?", was right in the first run and lost in this one. The model
+quoted "Last test: 3 June 2026" without the line above it that names PSV-4401, so 4401 was not in the quote, and
+it did the same in its third reply. The check was right to refuse, as it did in the first run's rules: the quote did
+not show which valve was tested. In the first run the model had quoted all three lines. The words added to its
+instructions may have changed how it quotes; this was not tested.
+
+Every run after the first has seen the app changed for this set, so it is a development set now. Its scores say
+less about new documents than the first run did.
+
+The development set (`evals/run_documents.py`) was run once after the stricter check, on the same day:
+`evals/results/documents-20261226T091732Z.json`, 10 of 10, right page first 7 / 7 / 6 of 7.
+
 ## Not yet shown
 
-- Whether the change recovers h03 with the real models. A second run,
-  `evals/results/document-review-20261225T053958Z.json`, is kept but is not a score. The model server ran out of
-  memory while importing, then stopped, so h01 was right and h02 to h10 failed with "model server not running".
-- The development set (`evals/run_documents.py`) after the change. Its run stopped for the same reason and saved
-  nothing.
-- Every run after the first has seen the app changed for this set, so it is no longer held out.
+- Whether a hint for a tag number left out of the quote ("quote the line that names PSV-4401 too") would recover
+  h06. Nothing was changed for it, and the set is no longer unseen.
+- How the check does on documents unlike these: tables, two columns, or tags written without a hyphen.
 
 ## Limits
 
