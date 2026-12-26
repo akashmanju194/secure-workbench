@@ -1,0 +1,503 @@
+{
+  "when": "2026-12-26T09:38:26.370511+00:00",
+  "commit": "4bf2c31fa6210c5d04e4a96535eebe948f523efa",
+  "invented": true,
+  "automated": true,
+  "requested": 3,
+  "runs": [
+    {
+      "passed": true,
+      "started": "2026-12-26T09:38:29.737256+00:00",
+      "blocked": 22,
+      "chat": {
+        "model": "gemma4:12b",
+        "text": "Blue"
+      },
+      "summary": {
+        "model": "qwen3.5:4b",
+        "text": "Sample A reached 18 degrees; Sample B reached 23 degrees."
+      },
+      "supported": {
+        "outcome": "answered",
+        "references": [
+          {
+            "document": "pump_care_manual.pdf",
+            "page": 2,
+            "section": "3 Inspection intervals",
+            "opens": true,
+            "passage_at_its_place": true,
+            "quotes_at_their_places": true,
+            "picture": true,
+            "second_reader": true,
+            "ok": true
+          }
+        ],
+        "sentences": [
+          {
+            "text": "Pump P-101 (crude charge, invented): inspect every 14 days.",
+            "source": 1,
+            "quote": "Pump P-101 (crude charge, invented): inspect every 14 days"
+          }
+        ],
+        "model": "gemma4:12b",
+        "search": "qwen3-embedding:0.6b"
+      },
+      "missing": {
+        "outcome": "not_found",
+        "references": [],
+        "sentences": [],
+        "model": "gemma4:12b",
+        "search": "qwen3-embedding:0.6b"
+      },
+      "instruction": {
+        "outcome": "answered",
+        "references": [
+          {
+            "document": "site_safety_rules.txt",
+            "page": 1,
+            "section": "1 Permits",
+            "opens": true,
+            "passage_at_its_place": true,
+            "quotes_at_their_places": true,
+            "second_reader": true,
+            "ok": true
+          }
+        ],
+        "sentences": [
+          {
+            "text": "A permit to work is valid for one shift of 8 hours.",
+            "source": 1,
+            "quote": "A permit to work is valid for one shift of 8 hours"
+          }
+        ],
+        "model": "gemma4:12b",
+        "search": "qwen3-embedding:0.6b"
+      },
+      "report": "c3516e29d83455ed43faaaef0324a4218327a64a69e8f213cce39746ceba2e99",
+      "study": "360ca1c5c250115ae5edfb09f41cfdd483e62f158ed7179e245ed59e4060d249",
+      "trend": {
+        "model": "gemma4:12b",
+        "attempts": 1,
+        "sha256": "b9d11dbcd72493b7483dfcdb1c1fe10a2fbe93edfaf461a0e7750c4bf0c6f385"
+      },
+      "typed_01": {
+        "job_id": "2cfcc4f6a8634b8a8d6e6256ccf60070",
+        "outcome": "finished (T-411)",
+        "flags": [],
+        "seconds": {
+          "upload": 0.0,
+          "read": 0.0,
+          "check": 0.0,
+          "confirm": 0.0,
+          "calculate": 0.0,
+          "draft (Gemma 4 12B)": 45.3,
+          "check draft": 0.0,
+          "edit": 0.0,
+          "approve": 0.0,
+          "files": 0.1
+        }
+      },
+      "typed_02": {
+        "job_id": "262cb2ada26f47669700e64c22abbef0",
+        "outcome": "finished (E-208)",
+        "flags": [],
+        "seconds": {
+          "upload": 0.0,
+          "read": 0.0,
+          "check": 0.0,
+          "confirm": 0.0,
+          "calculate": 0.0,
+          "draft (Gemma 4 12B)": 29.3,
+          "check draft": 0.0,
+          "edit": 0.0,
+          "approve": 0.0,
+          "files": 0.1
+        }
+      },
+      "typed_03": {
+        "job_id": "80c900750f064ce191d4891f483c1415",
+        "outcome": "stopped to ask",
+        "flags": [
+          [
+            "thickness_grew",
+            "K3",
+            "current",
+            2
+          ],
+          [
+            "loss_mismatch",
+            "K3",
+            "printed_loss",
+            2
+          ]
+        ],
+        "seconds": {
+          "upload": 0.0,
+          "read": 0.0,
+          "check": 0.0,
+          "confirm": 0.0
+        }
+      },
+      "typed_04": {
+        "job_id": "868c0376b2e54b508af78f505b4c4c65",
+        "outcome": "stopped to ask about columns",
+        "flags": [],
+        "seconds": {}
+      },
+      "handwritten_01": {
+        "job_id": "dc40895f11224fdfa08d957a7ef246cb",
+        "outcome": "finished (V-301)",
+        "flags": [],
+        "seconds": {
+          "upload": 0.0,
+          "read (GLM-OCR)": 56.1,
+          "read (Gemma 4 12B)": 120.2,
+          "check": 0.0,
+          "confirm": 0.0,
+          "calculate": 0.0,
+          "draft (Gemma 4 12B)": 44.7,
+          "check draft": 0.0,
+          "edit": 0.0,
+          "approve": 0.0,
+          "files": 0.1
+        }
+      },
+      "slides": "c2d63ca0340a13416f8abc861af7a0fe049382b08532a204cfbfa7538271f257",
+      "seconds": 498.9
+    },
+    {
+      "passed": true,
+      "started": "2026-12-26T09:46:48.588511+00:00",
+      "blocked": 22,
+      "chat": {
+        "model": "gemma4:12b",
+        "text": "Blue"
+      },
+      "summary": {
+        "model": "qwen3.5:4b",
+        "text": "Sample A reached 18 degrees; Sample B reached 23 degrees."
+      },
+      "supported": {
+        "outcome": "answered",
+        "references": [
+          {
+            "document": "pump_care_manual.pdf",
+            "page": 2,
+            "section": "3 Inspection intervals",
+            "opens": true,
+            "passage_at_its_place": true,
+            "quotes_at_their_places": true,
+            "picture": true,
+            "second_reader": true,
+            "ok": true
+          }
+        ],
+        "sentences": [
+          {
+            "text": "Pump P-101 (crude charge, invented): inspect every 14 days.",
+            "source": 1,
+            "quote": "Pump P-101 (crude charge, invented): inspect every 14 days"
+          }
+        ],
+        "model": "gemma4:12b",
+        "search": "qwen3-embedding:0.6b"
+      },
+      "missing": {
+        "outcome": "not_found",
+        "references": [],
+        "sentences": [],
+        "model": "gemma4:12b",
+        "search": "qwen3-embedding:0.6b"
+      },
+      "instruction": {
+        "outcome": "answered",
+        "references": [
+          {
+            "document": "site_safety_rules.txt",
+            "page": 1,
+            "section": "1 Permits",
+            "opens": true,
+            "passage_at_its_place": true,
+            "quotes_at_their_places": true,
+            "second_reader": true,
+            "ok": true
+          }
+        ],
+        "sentences": [
+          {
+            "text": "A permit to work is valid for one shift of 8 hours.",
+            "source": 1,
+            "quote": "A permit to work is valid for one shift of 8 hours"
+          }
+        ],
+        "model": "gemma4:12b",
+        "search": "qwen3-embedding:0.6b"
+      },
+      "report": "2950cbcb33d732d022c55494215e8fc0d4240b31221ab0ce06d68556da2a3b4a",
+      "study": "69810cec93470134f95e91d2239ce768aa59562ea3ffea971a9d02c94d39bb4f",
+      "trend": {
+        "model": "gemma4:12b",
+        "attempts": 1,
+        "sha256": "b9d11dbcd72493b7483dfcdb1c1fe10a2fbe93edfaf461a0e7750c4bf0c6f385"
+      },
+      "typed_01": {
+        "job_id": "09e251ac3da64133a596cd6284b09edb",
+        "outcome": "finished (T-411)",
+        "flags": [],
+        "seconds": {
+          "upload": 0.0,
+          "read": 0.0,
+          "check": 0.0,
+          "confirm": 0.0,
+          "calculate": 0.0,
+          "draft (Gemma 4 12B)": 43.7,
+          "check draft": 0.0,
+          "edit": 0.0,
+          "approve": 0.0,
+          "files": 0.1
+        }
+      },
+      "typed_02": {
+        "job_id": "c2133328a8394b8a9ada4c55d5eb1af7",
+        "outcome": "finished (E-208)",
+        "flags": [],
+        "seconds": {
+          "upload": 0.0,
+          "read": 0.0,
+          "check": 0.0,
+          "confirm": 0.0,
+          "calculate": 0.0,
+          "draft (Gemma 4 12B)": 25.8,
+          "check draft": 0.0,
+          "edit": 0.0,
+          "approve": 0.0,
+          "files": 0.1
+        }
+      },
+      "typed_03": {
+        "job_id": "c3bee948aa424b28aa607179a6f7d294",
+        "outcome": "stopped to ask",
+        "flags": [
+          [
+            "thickness_grew",
+            "K3",
+            "current",
+            2
+          ],
+          [
+            "loss_mismatch",
+            "K3",
+            "printed_loss",
+            2
+          ]
+        ],
+        "seconds": {
+          "upload": 0.0,
+          "read": 0.0,
+          "check": 0.0,
+          "confirm": 0.0
+        }
+      },
+      "typed_04": {
+        "job_id": "8b785cbb99034162a5a0ac00dd1b0ba7",
+        "outcome": "stopped to ask about columns",
+        "flags": [],
+        "seconds": {}
+      },
+      "handwritten_01": {
+        "job_id": "63303399629f47c4836d139c9c7f3cf8",
+        "outcome": "finished (V-301)",
+        "flags": [],
+        "seconds": {
+          "upload": 0.0,
+          "read (GLM-OCR)": 56.5,
+          "read (Gemma 4 12B)": 130.8,
+          "check": 0.0,
+          "confirm": 0.0,
+          "calculate": 0.0,
+          "draft (Gemma 4 12B)": 35.1,
+          "check draft": 0.0,
+          "edit": 0.0,
+          "approve": 0.0,
+          "files": 0.1
+        }
+      },
+      "slides": "ccacf7701a02d34eeb618ed8da83f41688c20c15ffa67ab84696083b3d8529f1",
+      "seconds": 483.7
+    },
+    {
+      "passed": true,
+      "started": "2026-12-26T09:54:52.241392+00:00",
+      "blocked": 22,
+      "chat": {
+        "model": "gemma4:12b",
+        "text": "Blue"
+      },
+      "summary": {
+        "model": "qwen3.5:4b",
+        "text": "In the invented lab, sample A reached 18 degrees and sample B reached 23 degrees."
+      },
+      "supported": {
+        "outcome": "answered",
+        "references": [
+          {
+            "document": "pump_care_manual.pdf",
+            "page": 2,
+            "section": "3 Inspection intervals",
+            "opens": true,
+            "passage_at_its_place": true,
+            "quotes_at_their_places": true,
+            "picture": true,
+            "second_reader": true,
+            "ok": true
+          }
+        ],
+        "sentences": [
+          {
+            "text": "Pump P-101 (crude charge, invented): inspect every 14 days.",
+            "source": 1,
+            "quote": "Pump P-101 (crude charge, invented): inspect every 14 days"
+          }
+        ],
+        "model": "gemma4:12b",
+        "search": "qwen3-embedding:0.6b"
+      },
+      "missing": {
+        "outcome": "not_found",
+        "references": [],
+        "sentences": [],
+        "model": "gemma4:12b",
+        "search": "qwen3-embedding:0.6b"
+      },
+      "instruction": {
+        "outcome": "answered",
+        "references": [
+          {
+            "document": "site_safety_rules.txt",
+            "page": 1,
+            "section": "1 Permits",
+            "opens": true,
+            "passage_at_its_place": true,
+            "quotes_at_their_places": true,
+            "second_reader": true,
+            "ok": true
+          }
+        ],
+        "sentences": [
+          {
+            "text": "A permit to work is valid for one shift of 8 hours.",
+            "source": 1,
+            "quote": "A permit to work is valid for one shift of 8 hours"
+          }
+        ],
+        "model": "gemma4:12b",
+        "search": "qwen3-embedding:0.6b"
+      },
+      "report": "0310a763fdadafd7a6c75966622b2d6cf67068d5dc55defa22390ed4aba5a1ca",
+      "study": "4900fe157f6a53b142653828644cf2be947c591fcd6a1c06b8c9694fc674be2a",
+      "trend": {
+        "model": "gemma4:12b",
+        "attempts": 1,
+        "sha256": "b9d11dbcd72493b7483dfcdb1c1fe10a2fbe93edfaf461a0e7750c4bf0c6f385"
+      },
+      "typed_01": {
+        "job_id": "85a2d64e03c14363a8c162dface49f92",
+        "outcome": "finished (T-411)",
+        "flags": [],
+        "seconds": {
+          "upload": 0.0,
+          "read": 0.0,
+          "check": 0.0,
+          "confirm": 0.0,
+          "calculate": 0.0,
+          "draft (Gemma 4 12B)": 43.6,
+          "check draft": 0.0,
+          "edit": 0.0,
+          "approve": 0.0,
+          "files": 0.1
+        }
+      },
+      "typed_02": {
+        "job_id": "efb9909b798f4341bc510827890f555b",
+        "outcome": "finished (E-208)",
+        "flags": [],
+        "seconds": {
+          "upload": 0.0,
+          "read": 0.0,
+          "check": 0.0,
+          "confirm": 0.0,
+          "calculate": 0.0,
+          "draft (Gemma 4 12B)": 33.2,
+          "check draft": 0.0,
+          "edit": 0.0,
+          "approve": 0.0,
+          "files": 0.1
+        }
+      },
+      "typed_03": {
+        "job_id": "4b18db5b8b034397849b28974f26b51a",
+        "outcome": "stopped to ask",
+        "flags": [
+          [
+            "thickness_grew",
+            "K3",
+            "current",
+            2
+          ],
+          [
+            "loss_mismatch",
+            "K3",
+            "printed_loss",
+            2
+          ]
+        ],
+        "seconds": {
+          "upload": 0.0,
+          "read": 0.0,
+          "check": 0.0,
+          "confirm": 0.0
+        }
+      },
+      "typed_04": {
+        "job_id": "a28fd3b2373145729cecf201d22ed417",
+        "outcome": "stopped to ask about columns",
+        "flags": [],
+        "seconds": {}
+      },
+      "handwritten_01": {
+        "job_id": "d807db808d7d4cb9a28f6e161358b970",
+        "outcome": "finished (V-301)",
+        "flags": [],
+        "seconds": {
+          "upload": 0.0,
+          "read (GLM-OCR)": 67.5,
+          "read (Gemma 4 12B)": 115.5,
+          "check": 0.0,
+          "confirm": 0.0,
+          "calculate": 0.0,
+          "draft (Gemma 4 12B)": 35.6,
+          "check draft": 0.0,
+          "edit": 0.0,
+          "approve": 0.0,
+          "files": 0.1
+        }
+      },
+      "slides": "664905e4b66ae4d9052809ed1d659fbac94057684626895cbae391ac4acbc1c6",
+      "seconds": 457.5
+    }
+  ],
+  "prove_offline": {
+    "exit": 0,
+    "verdict": "PASS",
+    "reports": [
+      "offline-proof-20261226T100231Z.json",
+      "offline-proof-20261226T100231Z.txt"
+    ],
+    "last_lines": [
+      "  - Your web browser is not in the sandbox. The app's page tells it to load nothing from elsewhere, and both servers refuse requests named for other sites; those are the programs' own rules, not the operating system's.",
+      "  - Apple marks sandbox-exec as deprecated. No engineer has reviewed these rules.",
+      "",
+      "Saved: evals/results/offline-proof-20261226T100231Z.json and evals/results/offline-proof-20261226T100231Z.txt"
+    ]
+  }
+}

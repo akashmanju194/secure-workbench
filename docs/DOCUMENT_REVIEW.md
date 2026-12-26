@@ -109,13 +109,21 @@ less about new documents than the first run did.
 The development set (`evals/run_documents.py`) was run once after the stricter check, on the same day:
 `evals/results/documents-20261226T091732Z.json`, 10 of 10, right page first 7 / 7 / 6 of 7.
 
-## Not yet shown
+## Checking the two missed questions
 
-- Whether a hint for a tag number left out of the quote ("quote the line that names PSV-4401 too") would recover
-  h06. Nothing was changed for it, and the set is no longer unseen.
-- How the check does on documents unlike these: tables, two columns, or tags written without a hyphen.
+Commit `8e15af1` allows a nearby register heading to identify a quoted entry when the question and
+answer name the same single tag and the heading is unambiguous. The date and other quantities must
+still appear in the original excerpt. The displayed highlight then includes the equipment heading.
+
+The [targeted rerun](../evals/results/document-regression-8e15af1.json) imported all four files again.
+Both previously missed questions passed with Gemma 4 12B and Qwen3-Embedding-0.6B. The E-310 answer
+cited 18.5 bar(g) on page 3 of the revision 4 PDF. The valve answer cited PSV-4401 and 3 June 2026
+on page 2 of the register. Both references passed the second reader. The expected page was not the
+top combined search result in either case. These two checks do not change the original score.
 
 ## Limits
 
 Ten questions over 21 passages test search only lightly. The documents do not say which revision is current, except
 that revision 4 says it supersedes revision 3, so telling them apart depends on the model reading the file names.
+
+Tables, multi-column manuals and equipment tags written without a hyphen still need separate evaluation.
