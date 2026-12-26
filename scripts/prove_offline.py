@@ -38,7 +38,7 @@ from server import confinement, probes  # noqa: E402
 from server.launch import listeners  # noqa: E402
 from server.tools import sandbox  # noqa: E402
 
-WORKSPACE = ROOT / "workspace"
+WORKSPACE = Path(os.environ.get("WORKBENCH_WORKSPACE", ROOT / "workspace"))
 RESULTS = ROOT / "evals" / "results"
 PASS, FAIL, NOT_PROVED, KNOWN = "PASS", "FAIL", "NOT PROVED", "KNOWN LIMIT"
 
@@ -369,14 +369,13 @@ def main(words: List[str]) -> int:
     ollama_port = int(os.environ.get("WORKBENCH_OLLAMA_PORT", confinement.OLLAMA_PORT))
     desktop = Path.home() / "Desktop"
     canary = desktop / f"secure-workbench-proof-{secrets.token_hex(4)}.txt"
-    link = WORKSPACE / "sandbox" / "proof-link"
+    link = WORKSPACE / "sandbox" / f"proof-link-{secrets.token_hex(8)}"
     sections = []
     try:
         desktop.mkdir(exist_ok=True)
         canary.write_text("Made by Secure Workbench's offline proof. It deletes this file itself.\n", encoding="utf-8")
         canary = confinement.real(canary)
         link.parent.mkdir(parents=True, exist_ok=True)
-        link.unlink(missing_ok=True)
         link.symlink_to(canary)
         sections += profile_tests(canary, link)
     finally:
