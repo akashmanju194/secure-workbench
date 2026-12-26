@@ -52,6 +52,11 @@ class OfflineProofStep(unittest.TestCase):
             self.assertTrue(all((Path(tmp) / name).is_file() for name in evidence["reports"]))
             self.assertFalse(list((rehearse.ROOT / "evals" / "results").glob("offline-proof-29991231T000000Z-test*")))
 
+    def test_exit_code_alone_is_not_a_passing_verdict(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            evidence = rehearse.prove_offline(Path(tmp), run=self.fake(0, "NOT PROVED"))
+            self.assertIn("error", evidence)
+
     def test_a_failing_proof_is_recorded_with_its_output(self):
         with tempfile.TemporaryDirectory() as tmp:
             evidence = rehearse.prove_offline(Path(tmp), run=self.fake(1, "FAIL"))

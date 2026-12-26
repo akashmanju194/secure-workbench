@@ -8,10 +8,11 @@ In a terminal at the project root run
 export WORKBENCH_PORT=8093 WORKBENCH_OLLAMA_PORT=11437
 export WORKBENCH_WORKSPACE="$(mktemp -d)"
 export WORKBENCH_AUTOMATED_TEST=1
+printf 'export WORKBENCH_WORKSPACE="%s"\n' "$WORKBENCH_WORKSPACE"
 ./run.sh
 ```
 
-In a second terminal in the same checkout run
+In a second terminal in the same checkout, paste the workspace export printed by the first terminal. This points the proof at the running test instance. Then run
 
 ```sh
 export WORKBENCH_PORT=8093 WORKBENCH_OLLAMA_PORT=11437

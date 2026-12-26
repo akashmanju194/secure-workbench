@@ -7,6 +7,7 @@ import argparse
 import hashlib
 import io
 import json
+import os
 import subprocess
 import time
 from datetime import datetime, timezone
@@ -153,7 +154,7 @@ def prove_offline(output, run=subprocess.run):
     verdict = next((line.split(":", 1)[1].strip().split(".")[0] for line in done.stdout.splitlines()
                     if line.startswith("Result:")), None)
     evidence = {"exit": done.returncode, "verdict": verdict, "reports": moved, "last_lines": done.stdout.splitlines()[-4:]}
-    if done.returncode != 0 or not moved:
+    if done.returncode != 0 or verdict != "PASS" or len(moved) != 2:
         evidence["error"] = (done.stderr or done.stdout)[-2000:]
     return evidence
 
@@ -165,6 +166,11 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--no-proof", action="store_true", help="skip ./scripts/prove_offline after the runs")
     args = parser.parse_args()
+    if not args.no_proof:
+        require(os.getenv("WORKBENCH_PORT") == str(args.port) and os.getenv("WORKBENCH_WORKSPACE")
+                and os.getenv("WORKBENCH_OLLAMA_PORT"),
+                "Set the same WORKBENCH_PORT, WORKBENCH_OLLAMA_PORT and WORKBENCH_WORKSPACE as the launcher "
+                "before testing, or pass --no-proof and run the proof separately.")
     commit = revision()
     report = {"when": datetime.now(timezone.utc).isoformat(), "commit": commit, "invented": True,
               "automated": True, "requested": args.runs, "runs": []}
@@ -195,7 +201,7 @@ def main():
         if not args.no_proof:
             report["prove_offline"] = prove_offline(args.output)
             (args.output / "rehearsals.json").write_text(json.dumps(report, indent=2) + "\n")
-            require(report["prove_offline"]["exit"] == 0 and report["prove_offline"]["reports"],
+            require("error" not in report["prove_offline"],
                     "./scripts/prove_offline did not pass. See prove_offline in rehearsals.json.")
             require(revision() == commit, "The checkout changed during the offline proof.")
             print("The offline proof passed.", flush=True)
