@@ -15,7 +15,7 @@ from pptx import Presentation
 
 from server.app import create_app
 from server.ollama import OllamaClient
-from server.pack_files import AUTO, EDIT
+from server.pack_files import AUTO, EDIT, TYPED
 from server.packs import discover
 from server.tools.checks import METHOD_LABEL
 from tests.fake_ollama import FakeOllama, UNSANDBOXED
@@ -232,3 +232,58 @@ class Packs(unittest.TestCase):
             self.approve(draft, 500)
         self.assertIsNone(self.listing()["jobs"][0]["download"])
         self.assertEqual(200, self.c.get(self.approve(draft)["download"]).status_code)
+
+    def test_numbers_may_be_typed_into_a_section_that_was_to_be_filled_and_are_marked(self):
+        self.fake.answer = citing("rest for 15 minutes")
+        self.c.post("/api/documents?name=lesson.txt", content=b"Invented lab manual.\fThe sample must rest for 15 minutes.")
+        job = self.c.post("/api/questions", json={"question": "How long must the sample rest?"}).json()["id"]
+        self.wait(f"/api/questions/{job}")
+        draft = self.preview(notes="", source_id=job)
+        sections = {s["heading"]: s for s in draft["sections"]}
+        self.assertEqual("To be filled", sections["Conclusion"]["text"])
+        sections["Conclusion"]["text"] = "Rest the sample for 20 minutes in the next run."
+        # Text from the source stays locked.
+        altered = deepcopy(draft)
+        next(s for s in altered["sections"] if s["heading"] == "Findings")["text"] += " Then wait 5 minutes."
+        self.assertIn("Keep the source numbers in Findings", self.approve(altered, 422)["detail"])
+        output = read_word(self.c.get(self.approve(draft)["download"]).content)
+        self.assertIn("Rest the sample for 20 minutes in the next run.", output)
+        self.assertIn(TYPED, output)
+        self.assertEqual(1, output.count(TYPED))
+
+    def test_the_practice_quiz_and_answer_key_cannot_be_edited_apart(self):
+        draft = self.preview("study-pack", "Sample A reached 18 degrees.\nSample B reached 23 degrees.\nSample C reached 31 degrees.")
+        self.assertEqual(["Answer key", "Practice quiz"], draft["locked"])
+        for heading in ("Practice quiz", "Answer key"):
+            altered = deepcopy(draft)
+            next(s for s in altered["sections"] if s["heading"] == heading)["text"] += "\n4. An extra question?"
+            self.assertIn("cannot be edited alone", self.approve(altered, 422)["detail"])
+        altered = deepcopy(draft)
+        altered["sections"][0]["text"] += " Checked by an invented student."
+        self.approve(altered)
+        script = self.c.get("/static/packs.js").text
+        self.assertIn("area.readOnly = true", script)
+
+    def test_control_characters_in_names_and_references_do_not_break_the_export(self):
+        name = "lesson\x01\u202e.txt"
+        imported = self.c.post("/api/documents", params={"name": name}, content=b"Invented lab manual.\fThe sample must rest for 15 minutes.")
+        self.assertEqual(200, imported.status_code, imported.text)
+        self.assertIn('"name": "lesson.txt"', __import__("json").dumps(imported.json()))
+        self.fake.answer = citing("rest for 15 minutes")
+        job = self.c.post("/api/questions", json={"question": "How long must the sample rest?"}).json()["id"]
+        self.wait(f"/api/questions/{job}")
+        for pack in ("college-report", "brief-slides"):
+            saved = self.approve(self.preview(pack, notes="", source_id=job))
+            self.assertEqual(200, self.c.get(saved["download"]).status_code)
+        # A question saved before names were cleaned keeps the old name in its snapshot, so the export cleans too.
+        from server.pack_files import render
+        draft = self.preview(notes="", source_id=job)
+        for fmt in ("docx", "pptx"):
+            data = render({**draft, "format": fmt, "references": ["[1] old\x02name\x1b.txt, page 2"],
+                           "source": "Saved\x0banswer", "sections": [{**s, "edited": False} for s in draft["sections"]]})
+            text = read_word(data) if fmt == "docx" else " ".join(read_slides(data))
+            self.assertIn("old name .txt", text)
+        from server.pack_files import printable
+        self.assertEqual("a b\nc\td", printable("a\x00b\r\nc\td"))
+        self.assertEqual({"x": ["a b"]}, printable({"x": ["a\x07b"]}))
+

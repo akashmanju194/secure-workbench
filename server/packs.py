@@ -279,7 +279,8 @@ def install_packs(app, record, inspections, questions, folder, automated):
         fields["title"] = fields["title"] or source["title"] or pack["name"]
         draft = {**fields, "sections": sections, "quiz": cards, "pack": body.pack, "format": pack["format"],
                  "name": pack["name"], "source": source["source"], "source_id": body.source_id,
-                 "references": source["references"], "notice": source["notice"], "automated": automated}
+                 "references": source["references"], "notice": source["notice"], "automated": automated,
+                 "locked": sorted(locked_headings(pack))}
         if any(role == "highlights" for _, role in pack["template"]) and len(source["facts"]) > 6:
             draft["notice"] += " These slides show selected facts. Check the complete source for the rest."
         if any(len(s["text"]) > 24000 for s in sections):
@@ -288,7 +289,8 @@ def install_packs(app, record, inspections, questions, folder, automated):
             job_id = record.add_job("pack", draft["title"])
             draft["id"] = job_id
             step = record.start_step(job_id, "preview", input=body.source_id or body.notes)
-            record.end_step(step, "done", details={"draft": draft, "check": pack["check"]})
+            record.end_step(step, "done", details={"draft": draft, "check": pack["check"],
+                                                   "locked": sorted(locked_headings(pack))})
             return item(job_id)
 
     @app.get("/api/packs/{job_id}")
@@ -310,15 +312,25 @@ def install_packs(app, record, inspections, questions, folder, automated):
             original = draft["sections"]
             if [s.heading for s in body.sections] != [s["heading"] for s in original]:
                 raise HTTPException(422, "Keep the headings and their order from the preview.")
-            check = record.job(job_id)["steps"][0]["details"]["check"]
+            details = record.job(job_id)["steps"][0]["details"]
+            check = details["check"]
+            locked = set(details.get("locked", locked_headings(packs.get(draft["pack"]))))
             sections = []
             for old, new in zip(original, body.sections):
                 value = clean(new.text)
                 if new.heading == check and (is_missing(value) or value == TO_BE_FILLED):
                     raise HTTPException(422, f"Fill in {check} first.")
-                if draft["source_id"] and numeric_parts(value) != numeric_parts(old["text"]):
+                if new.heading in locked and value != old["text"].strip():
+                    raise HTTPException(422, f"{new.heading} is made from the source together with "
+                                             f"{', '.join(sorted(locked - {new.heading}))}, so it cannot be edited alone. "
+                                             "Change the notes and make a new preview.")
+                # Only text that came from the source is locked. A section that started as "To be filled" may get
+                # new numbers, and the export marks them as typed, not from the source.
+                typed = old["text"].strip() == TO_BE_FILLED and value != TO_BE_FILLED
+                if draft["source_id"] and not typed and numeric_parts(value) != numeric_parts(old["text"]):
                     raise HTTPException(422, f"Keep the source numbers in {new.heading} unchanged. Correct the source first.")
-                sections.append({"heading": new.heading, "text": text(value), "edited": old["text"] != value})
+                sections.append({"heading": new.heading, "text": text(value), "edited": old["text"] != value,
+                                 "typed": typed and bool(numeric_parts(value))})
             if draft["format"] == "pptx" and sum(len(lines_of(s["text"], 56)) for s in sections) > 120:
                 raise HTTPException(422, "This briefing is too long. Shorten the text to about 15 slides.")
             document = {**fields, "sections": sections, "automated": bool(automated or draft["automated"])}
@@ -361,6 +373,15 @@ def install_packs(app, record, inspections, questions, folder, automated):
                     (folder / f"{job_id}-{step['id']}.{draft['format']}").unlink(missing_ok=True)
             record.delete_job(job_id)
             return {"deleted": job_id}
+
+
+def locked_headings(pack):
+    """The practice quiz, its answer key and the practice on the page are made from the same cards, so neither
+    section can be edited alone. Change the notes and make a new preview instead."""
+    if not pack:
+        return set()
+    roles = {role: heading for heading, role in pack["template"]}
+    return {roles[r] for r in ("quiz", "answers") if r in roles} if "quiz" in roles else set()
 
 
 def numeric_parts(value):

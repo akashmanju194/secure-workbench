@@ -1,4 +1,5 @@
 """Office output for the approved pack. All text is ordinary text, never active content."""
+import unicodedata
 from io import BytesIO
 from textwrap import wrap
 
@@ -18,9 +19,28 @@ NAVY, INK, TEAL, SLATE = "102C3F", "213C4E", "006858", "486074"
 PAPER, MINT = "F4F8F7", "88E7C5"
 AUTO = "Automated test. No person approved this export."
 EDIT = "Edited after preview. The changes are unverified."
+TYPED = "Typed after preview. The numbers in this section are not from the source and are unverified."
+
+
+def printable(value):
+    """Text that Office files can hold: no control characters other than line breaks and tabs.
+
+    Names and references come from saved jobs and imported files, which may hold characters that make python-docx
+    or python-pptx fail. Each one becomes a space, so the rest of the text is kept as it was.
+    """
+    if isinstance(value, str):
+        value = value.replace("\r\n", "\n").replace("\r", "\n")
+        return "".join(" " if (unicodedata.category(c) in ("Cc", "Cs") and c not in "\n\t") or c in "\ufffe\uffff"
+                       else c for c in value)
+    if isinstance(value, list):
+        return [printable(v) for v in value]
+    if isinstance(value, dict):
+        return {k: printable(v) for k, v in value.items()}
+    return value
 
 
 def render(draft):
+    draft = printable(draft)
     document = word(draft) if draft["format"] == "docx" else slides(draft)
     document.core_properties.title = draft["title"]
     document.core_properties.author = draft["author"]
@@ -67,7 +87,7 @@ def word(draft):
             head.paragraph_format.page_break_before = True
         label(head, s["heading"], 15, TEAL)
         if s["edited"]:
-            label(doc.add_paragraph(), EDIT, 9, "9A4113")
+            label(doc.add_paragraph(), TYPED if s.get("typed") else EDIT, 9, "9A4113")
         for line in s["text"].splitlines():
             p = doc.add_paragraph(line)
             if "____" in line and s["heading"] == "Practice quiz":
@@ -138,7 +158,7 @@ def slides(draft):
             heading = s["heading"] + ("  /  continued" if start else "")
             box(slide, .8, .52, 11.7, .86, heading, 30 if len(heading) <= 36 else 22, NAVY, True)
             if s.get("edited"):
-                box(slide, .83, 1.32, 11.6, .3, EDIT, 12, "9A4113", True)
+                box(slide, .83, 1.32, 11.6, .3, TYPED if s.get("typed") else EDIT, 12, "9A4113", True)
             block(slide, .8, 1.9, .08, 4.23, TEAL)
             box(slide, 1.22, 1.87, 11.1, 4.62, "\n".join(lines[start:start+8]), 20, INK)
             footer(slide)

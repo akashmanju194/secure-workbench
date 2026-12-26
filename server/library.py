@@ -256,6 +256,13 @@ def pieces(text: str, start: int, end: int) -> List[Tuple[int, int]]:
 
 # Matching words and quotes
 
+def visible(text: str) -> str:
+    """text without control characters, unassigned code points or invisible direction marks, which could hide what a
+    file name says or break a Word file that shows it. Joiners used inside words and emoji are kept."""
+    return "".join(c if c not in "\t\n\r\x0b\x0c" else " " for c in text
+                   if unicodedata.category(c) not in ("Cc", "Cs", "Cn", "Co", "Cf") or c in "\t\n\r\x0b\x0c\u200c\u200d")
+
+
 def words_of(text: str) -> List[str]:
     return re.findall(r"[^\W_]+", unicodedata.normalize("NFKC", text).lower())
 
@@ -407,7 +414,7 @@ class Library:
 
     def add(self, data: bytes, name: str) -> Dict[str, Any]:
         """Keeps the file unchanged, reads its pages and indexes its passages by keyword. Raises BadDocument."""
-        name = (" ".join(Path(name.replace("\\", "/")).name.split()) or "document")[:120]
+        name = (" ".join(Path(visible(name).replace("\\", "/")).name.split()) or "document")[:120]
         if not data:
             raise BadDocument("The file is empty.")
         if len(data) > MAX_BYTES:

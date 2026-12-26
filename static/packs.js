@@ -160,7 +160,15 @@ const packEditor = (() => {
       const area = element('textarea');
       area.value = section.text;
       area.rows = Math.max(2, Math.min(10, section.text.split('\n').length + Math.ceil(section.text.length / 80)));
-      form.append(field(section.heading, area));
+      const label = field(section.heading, area);
+      if ((draft.locked || []).includes(section.heading)) {
+        // The quiz, its answer key and the practice above come from the same cards, so they change only together.
+        area.readOnly = true;
+        label.append(element('span', 'note', 'Made together with ' +
+          draft.locked.filter(h => h !== section.heading).join(' and ') +
+          ' and the practice above. To change it, change the notes and make a new preview.'));
+      }
+      form.append(label);
     }
     const refs = element('ul', 'pack-refs');
     for (const ref of draft.references || []) refs.append(element('li', '', ref));
